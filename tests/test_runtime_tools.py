@@ -75,6 +75,41 @@ class RuntimeAssetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             generate_runtime.pcx(3, 2, bytes(5))
 
+    def test_player_model_width_and_limb_pairs_follow_q2_axes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            generate_runtime.generate_runtime_assets(directory)
+            data = (Path(directory) / 'players/male/tris.md2').read_bytes()
+        header = struct.unpack_from('<17I', data)
+        self.assertEqual(header[6], 48)  # torso, head, two legs, two arms
+        for frame in range(header[10]):
+            offset = header[14] + frame * header[4]
+            transform = struct.unpack_from('<6f', data, offset)
+            vertices = []
+            for index in range(header[6]):
+                packed = struct.unpack_from('<4B', data, offset + 40 + index * 4)
+                vertices.append(tuple(packed[axis] * transform[axis] + transform[axis + 3]
+                                      for axis in range(3)))
+            boxes = [(tuple(min(v[axis] for v in vertices[start:start + 8]) for axis in range(3)),
+                      tuple(max(v[axis] for v in vertices[start:start + 8]) for axis in range(3)))
+                     for start in range(0, len(vertices), 8)]
+            self.assertEqual(boxes, [
+                ((-7, -10, -10), (7, 10, 20)),
+                ((-6, -6, 20), (6, 6, 32)),
+                ((-6, -9, -24), (6, -1, -10)),
+                ((-6, 1, -24), (6, 9, -10)),
+                ((-5, -15, -8), (5, -10, 18)),
+                ((-5, 10, -8), (5, 15, 18)),
+            ])
+            # At yaw 0 forward is +X; at yaw 90 forward is +Y. In either
+            # heading, limb separation is perpendicular to forward.
+            for left, right in ((boxes[2], boxes[3]), (boxes[4], boxes[5])):
+                separation = tuple((right[0][axis] + right[1][axis]
+                                    - left[0][axis] - left[1][axis]) / 2
+                                   for axis in range(3))
+                self.assertEqual(separation[0], 0)
+                self.assertGreater(separation[1], 0)
+                self.assertEqual(separation[2], 0)
+
     def test_md2_all_offsets_indices_frames_and_commands(self):
         with tempfile.TemporaryDirectory() as directory:
             files = generate_runtime.generate_runtime_assets(directory)
@@ -110,7 +145,7 @@ class RuntimeAssetTests(unittest.TestCase):
                         self.assertLess(vertex[3], 162)
                         if filename == 'tris.md2':
                             pos = [vertex[i] + scale_translate[i + 3] for i in range(3)]
-                            self.assertTrue(-15 <= pos[0] <= 15 and -7 <= pos[1] <= 7 and -24 <= pos[2] <= 32)
+                            self.assertTrue(-7 <= pos[0] <= 7 and -15 <= pos[1] <= 15 and -24 <= pos[2] <= 32)
                 offset = h[15]
                 for _ in range(h[8]):
                     self.assertEqual(struct.unpack_from('<i', data, offset)[0], 3)

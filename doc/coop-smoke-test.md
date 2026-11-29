@@ -1,9 +1,18 @@
 # Heathen's Fate: two-client co-op smoke test on one Windows PC
 
 The user verified camera framing (range 80 / side 20 / height 16), operation
-without cheats, and settings saved across normal quit/relaunch. The next check
-is a real listen-server plus a separate network client, with independent camera
-preferences. **Actual two-client networking is not yet verified by the agent.**
+without cheats, and settings saved across normal quit/relaunch. The user then
+reported successful Windows two-client operation: movement is visible between
+players and camera commands affect only the player using them. This reaches the
+basic co-op/camera PR checkpoint. Guest reconnect/save isolation and map-transition
+checks below remain separate tests; do not infer them from the basic result.
+
+The same test exposed a sideways original placeholder figure. The generator
+had paired limbs separated along X (engine forward) instead of Y (lateral).
+The corrected figure uses +X forward, Y width and +Z up, with visual bounds
+(-7,-15,-24) to (7,15,32). No entity yaw, prediction or collision bounds change.
+Stage two new runtimes from the corrected generator to visually verify both
+local and remote figures. Existing snapshots keep their old generated models.
 
 No C, game logic, movement prediction, protocol, FGD, map source or Meson changes
 are required for this test. No router configuration or Internet-facing server

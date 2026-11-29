@@ -169,10 +169,14 @@ def block_model(boxes, frames):
 
 def generate_runtime_assets(game_dir):
     game_dir = Path(game_dir)
-    # Full-height figure bounds: (-15,-7,-24) to (15,7,32).
-    figure = [(-10,-7,-10,10,7,20), (-6,-6,20,6,6,32),
-              (-9,-6,-24,-1,6,-10), (1,-6,-24,9,6,-10),
-              (-15,-5,-8,-10,5,18), (10,-5,-8,15,5,18)]
+    # Q2 alias-model axes: +X forward, Y lateral, +Z up. Keep paired limbs
+    # separated across Y, not X; otherwise the figure looks sideways at yaw 0.
+    # Full-height visual bounds: (-7,-15,-24) to (7,15,32).
+    # Specify boxes in the correct axes instead of reflecting packed vertices,
+    # so block_model's clockwise triangle winding stays unchanged.
+    figure = [(-7,-10,-10,7,10,20), (-6,-6,20,6,6,32),
+              (-6,-9,-24,6,-1,-10), (-6,1,-24,6,9,-10),
+              (-5,-15,-8,5,-10,18), (-5,10,-8,5,15,18)]
     skin = bytes(160 if (x // 8 + y // 8) % 2 else 208
                  for y in range(64) for x in range(64))
     icon = bytes(208 if 8 <= x < 24 and 4 <= y < 28 else 48
