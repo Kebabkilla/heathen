@@ -12,7 +12,8 @@ static struct {
     float thirdPersonAlpha;
     bool thirdPersonView;
 } cl;
-static cvar_t side_var, range_var, angle_var;
+static cvar_t side_var, range_var, angle_var, height_var;
+static cvar_t *cl_thirdperson_height = &height_var;
 static cvar_t *cl_thirdperson_side = &side_var;
 static cvar_t *cl_thirdperson_range = &range_var;
 static cvar_t *cl_thirdperson_angle = &angle_var;
@@ -48,6 +49,7 @@ static void reset(float side, float yaw)
 {
     memset(&cl, 0, sizeof(cl));
     side_var.value = side;
+    height_var.value = 8;
     range_var.value = 100;
     angle_var.value = 0;
     trace_fraction = 1;
@@ -112,6 +114,37 @@ int main(void)
     near_value(requested[0], -100 * cosf(DEG2RAD(30)));
     near_value(requested[1], 50 - 24);
     near_value(cl.refdef.viewangles[YAW], -30);
-    puts("Shoulder camera math and trace-call tests passed.");
+    // Higher/closer framing: all offsets must be applied before collision.
+    reset(16, 0);
+    range_var.value = 90;
+    height_var.value = 16;
+    trace_fraction = 0.5f;
+    CL_SetupThirdPersionView();
+    near_value(requested[0], -90);
+    near_value(requested[1], -16);
+    near_value(requested[2], 62);
+    near_value(cl.refdef.vieworg[0], -45);
+    near_value(cl.refdef.vieworg[1], -8);
+    near_value(cl.refdef.vieworg[2], 43);
+    assert(traces == 1);
+
+    reset(16, 0);
+    height_var.value = 999;
+    CL_SetupThirdPersionView();
+    near_value(height_var.value, 64);
+    near_value(requested[2], 110);
+    reset(16, 0);
+    height_var.value = -999;
+    CL_SetupThirdPersionView();
+    near_value(height_var.value, 0);
+    near_value(requested[2], 46);
+
+    reset(16, 0);
+    height_var.value = 16;
+    cl.refdef.vieworg[2] = 22; // Lower eye position, e.g. while crouched.
+    CL_SetupThirdPersionView();
+    near_value(requested[2], 38);
+    near_value(cl.playerEntityOrigin[2], 24);
+    puts("Shoulder/height camera math and trace-call tests passed.");
     return 0;
 }

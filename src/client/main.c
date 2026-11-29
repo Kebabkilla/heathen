@@ -53,6 +53,7 @@ cvar_t  *cl_thirdperson;
 cvar_t  *cl_thirdperson_angle;
 cvar_t  *cl_thirdperson_range;
 cvar_t  *cl_thirdperson_side;
+cvar_t  *cl_thirdperson_height;
 
 cvar_t  *cl_disable_particles;
 cvar_t  *cl_disable_explosions;
@@ -2773,6 +2774,7 @@ static void CL_InitLocal(void)
     cl_thirdperson_angle = Cvar_Get("cl_thirdperson_angle", "0", 0);
     cl_thirdperson_range = Cvar_Get("cl_thirdperson_range", "60", 0);
     cl_thirdperson_side = Cvar_Get("cl_thirdperson_side", "0", 0);
+    cl_thirdperson_height = Cvar_Get("cl_thirdperson_height", "8", 0);
 
     cl_disable_particles = Cvar_Get("cl_disable_particles", "0", 0);
     cl_disable_explosions = Cvar_Get("cl_disable_explosions", "0", 0);

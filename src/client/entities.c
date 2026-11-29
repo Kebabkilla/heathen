@@ -1301,7 +1301,8 @@ static void CL_SetupThirdPersionView(void)
     }
 
     VectorMA(cl.refdef.vieworg, 512, cl.v_forward, focus);
-    cl.refdef.vieworg[2] += 8;
+    // World-up lift from the current eye position, included in the sweep below.
+    cl.refdef.vieworg[2] += Cvar_ClampValue(cl_thirdperson_height, 0, 64);
 
     cl.refdef.viewangles[PITCH] *= 0.5f;
     AngleVectors(cl.refdef.viewangles, cl.v_forward, cl.v_right, cl.v_up);
