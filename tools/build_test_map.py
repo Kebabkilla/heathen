@@ -1,6 +1,6 @@
-"""Compile the Heathen test room with ericw-tools 2.0.0-alpha11.
+"""Compile a Heathen map with ericw-tools 2.0.0-alpha11 (default: tpp_test).
 
-Run from any directory. Tool paths are passed as arguments, never through a
+Select --map <basename> from mygame/maps. Run from any directory. Tool paths are passed as arguments, never through a
 shell. The editable source and its TrenchBroom settings are never modified.
 """
 
@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
@@ -30,7 +31,19 @@ def check_bsp(path):
         raise RuntimeError("Expected vanilla Quake II IBSP version 38: " + str(path))
 
 
-def build_map(tools_dir, root=ROOT):
+def validate_map_name(name):
+    """Portable engine map basename, never a path or command fragment."""
+    reserved = {'con', 'prn', 'aux', 'nul'} | {
+        prefix + str(number) for prefix in ('com', 'lpt') for number in range(1, 10)}
+    if (not isinstance(name, str) or not re.fullmatch(r'[a-z][a-z0-9_]{0,31}', name)
+            or name in reserved):
+        raise RuntimeError('Map name must start with a lowercase letter and contain only '
+                           'lowercase letters, digits or underscores (max 32; no extension/path)')
+    return name
+
+
+def build_map(tools_dir, root=ROOT, map_name='tpp_test'):
+    map_name = validate_map_name(map_name)
     tools_dir = Path(tools_dir).resolve()
     root = Path(root).resolve()
     suffix = ".exe" if os.name == "nt" else ""
@@ -39,13 +52,13 @@ def build_map(tools_dir, root=ROOT):
         if not tool.is_file():
             raise RuntimeError("Required compiler not found: " + str(tool))
 
-    source = root / "mygame" / "maps" / "tpp_test.map"
+    source = root / "mygame" / "maps" / (map_name + ".map")
     if not source.is_file():
         raise RuntimeError("Map source not found: " + str(source))
 
     game_dir = root / "mygame"
     generate_assets(game_dir)
-    work_dir = root / "build-maps" / "tpp_test"
+    work_dir = root / "build-maps" / map_name
     work_dir.mkdir(parents=True, exist_ok=True)
     receipt = work_dir / "build-success.json"
     receipt.unlink(missing_ok=True)
@@ -88,9 +101,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tools", required=True, type=Path,
                         help="Folder containing qbsp, vis and light (keep DLLs/plugins nearby)")
+    parser.add_argument('--map', dest='map_name', default='tpp_test',
+                        help='Basename under mygame/maps, without .map (default: tpp_test)')
     args = parser.parse_args()
     try:
-        build_map(args.tools)
+        build_map(args.tools, map_name=args.map_name)
     except (OSError, RuntimeError) as error:
         print("ERROR:", error, file=sys.stderr)
         return 1

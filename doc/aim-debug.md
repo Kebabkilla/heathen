@@ -119,8 +119,13 @@ start "" "C:\game projects\heathen\build-runtime-aim-guest\launch-join.cmd"
 7. Turn off with 0; movement, animation, camera menu and normal HUD defaults
    should be unchanged. Normal fresh launch starts with the diagnostic off.
 
-These checks are pending actual Windows rendering. The next PR checkpoint is
-after visible parallax, obstruction and co-op-local behavior are confirmed.
+The user reported good world response and perspective changes on Windows and
+supplied screenshots of the marker with different camera framing/menu views.
+That confirms the basic visual/parallax check. Detailed foreground-obstruction
+and per-client enable/disable checks remain distinct acceptance items; no
+server-hit accuracy is inferred from these screenshots. The next PR checkpoint
+can include those checks and the separate selectable-map tooling. See
+`sandbox-map.md` for authoring geometry to exercise corners and low clearance.
 
 ## Tests and next authority work
 

@@ -1,7 +1,8 @@
 """Stage a fresh Windows x64 host/join test, without modifying source/builds.
 
 No downloads, no recursive asset copying, no overwrite/delete of existing test
-runtimes. Use --name build-runtime-02 to stage a subsequent snapshot. DLLs come
+runtimes. Use --name build-runtime-02 for a new snapshot, and --map <basename>
+to select a successfully compiled map (default: tpp_test). DLLs come
 only from the local engine build directory, never from installed Quake II.
 """
 
@@ -15,7 +16,7 @@ import struct
 import sys
 import tempfile
 
-from build_test_map import check_bsp
+from build_test_map import check_bsp, validate_map_name
 from generate_blockout import generate_assets
 from generate_runtime import generate_runtime_assets
 
@@ -56,7 +57,17 @@ def check_pe64(path, dll=False):
         raise RuntimeError('Wrong executable/DLL type: ' + str(path))
 
 
-def stage_runtime(root=ROOT, name='build-runtime'):
+def host_config_for_map(data, map_name):
+    """Change ONLY the staged host's exact startup command, preserving CRLF."""
+    validate_map_name(map_name)
+    pattern = rb'(?m)^map tpp_test(?=\r?$)'
+    if len(re.findall(pattern, data)) != 1:
+        raise RuntimeError('Host config must contain exactly one map tpp_test startup command')
+    return re.sub(pattern, b'map ' + map_name.encode('ascii'), data)
+
+
+def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
+    map_name = validate_map_name(map_name)
     root = Path(root).resolve()
     if not re.fullmatch(r'build-runtime(?:-[A-Za-z0-9_-]+)?', name):
         raise RuntimeError('Runtime name must be build-runtime or build-runtime-<letters/digits/dashes>')
@@ -67,7 +78,7 @@ def stage_runtime(root=ROOT, name='build-runtime'):
     build = root / 'build'
     executable = build / 'q2pro.exe'
     library = build / 'gamex86_64.dll'
-    bsp = root / 'build-maps/tpp_test/tpp_test.bsp'
+    bsp = root / 'build-maps' / map_name / (map_name + '.bsp')
     configs = [root / 'mygame' / filename for filename in RUNTIME_CONFIGS]
     for path in (executable, library, bsp, *configs):
         if not path.is_file():
@@ -75,7 +86,8 @@ def stage_runtime(root=ROOT, name='build-runtime'):
     check_pe64(executable)
     check_pe64(library, dll=True)
     check_bsp(bsp)
-    source_map = root / 'mygame/maps/tpp_test.map'
+    source_map = root / 'mygame/maps' / (map_name + '.map')
+    host_config = host_config_for_map((root / 'mygame/heathen-test.cfg').read_bytes(), map_name)
     receipt_path = bsp.parent / 'build-success.json'
     if not receipt_path.is_file() or not source_map.is_file():
         raise RuntimeError('Missing successful map-build receipt/source. Re-run build_test_map.py.')
@@ -110,9 +122,12 @@ def stage_runtime(root=ROOT, name='build-runtime'):
         if dedicated.is_file():
             shutil.copy2(dedicated, stage / dedicated.name)
         (game / 'maps').mkdir()
-        shutil.copy2(bsp, game / 'maps/tpp_test.bsp')
+        shutil.copy2(bsp, game / 'maps' / bsp.name)
         for config in configs:
-            shutil.copy2(config, game / config.name)
+            if config.name == 'heathen-test.cfg':
+                (game / config.name).write_bytes(host_config)
+            else:
+                shutil.copy2(config, game / config.name)
         generate_assets(game)
         generate_runtime_assets(game)
         # Make early startup rendering work even before the mod search path is
@@ -130,7 +145,7 @@ def stage_runtime(root=ROOT, name='build-runtime'):
                  for p in sorted(stage.rglob('*')) if p.is_file()}
         if any(Path(path).suffix.lower() in ('.pak', '.pkz', '.zip') for path in files):
             raise RuntimeError('Unexpected asset archive in runtime')
-        manifest = {'schema': 1, 'purpose': "Heathen's Fate runtime diagnostic",
+        manifest = {'schema': 1, 'purpose': "Heathen's Fate runtime diagnostic", 'map': map_name,
                     'asset_source': 'Original generated placeholders; GPL-2.0-or-later',
                     'files': files}
         (stage / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
@@ -138,6 +153,7 @@ def stage_runtime(root=ROOT, name='build-runtime'):
             raise RuntimeError('Runtime appeared during staging; nothing overwritten')
         stage.rename(destination)
     print('STAGED:', destination)
+    print('Map:', map_name)
     print('Host / standalone launch:', destination / 'launch-test.cmd')
     print('Join-only launch (use a separate runtime folder):', destination / 'launch-join.cmd')
     print('Verify this snapshot in-game; existing runtimes and map sources are unchanged.')
@@ -147,9 +163,11 @@ def stage_runtime(root=ROOT, name='build-runtime'):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--name', default='build-runtime', help='New ignored runtime folder name')
+    parser.add_argument('--map', dest='map_name', default='tpp_test',
+                        help='Successfully compiled map basename (default: tpp_test)')
     args = parser.parse_args()
     try:
-        stage_runtime(name=args.name)
+        stage_runtime(name=args.name, map_name=args.map_name)
     except (OSError, RuntimeError, ValueError) as error:
         print('ERROR:', error, file=sys.stderr)
         return 1

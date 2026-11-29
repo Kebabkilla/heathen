@@ -43,9 +43,12 @@ The crouch/pole correction and locomotion cycles passed Windows checks. The next
 visual comparison: pose smoothness changes, while travel speed/motion stay the
 same. It does not disable network movement interpolation. The next
 [eye-ray aiming diagnostic](doc/aim-debug.md) is opt-in, client-only and non-firing;
-it distinguishes player-eye direction from camera framing and still needs Windows
-visual acceptance. Combat clips and final character art remain future work.
-Next, use the [two-client co-op smoke test](doc/coop-smoke-test.md) to check a
+it distinguishes player-eye direction from camera framing. The user confirmed
+basic Windows world/perspective response; detailed obstruction/local-toggle
+checks remain. Combat clips and final character art remain future work.
+To author your own test area, follow the [sandbox map workflow](doc/sandbox-map.md):
+Save As a separate map and compile/stage it with `--map`, preserving the baseline.
+Use the [two-client co-op smoke test](doc/coop-smoke-test.md) to check a
 local host and join-only guest with separate saved camera settings. Optional
 [FPS/ping diagnostics](doc/performance-diagnostics.md) help separate two-window
 rendering load from remote-movement/snapshot behavior without changing netcode.

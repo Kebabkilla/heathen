@@ -1,5 +1,10 @@
 # Original blockout assets and first map compilation
 
+The default-map pipeline below was verified on Windows. For a new editable map,
+see [Sandbox map workflow](sandbox-map.md): both tools now accept `--map <basename>`
+(default `tpp_test`) with separate build receipts/runtime map selection. The
+remaining sections preserve the original first-compilation setup and flags.
+
 This checkpoint generates an original grayscale palette and grid texture, then
 runs ericw-tools on a copy of the test room. It does **not** yet make the game
 playable: fonts, player models, other startup assets, and runtime staging are

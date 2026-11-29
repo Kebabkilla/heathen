@@ -121,6 +121,54 @@ class BuildTests(unittest.TestCase):
             self.assertEqual((self.bsp.parent / (name + ".log")).read_bytes(),
                              b"mock compiler output\n")
 
+    def test_selected_map_build_preserves_original_source_and_receipt(self):
+        baseline = self.source.read_bytes()
+        default_bsp = self.bsp
+        default_bsp.parent.mkdir(parents=True)
+        default_bsp.write_bytes(b'keep default bsp')
+        default_receipt = default_bsp.parent / 'build-success.json'
+        default_receipt.write_bytes(b'keep default receipt')
+        source = self.source.with_name('tpp_sandbox.map')
+        source.write_text('// original user sandbox, never rewritten\n')
+        before = source.read_bytes()
+        self.bsp = self.root / 'build-maps/tpp_sandbox/tpp_sandbox.bsp'
+        with patch.object(build_test_map.subprocess, 'run', side_effect=self.compiler_success) as run:
+            output = build_test_map.build_map(self.tools, self.root, 'tpp_sandbox')
+        self.assertEqual(output, self.bsp)
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual(source.read_bytes(), before)
+        self.assertEqual(self.source.read_bytes(), baseline)
+        self.assertEqual(default_bsp.read_bytes(), b'keep default bsp')
+        self.assertEqual(default_receipt.read_bytes(), b'keep default receipt')
+        receipt = json.loads((self.bsp.parent / 'build-success.json').read_text())
+        self.assertEqual(receipt['map_sha256'], hashlib.sha256(before).hexdigest())
+        self.assertEqual(self.bsp.with_suffix('.map').read_bytes(), before)
+        with patch.object(build_test_map.subprocess, 'run',
+                          return_value=subprocess.CompletedProcess([], 7)):
+            with self.assertRaisesRegex(RuntimeError, 'exit 7'):
+                build_test_map.build_map(self.tools, self.root, 'tpp_sandbox')
+        self.assertFalse((self.bsp.parent / 'build-success.json').exists())
+        self.assertEqual(default_receipt.read_bytes(), b'keep default receipt')
+        self.assertEqual(default_bsp.read_bytes(), b'keep default bsp')
+        self.assertEqual(source.read_bytes(), before)
+
+    def test_map_names_are_portable_basenames_not_paths_or_commands(self):
+        for name in ('tpp_test', 'tpp_sandbox', 'start_01', 'a' * 32):
+            self.assertEqual(build_test_map.validate_map_name(name), name)
+        for name in ('', '../other', 'maps/test', 'test.map', 'Test', 'two words',
+                     'map;quit', 'map\nquit', 'a' * 33, '1map', 'con', 'nul', 'com1',
+                     'lpt9', 'C:\\maps', '-map', 'é'):
+            with self.subTest(name=name), self.assertRaises(RuntimeError):
+                build_test_map.build_map(self.tools, self.root, name)
+        self.assertFalse((self.root / 'build-maps').exists())
+        self.assertFalse((self.root / 'mygame/pics').exists())
+
+    def test_missing_selected_source_fails_without_outputs(self):
+        with self.assertRaisesRegex(RuntimeError, 'Map source not found'):
+            build_test_map.build_map(self.tools, self.root, 'tpp_sandbox')
+        self.assertFalse((self.root / 'build-maps').exists())
+        self.assertFalse((self.root / 'mygame/pics').exists())
+
     def test_failure_at_each_stage_stops_the_pipeline(self):
         for stage in range(3):
             with self.subTest(stage=stage):

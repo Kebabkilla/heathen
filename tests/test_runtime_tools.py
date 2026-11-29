@@ -401,6 +401,69 @@ class StagingTests(unittest.TestCase):
             stage_runtime.stage_runtime(self.root)
         self.assertFalse((self.root / 'build-runtime').exists())
 
+    def test_selected_map_staging_uses_its_receipt_and_only_changes_staged_host(self):
+        source = self.root / 'mygame/maps/tpp_sandbox.map'
+        source.write_bytes(b'// local authored sandbox\n')
+        bsp = self.root / 'build-maps/tpp_sandbox/tpp_sandbox.bsp'
+        bsp.parent.mkdir(parents=True)
+        bsp.write_bytes(self.bsp.read_bytes() + b'sandbox')
+        receipt = bsp.parent / 'build-success.json'
+        receipt.write_text(json.dumps({
+            'schema': 1,
+            'map_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
+            'bsp_sha256': hashlib.sha256(bsp.read_bytes()).hexdigest(),
+        }))
+        before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+        output = stage_runtime.stage_runtime(self.root, 'build-runtime-sandbox', 'tpp_sandbox')
+        for path, data in before.items():
+            self.assertEqual((self.root / path).read_bytes(), data)
+        self.assertEqual((output / 'mygame/maps/tpp_sandbox.bsp').read_bytes(), bsp.read_bytes())
+        self.assertFalse((output / 'mygame/maps/tpp_test.bsp').exists())
+        host = (output / 'mygame/heathen-test.cfg').read_bytes()
+        self.assertIn(b'map tpp_sandbox\n', host)
+        self.assertNotIn(b'map tpp_test', host)
+        self.assertEqual((output / 'mygame/heathen-join-test.cfg').read_bytes(),
+                         (self.root / 'mygame/heathen-join-test.cfg').read_bytes())
+        manifest = json.loads((output / 'manifest.json').read_text())
+        self.assertEqual(manifest['map'], 'tpp_sandbox')
+        for path, digest in manifest['files'].items():
+            self.assertEqual(hashlib.sha256((output / path).read_bytes()).hexdigest(), digest)
+        source.write_bytes(b'// a newer unsaved-to-build revision\n')
+        with self.assertRaisesRegex(RuntimeError, 'differs from successful build receipt'):
+            stage_runtime.stage_runtime(self.root, 'build-runtime-stale-sandbox', 'tpp_sandbox')
+        self.assertFalse((self.root / 'build-runtime-stale-sandbox').exists())
+        receipt.unlink()
+        with self.assertRaisesRegex(RuntimeError, 'Missing successful map-build receipt'):
+            stage_runtime.stage_runtime(self.root, 'build-runtime-no-sandbox-receipt', 'tpp_sandbox')
+        self.assertFalse((self.root / 'build-runtime-no-sandbox-receipt').exists())
+
+    def test_map_selection_cannot_escape_or_fall_back_to_default(self):
+        for name in ('../tpp_test', 'tpp_test.map', 'test;quit', 'C:/maps', 'con'):
+            with self.subTest(name=name), self.assertRaises(RuntimeError):
+                stage_runtime.stage_runtime(self.root, map_name=name)
+        with self.assertRaisesRegex(RuntimeError, 'Required input'):
+            stage_runtime.stage_runtime(self.root, map_name='tpp_sandbox')
+        self.assertFalse((self.root / 'build-runtime').exists())
+        self.assertFalse(list(self.root.glob('build-runtime-stage-*')))
+
+    def test_selected_host_config_rewrite_is_exact_and_preserves_crlf(self):
+        for newline in (b'\n', b'\r\n'):
+            config = newline.join((b'// map tpp_test', b'exec common.cfg', b'map tpp_test', b''))
+            expected = newline.join((b'// map tpp_test', b'exec common.cfg', b'map tpp_sandbox', b''))
+            self.assertEqual(stage_runtime.host_config_for_map(config, 'tpp_sandbox'), expected)
+            self.assertEqual(stage_runtime.host_config_for_map(config, 'tpp_test'), config)
+        for config in (b'// no startup\n', b'map tpp_test\nmap tpp_test\n',
+                       b'map tpp_test; quit\n'):
+            with self.assertRaisesRegex(RuntimeError, 'exactly one'):
+                stage_runtime.host_config_for_map(config, 'tpp_sandbox')
+
+    def test_invalid_host_startup_fails_before_staging(self):
+        (self.root / 'mygame/heathen-test.cfg').write_text('// missing startup command\n')
+        with self.assertRaisesRegex(RuntimeError, 'exactly one'):
+            stage_runtime.stage_runtime(self.root)
+        self.assertFalse((self.root / 'build-runtime').exists())
+        self.assertFalse(list(self.root.glob('build-runtime-stage-*')))
+
     def test_generation_failure_cleans_partial_stage_only(self):
         with patch.object(stage_runtime, 'generate_runtime_assets', side_effect=OSError('test failure')):
             with self.assertRaises(OSError):
