@@ -20,7 +20,8 @@ from generate_blockout import generate_assets
 from generate_runtime import generate_runtime_assets
 
 ROOT = Path(__file__).resolve().parents[1]
-RUNTIME_CONFIGS = ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg')
+RUNTIME_CONFIGS = ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg',
+                   'heathen-perf-on.cfg', 'heathen-perf-off.cfg')
 # The host uses one fixed local server port. Each client chooses an ephemeral
 # source port, so two clients do not compete for a client socket binding.
 _LAUNCH_PREFIX = ('@echo off\r\n'

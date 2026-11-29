@@ -262,7 +262,9 @@ class StagingTests(unittest.TestCase):
         self.assertTrue(command.endswith(b'+exec heathen-join-test.cfg\r\n'))
         self.assertNotIn(b'+map ', command)
         self.assertNotIn(b'+exec heathen-test.cfg', command)
-        for name in ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg'):
+        self.assertIn('heathen-perf-on.cfg', stage_runtime.RUNTIME_CONFIGS)
+        self.assertIn('heathen-perf-off.cfg', stage_runtime.RUNTIME_CONFIGS)
+        for name in stage_runtime.RUNTIME_CONFIGS:
             self.assertEqual((output / 'mygame' / name).read_bytes(),
                              (self.root / 'mygame' / name).read_bytes())
 
