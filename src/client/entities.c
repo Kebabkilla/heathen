@@ -1301,17 +1301,23 @@ static void CL_SetupThirdPersionView(void)
     }
 
     VectorMA(cl.refdef.vieworg, 512, cl.v_forward, focus);
-    cl.refdef.vieworg[2] += 8;
+    // World-up lift from the current eye position, included in the sweep below.
+    cl.refdef.vieworg[2] += Cvar_ClampValue(cl_thirdperson_height, 0, 64);
 
     cl.refdef.viewangles[PITCH] *= 0.5f;
     AngleVectors(cl.refdef.viewangles, cl.v_forward, cl.v_right, cl.v_up);
 
     angle = DEG2RAD(cl_thirdperson_angle->value);
-    range = cl_thirdperson_range->value;
+    range = Cvar_ClampValue(cl_thirdperson_range, 40, 160);
     fscale = cosf(angle);
     rscale = sinf(angle);
     VectorMA(cl.refdef.vieworg, -range * fscale, cl.v_forward, cl.refdef.vieworg);
     VectorMA(cl.refdef.vieworg, -range * rscale, cl.v_right, cl.refdef.vieworg);
+
+    // Visual shoulder offset only; weapon aiming still uses the player view.
+    // Apply before tracing so lateral clearance is checked along with range.
+    VectorMA(cl.refdef.vieworg, Cvar_ClampValue(cl_thirdperson_side, -64, 64),
+             cl.v_right, cl.refdef.vieworg);
 
     CL_LerpedTrace(&trace, cl.playerEntityOrigin, cl.refdef.vieworg, mins, maxs, CONTENTS_SOLID);
     VectorCopy(trace.endpos, cl.refdef.vieworg);

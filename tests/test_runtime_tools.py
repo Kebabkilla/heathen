@@ -75,6 +75,41 @@ class RuntimeAssetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             generate_runtime.pcx(3, 2, bytes(5))
 
+    def test_player_model_width_and_limb_pairs_follow_q2_axes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            generate_runtime.generate_runtime_assets(directory)
+            data = (Path(directory) / 'players/male/tris.md2').read_bytes()
+        header = struct.unpack_from('<17I', data)
+        self.assertEqual(header[6], 48)  # torso, head, two legs, two arms
+        for frame in range(header[10]):
+            offset = header[14] + frame * header[4]
+            transform = struct.unpack_from('<6f', data, offset)
+            vertices = []
+            for index in range(header[6]):
+                packed = struct.unpack_from('<4B', data, offset + 40 + index * 4)
+                vertices.append(tuple(packed[axis] * transform[axis] + transform[axis + 3]
+                                      for axis in range(3)))
+            boxes = [(tuple(min(v[axis] for v in vertices[start:start + 8]) for axis in range(3)),
+                      tuple(max(v[axis] for v in vertices[start:start + 8]) for axis in range(3)))
+                     for start in range(0, len(vertices), 8)]
+            self.assertEqual(boxes, [
+                ((-7, -10, -10), (7, 10, 20)),
+                ((-6, -6, 20), (6, 6, 32)),
+                ((-6, -9, -24), (6, -1, -10)),
+                ((-6, 1, -24), (6, 9, -10)),
+                ((-5, -15, -8), (5, -10, 18)),
+                ((-5, 10, -8), (5, 15, 18)),
+            ])
+            # At yaw 0 forward is +X; at yaw 90 forward is +Y. In either
+            # heading, limb separation is perpendicular to forward.
+            for left, right in ((boxes[2], boxes[3]), (boxes[4], boxes[5])):
+                separation = tuple((right[0][axis] + right[1][axis]
+                                    - left[0][axis] - left[1][axis]) / 2
+                                   for axis in range(3))
+                self.assertEqual(separation[0], 0)
+                self.assertGreater(separation[1], 0)
+                self.assertEqual(separation[2], 0)
+
     def test_md2_all_offsets_indices_frames_and_commands(self):
         with tempfile.TemporaryDirectory() as directory:
             files = generate_runtime.generate_runtime_assets(directory)
@@ -110,7 +145,7 @@ class RuntimeAssetTests(unittest.TestCase):
                         self.assertLess(vertex[3], 162)
                         if filename == 'tris.md2':
                             pos = [vertex[i] + scale_translate[i + 3] for i in range(3)]
-                            self.assertTrue(-15 <= pos[0] <= 15 and -7 <= pos[1] <= 7 and -24 <= pos[2] <= 32)
+                            self.assertTrue(-7 <= pos[0] <= 7 and -15 <= pos[1] <= 15 and -24 <= pos[2] <= 32)
                 offset = h[15]
                 for _ in range(h[8]):
                     self.assertEqual(struct.unpack_from('<i', data, offset)[0], 3)
@@ -141,8 +176,9 @@ class StagingTests(unittest.TestCase):
         game = self.root / 'mygame'
         (game / 'maps').mkdir(parents=True)
         (game / 'maps/tpp_test.map').write_text('// saved local editor settings\n')
-        real_config = Path(__file__).resolve().parents[1] / 'mygame/heathen-test.cfg'
-        shutil.copyfile(real_config, game / 'heathen-test.cfg')
+        source_game = Path(__file__).resolve().parents[1] / 'mygame'
+        for filename in stage_runtime.RUNTIME_CONFIGS:
+            shutil.copyfile(source_game / filename, game / filename)
         self.bsp = self.root / 'build-maps/tpp_test/tpp_test.bsp'
         self.bsp.parent.mkdir(parents=True)
         self.bsp.write_bytes(b'IBSP' + struct.pack('<i', 38) + bytes(152))
@@ -214,6 +250,36 @@ class StagingTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'receipt'):
                 stage_runtime.stage_runtime(self.root)
             path.write_bytes(old)
+        self.assertFalse((self.root / 'build-runtime').exists())
+
+    def test_join_launcher_is_loopback_only_and_selects_join_config(self):
+        output = stage_runtime.stage_runtime(self.root)
+        command = (output / 'launch-join.cmd').read_bytes()
+        self.assertIn(b'cd /d "%~dp0"\r\n', command)
+        self.assertIn(b'+set net_ip "127.0.0.1"', command)
+        self.assertIn(b'+set net_enable_ipv6 0', command)
+        self.assertIn(b'+set net_port 27910 +set net_clientport -1', command)
+        self.assertTrue(command.endswith(b'+exec heathen-join-test.cfg\r\n'))
+        self.assertNotIn(b'+map ', command)
+        self.assertNotIn(b'+exec heathen-test.cfg', command)
+        for name in ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg'):
+            self.assertEqual((output / 'mygame' / name).read_bytes(),
+                             (self.root / 'mygame' / name).read_bytes())
+
+    def test_separate_profiles_do_not_import_or_share_saved_config(self):
+        host = stage_runtime.stage_runtime(self.root, 'build-runtime-coop-host')
+        (host / 'mygame/config.cfg').write_text('seta cl_thirdperson_side "12"\n')
+        guest = stage_runtime.stage_runtime(self.root, 'build-runtime-coop-guest')
+        self.assertFalse((guest / 'mygame/config.cfg').exists())
+        (guest / 'mygame/config.cfg').write_text('seta cl_thirdperson_side "-20"\n')
+        self.assertEqual((host / 'mygame/config.cfg').read_text(),
+                         'seta cl_thirdperson_side "12"\n')
+        self.assertNotEqual(host, guest)
+
+    def test_missing_join_config_fails_before_creating_runtime(self):
+        (self.root / 'mygame/heathen-join-test.cfg').unlink()
+        with self.assertRaisesRegex(RuntimeError, 'Required input'):
+            stage_runtime.stage_runtime(self.root)
         self.assertFalse((self.root / 'build-runtime').exists())
 
     def test_generation_failure_cleans_partial_stage_only(self):

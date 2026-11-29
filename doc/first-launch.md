@@ -1,9 +1,10 @@
 # First standalone Windows launch (diagnostic checkpoint)
 
 This is a **development smoke test**, not a release package or completed TPP
-feature. The source audit and tests are complete; actual Windows startup,
-rendering, and movement still need to be verified by running the steps below.
-There are **no engine/game C or Meson changes** in this checkpoint.
+feature. The user verified the original first-person startup and then the
+shoulder-camera framing on Windows. The staging-only checkpoint introduced
+no engine/game C or Meson changes; subsequent client camera changes are described
+in [Camera preferences](camera-options.md). New builds default to third person.
 
 ## Startup audit and scope
 
@@ -18,7 +19,7 @@ There are **no engine/game C or Meson changes** in this checkpoint.
 | HUD / gun rendering | `scr_draw2d` and `cl_gun` client settings | Disable HUD and view gun in the test config, while leaving the console usable |
 | Game library | `SV_InitGameProgs`, `src/server/game.c`, tries the selected game under libdir before base-game fallback | Stage the x64 DLL only under `mygame`; explicitly set libdir to the runtime root |
 | Asset search roots | Windows `basedir`, `libdir`, `homedir` cvars and `src/common/files.c` search-path setup | Fresh root with generated base/mod assets, empty homedir, no external installation search path |
-| Menus | UI initialization reads `q2pro.menu` | Supply an empty test menu script; Escape opens the console instead of a retail-art menu |
+| Menus | UI initialization reads `q2pro.menu` | Supply an empty test menu script; use tilde/backtick for the console, as Escape is reserved by engine key handling |
 
 The legacy `male/grunt` filenames are compatibility paths used by unchanged
 client defaults; the generated files contain original placeholder data. The
@@ -28,7 +29,8 @@ software-renderer lighting colormap.
 
 The test leaves authoritative movement, damage, co-op state, prediction,
 and game precache code unchanged. No custom map entities were added, so
-`game.fgd` needs no changes. Third-person remains off and cheats remain off.
+`game.fgd` needs no changes. Cheats remain off. The current client defaults to
+third person without cheats; the earlier first-launch build used first person.
 The server is configured for co-op with four slots, but binds IPv4 to
 **127.0.0.1** with IPv6 disabled: this is not a public or LAN co-op test.
 
@@ -119,8 +121,9 @@ initialization, enables a flushed console log, and executes `heathen-test.cfg`.
 Early palette/font copies are provided in `baseq2` as well as `mygame` so initial
 rendering is not dependent on the timing of mod search-path selection.
 
-The game should attempt to enter `tpp_test` in a window. This is deliberately
-**first-person** for the initial spawn/movement test. Controls:
+The game should attempt to enter `tpp_test` in a window. The current client
+starts in third person unless a saved preference says otherwise. Use
+`cl_thirdperson 0` for a first-person comparison (no cheats required). Controls:
 
 | Key | Action |
 | --- | --- |
@@ -128,7 +131,7 @@ The game should attempt to enter `tpp_test` in a window. This is deliberately
 | Mouse | Look |
 | Space | Jump |
 | Ctrl | Crouch |
-| Escape or backtick | Toggle console |
+| Tilde/backtick | Toggle console (Escape is reserved) |
 | F12 | Screenshot |
 | F10 | Quit |
 

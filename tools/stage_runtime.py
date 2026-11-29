@@ -1,4 +1,4 @@
-"""Stage a fresh Windows x64 first-launch test, without modifying source/builds.
+"""Stage a fresh Windows x64 host/join test, without modifying source/builds.
 
 No downloads, no recursive asset copying, no overwrite/delete of existing test
 runtimes. Use --name build-runtime-02 to stage a subsequent snapshot. DLLs come
@@ -20,12 +20,18 @@ from generate_blockout import generate_assets
 from generate_runtime import generate_runtime_assets
 
 ROOT = Path(__file__).resolve().parents[1]
-LAUNCHER = ('@echo off\r\n'
-            'cd /d "%~dp0"\r\n'
-            'q2pro.exe +set basedir "." +set libdir "." +set homedir "" '
-            '+set sys_forcegamelib "" +set game mygame +set fs_autoexec 0 '
-            '+set s_enable 0 +set net_ip "127.0.0.1" +set net_enable_ipv6 0 '
-            '+set logfile 1 +set logfile_flush 1 +exec heathen-test.cfg\r\n')
+RUNTIME_CONFIGS = ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg')
+# The host uses one fixed local server port. Each client chooses an ephemeral
+# source port, so two clients do not compete for a client socket binding.
+_LAUNCH_PREFIX = ('@echo off\r\n'
+                  'cd /d "%~dp0"\r\n'
+                  'q2pro.exe +set basedir "." +set libdir "." +set homedir "" '
+                  '+set sys_forcegamelib "" +set game mygame +set fs_autoexec 0 '
+                  '+set s_enable 0 +set net_ip "127.0.0.1" +set net_enable_ipv6 0 '
+                  '+set net_port 27910 +set net_clientport -1 '
+                  '+set logfile 1 +set logfile_flush 1 ')
+LAUNCHER = _LAUNCH_PREFIX + '+exec heathen-test.cfg\r\n'
+JOIN_LAUNCHER = _LAUNCH_PREFIX + '+exec heathen-join-test.cfg\r\n'
 
 
 def check_pe64(path, dll=False):
@@ -61,8 +67,8 @@ def stage_runtime(root=ROOT, name='build-runtime'):
     executable = build / 'q2pro.exe'
     library = build / 'gamex86_64.dll'
     bsp = root / 'build-maps/tpp_test/tpp_test.bsp'
-    config = root / 'mygame/heathen-test.cfg'
-    for path in (executable, library, bsp, config):
+    configs = [root / 'mygame' / filename for filename in RUNTIME_CONFIGS]
+    for path in (executable, library, bsp, *configs):
         if not path.is_file():
             raise RuntimeError('Required input not found: ' + str(path))
     check_pe64(executable)
@@ -104,7 +110,8 @@ def stage_runtime(root=ROOT, name='build-runtime'):
             shutil.copy2(dedicated, stage / dedicated.name)
         (game / 'maps').mkdir()
         shutil.copy2(bsp, game / 'maps/tpp_test.bsp')
-        shutil.copy2(config, game / 'heathen-test.cfg')
+        for config in configs:
+            shutil.copy2(config, game / config.name)
         generate_assets(game)
         generate_runtime_assets(game)
         # Make early startup rendering work even before the mod search path is
@@ -115,13 +122,14 @@ def stage_runtime(root=ROOT, name='build-runtime'):
         (base / 'default.cfg').write_text('// Heathen isolated test bootstrap.\n', encoding='ascii')
         (base / 'q2pro.menu').write_text('// No retail-art menus in first-launch test.\n', encoding='ascii')
         (stage / 'launch-test.cmd').write_bytes(LAUNCHER.encode('ascii'))
+        (stage / 'launch-join.cmd').write_bytes(JOIN_LAUNCHER.encode('ascii'))
         # Asset provenance and exact staged-file hashes help diagnose accidental
         # runtime changes. This is not a security signature or a release bill of materials.
         files = {p.relative_to(stage).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                  for p in sorted(stage.rglob('*')) if p.is_file()}
         if any(Path(path).suffix.lower() in ('.pak', '.pkz', '.zip') for path in files):
             raise RuntimeError('Unexpected asset archive in runtime')
-        manifest = {'schema': 1, 'purpose': 'Heathen first-launch diagnostic',
+        manifest = {'schema': 1, 'purpose': "Heathen's Fate runtime diagnostic",
                     'asset_source': 'Original generated placeholders; GPL-2.0-or-later',
                     'files': files}
         (stage / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
@@ -129,8 +137,9 @@ def stage_runtime(root=ROOT, name='build-runtime'):
             raise RuntimeError('Runtime appeared during staging; nothing overwritten')
         stage.rename(destination)
     print('STAGED:', destination)
-    print('Launch on Windows:', destination / 'launch-test.cmd')
-    print('Not yet verified in-game; no existing runtime or map source was changed.')
+    print('Host / standalone launch:', destination / 'launch-test.cmd')
+    print('Join-only launch (use a separate runtime folder):', destination / 'launch-join.cmd')
+    print('Verify this snapshot in-game; existing runtimes and map sources are unchanged.')
     return destination
 
 
