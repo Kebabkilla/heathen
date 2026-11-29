@@ -42,8 +42,9 @@ location for the shipping game is a later packaging task.
 ## UI requirements and first implementation
 
 The first **Options > Camera** implementation is now in source. The user has
-confirmed Windows display and working sliders; Apply/Cancel, accepted-value saving,
-input release and two-client menu acceptance remain pending. See the
+confirmed Windows display, working sliders, Apply/Cancel, accepted-value saving,
+and two-client menu isolation/non-pausing. Held-input release remains a separate
+regression check. See the
 [menu test guide](camera-menu.md) for build/reconfigure and fresh-runtime steps.
 The agreed requirements remain:
 

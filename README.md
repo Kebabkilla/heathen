@@ -32,7 +32,8 @@ reconciliation or animated player art. The selected 80/20/16 defaults and archiv
 per-player preferences are recorded in [Camera options](doc/camera-options.md).
 The first translucent live-preview slider menu is now implemented; follow the
 [Camera menu build and Windows acceptance guide](doc/camera-menu.md) to test it.
-Its visual/input behavior still needs Windows verification.
+The user verified Windows sliders, Apply/Cancel, saving and co-op menu isolation;
+held-input and broader collision-edge regression checks remain.
 Next, use the [two-client co-op smoke test](doc/coop-smoke-test.md) to check a
 local host and join-only guest with separate saved camera settings. Optional
 [FPS/ping diagnostics](doc/performance-diagnostics.md) help separate two-window
