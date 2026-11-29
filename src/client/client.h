@@ -588,6 +588,7 @@ extern cvar_t   *cl_thirdperson_angle;
 extern cvar_t   *cl_thirdperson_range;
 extern cvar_t   *cl_thirdperson_side;
 extern cvar_t   *cl_thirdperson_height;
+extern cvar_t   *cl_player_stepframes;
 
 extern cvar_t   *cl_async;
 

@@ -53,9 +53,10 @@ work. These small fixed box shifts are diagnostic steps, not final anatomy.
 No C, server state, pmove/prediction, FGD/entity, map, Meson, dependency or runtime
 launch-config changes. `PM_CheckDuck` keeps the existing crouched bounds and
 viewheight. Visual correspondence does not prove low-ceiling collision; that
-requires a dedicated fixture later. Standing/ducked interpolation remains the
-existing renderer behavior. Do not disable remote network smoothing to make
-art look snappy; final stepped animation policy is a separate milestone.
+requires a dedicated fixture later. The pose-generator milestones did not
+change renderer interpolation. The later `cl_player_stepframes` preference
+steps player mesh poses only; see `player-animation.md` and rebuild instructions.
+Never disable remote network smoothing merely to make art look snappy.
 
 ## Update and test on Windows
 
@@ -105,12 +106,14 @@ For a screenshot, use F12 while continuing to hold Ctrl. Menu entry and focus
 changes release held input, so opening F6 or switching focus can end the crouch.
 Keep both windows visible to observe the remote figure while holding Ctrl.
 
-The user confirmed local/remote standing/crouched pose changes and the corrected
-linked-placeholder containment. That milestone reached its PR checkpoint;
-there is no automatic merge. The new walking cycles are **not yet visually
-verified**. After their Windows local/remote acceptance, a PR can include the
-already-passed collision regressions, standing/crouched poses and these cycles.
-No engine rebuild or map compile is needed for the asset changes.
+The user confirmed local/remote standing/crouched pose changes, corrected
+linked-placeholder containment and the standing/crouched locomotion cycles.
+These asset milestones reached their PR checkpoint; there is no automatic merge.
+The follow-up [stepped-animation client preference](player-animation.md) now
+separates discrete mesh poses from smooth network transforms. Its Windows
+visual/regression check is still pending.
+No engine rebuild or map compile was needed for the asset-only changes; the
+new frame-style C change does require compiling and staging the new executable.
 
 ## Automated checks
 

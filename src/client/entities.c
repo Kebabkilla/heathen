@@ -491,6 +491,14 @@ static float lerp_entity_alpha(const centity_t *ent)
     return curr ? curr : 1.0f;
 }
 
+// Step player mesh poses without touching position/angle interpolation or
+// prediction. Keep backlerp intact: it can also participate in origin lerping.
+static void CL_ApplyPlayerFrameStyle(entity_t *ent)
+{
+    if (cl_player_stepframes->integer)
+        ent->oldframe = ent->frame;
+}
+
 /*
 ===============
 CL_AddPacketEntities
@@ -691,6 +699,7 @@ static void CL_AddPacketEntities(void)
         } else {
             // set skin
             if (s1->modelindex == MODELINDEX_PLAYER) {
+                CL_ApplyPlayerFrameStyle(&ent);
                 // use custom player skin
                 ent.skinnum = 0;
                 ci = &cl.clientinfo[s1->skinnum & 0xff];
