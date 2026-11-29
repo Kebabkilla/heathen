@@ -155,11 +155,14 @@ existing `--size 64` command form works for either the square or cliff source;
 choose a **different `--name` for each material**. Do not reuse `test_brick` for
 new art unless intentionally replacing that verified import.
 
-The user hasn't provided the new square/cliff PNGs or filenames/dimensions yet.
-The agent cannot access the Windows folder directly. Attach originals for an
-agent-side conversion, or supply exact paths and dimensions to receive local
-commands without placeholder filenames. No actual new user textures have been
-imported by the rectangular-support update.
+The user has now attached `mossy_stone_square.png` and `mossy_stone_tall.png`.
+Both files actually decode as 1024x1024 opaque RGBA, despite the latter's name.
+They requested higher detail and identified the tall file as the stretched cliff
+artwork. The agent exported the square at 128x128 and, with an explicit 1:4 aspect
+override, the cliff at 128x512. No crop, source edit or extra pixel invention is
+performed: the tool area-averages 8x8 source pixels for the square, 8x2 for the
+cliff. The cliff's displayed proportions intentionally change from the packed
+square file. Local Windows material/scale acceptance is still pending.
 
 Existing v1 square receipts/exports remain valid with byte-identical WAL/TGA
 output and need no reimport. New rectangular imports use v2 receipts with
@@ -181,6 +184,40 @@ lines beginning `IMPORTED:`, `SUCCESS:` or `STAGED:` are output messages, **not
 commands to type**. Repeated staging of an existing name intentionally fails
 without changing it. You don't need another compile/stage merely because the
 same staging command was accidentally repeated; launch the successful snapshot.
+
+## Explicit aspect override for the supplied mossy textures
+
+Only use `--aspect` when intentionally changing packed/stretched artwork's
+proportions. Default `--aspect source` still preserves the source's actual aspect.
+Supported explicit width:height overrides are 1:1, 1:2, 2:1, 1:4 and 4:1. Both
+axes must still have integer reductions; upscaling, cropping and rotation remain
+unsupported. The override is recorded as `aspect_override` in the receipt and
+validated against source/export dimensions during staging. It is not inferred
+from a filename containing “tall”.
+
+For the user's actual files, after pulling this tool update, run these commands
+from `C:\game projects\heathen` (no engine build/reconfiguration needed):
+
+```bat
+python tools\import_texture.py "mygame\textures\custom\mossy_stone_square.png" --name mossy_stone_square --size 128 --source-note "User-provided mossy stone texture"
+python tools\import_texture.py "mygame\textures\custom\mossy_stone_tall.png" --name mossy_stone_tall --size 128 --aspect 1:4 --source-note "User-provided mossy cliff; intentional 1:4 aspect"
+```
+
+Run each once, stop on error, and do not type the output success messages back
+into the terminal. Existing exports are not overwritten without `--replace`.
+The materials are `imported/mossy_stone_square` (128x128) and
+`imported/mossy_stone_tall` (128x512). Apply and orient them in TrenchBroom, keep
+matching X/Y scale for the intended exported proportions, **save** the map, then
+compile and stage fresh snapshots. At scale 1 the tall material repeats over
+128x512 map units along its texture axes; scale 0.5 on both axes gives 64x256.
+Grayscale editor preview is still expected; true-color TGA is used in-game.
+
+A ZIP of the actual converted WAL/TGA/receipt pairs is supplied separately as a
+convenience, outside Git. Its `mygame/textures/imported` tree can instead be
+copied into the checkout after updating the tool. Do not use both installation
+methods or overwrite prior unrelated exports. Source PNGs are not included in
+that bundle and remain unchanged. Keep the original art and provenance records.
+No Windows files are changed by the agent-side conversion itself.
 
 ## Editing / 128-pixel short-edge alternative
 
@@ -211,6 +248,9 @@ Rectangular coverage adds both orientations, short-edge ratio validation,
 1024x4096 decoding within the existing pixel budget, rectangular mip content and
 offsets, v1 square golden hashes, v2 receipt replacement/rejection, and mixed
 square/cliff staging with exact dimensions/hashes. Renderer source/default checks
-confirm existing TGA override support, not live rectangular rendering. Test images are procedural fixtures, not the user's copyrighted or
-actual image. No C, FGD, map source, prediction, protocol, damage or Meson changes.
+confirm existing TGA override support, not live rectangular rendering. Explicit
+aspect tests cover independent X/Y area averages, default non-stretching behavior,
+no-upscale guards and override metadata validation. Automated test images remain
+procedural fixtures; the separately converted real mossy images were validated
+with the same receipt/header checks and unchanged source hashes. No C, FGD, map source, prediction, protocol, damage or Meson changes.
 This update does not alter the existing lighting issue or other texture files.

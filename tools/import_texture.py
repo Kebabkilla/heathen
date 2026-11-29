@@ -16,6 +16,8 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZES = (64, 128)
+ASPECTS = {'1:1': (1, 1), '1:2': (1, 2), '2:1': (2, 1),
+           '1:4': (1, 4), '4:1': (4, 1)}
 MAX_PNG_BYTES = 32 * 1024 * 1024
 MAX_DIMENSION = 4096
 MAX_PIXELS = 2048 * 2048
@@ -141,10 +143,20 @@ def export_dimensions(size):
     return width, height
 
 
-def target_dimensions(width, height, size):
-    """One integer downscale on both axes: no stretching/cropping/upscaling."""
+def target_dimensions(width, height, size, aspect='source'):
+    """Preserve source aspect by default; only explicitly override packed art."""
+    if type(size) is not int or size not in SIZES:
+        raise RuntimeError('Target short edge must be 64/128')
+    if aspect != 'source':
+        if not isinstance(aspect, str) or aspect not in ASPECTS:
+            raise RuntimeError('Aspect must be source, 1:1, 1:2, 2:1, 1:4 or 4:1')
+        out_width, out_height = (size * factor for factor in ASPECTS[aspect])
+        if (width < out_width or height < out_height or width % out_width
+                or height % out_height):
+            raise RuntimeError('Explicit aspect needs integer reductions on both axes; no upscaling')
+        return export_dimensions((out_width, out_height))
     short = min(width, height)
-    if type(size) is not int or size not in SIZES or short < size or short % size:
+    if short < size or short % size:
         raise RuntimeError('Source short edge must be an integer multiple of target 64/128')
     scale = short // size
     if width % scale or height % scale:
@@ -152,20 +164,20 @@ def target_dimensions(width, height, size):
     return export_dimensions((width // scale, height // scale))
 
 
-def downsample(width, height, rgb, size):
-    """Integer area average in source byte space; no resharpening or dithering."""
-    out_width, out_height = target_dimensions(width, height, size)
+def downsample(width, height, rgb, size, aspect='source'):
+    """Integer area average; axis reductions may differ only by explicit request."""
+    out_width, out_height = target_dimensions(width, height, size, aspect)
     if len(rgb) != width * height * 3:
         raise RuntimeError('RGB pixel count differs from source dimensions')
-    scale = width // out_width
-    count = scale * scale
+    scale_x, scale_y = width // out_width, height // out_height
+    count = scale_x * scale_y
     result = bytearray()
     for y in range(out_height):
         for x in range(out_width):
             totals = [0, 0, 0]
-            for dy in range(scale):
-                start = ((y * scale + dy) * width + x * scale) * 3
-                for offset in range(start, start + scale * 3, 3):
+            for dy in range(scale_y):
+                start = ((y * scale_y + dy) * width + x * scale_x) * 3
+                for offset in range(start, start + scale_x * 3, 3):
                     for channel in range(3):
                         totals[channel] += rgb[offset + channel]
             result.extend(value // count for value in totals)
@@ -236,6 +248,16 @@ def read_import(directory, name):
     else:
         raise RuntimeError('Invalid imported texture receipt schema/dimensions')
     width, height = export_dimensions(size)
+    if 'aspect_override' in receipt:
+        aspect = receipt['aspect_override']
+        source_dimensions = receipt.get('source_dimensions')
+        if (not isinstance(aspect, str) or aspect not in ASPECTS
+                or not isinstance(source_dimensions, list) or len(source_dimensions) != 2
+                or any(type(value) is not int or not 1 <= value <= MAX_DIMENSION
+                       for value in source_dimensions)
+                or source_dimensions[0] * source_dimensions[1] > MAX_PIXELS
+                or target_dimensions(*source_dimensions, min(width, height), aspect) != (width, height)):
+            raise RuntimeError('Invalid explicit aspect metadata in import receipt')
     if (receipt.get('material') != 'imported/' + name
             or not isinstance(receipt.get('source_note'), str) or not receipt['source_note'].strip()
             or len(receipt['source_note']) > 512
@@ -276,7 +298,7 @@ def registered_imports(game):
     return [read_import(directory, path.name[:-len('.texture.json')]) for path in receipts]
 
 
-def import_texture(source, name, size=64, source_note='', replace=False, root=ROOT):
+def import_texture(source, name, size=64, source_note='', replace=False, root=ROOT, aspect='source'):
     validate_name(name)
     if size not in SIZES or not source_note.strip() or len(source_note) > 512:
         raise RuntimeError('Choose size 64/128 and provide --source-note (1-512 characters)')
@@ -285,8 +307,8 @@ def import_texture(source, name, size=64, source_note='', replace=False, root=RO
         raise RuntimeError('Source must be a PNG, at most 32 MiB')
     source_bytes = source.read_bytes()
     width, height, rgb = decode_png(source_bytes)
-    dimensions = target_dimensions(width, height, size)
-    rgb = downsample(width, height, rgb, size)
+    dimensions = target_dimensions(width, height, size, aspect)
+    rgb = downsample(width, height, rgb, size, aspect)
     wal, tga = encode_wal(name, dimensions, rgb), encode_tga(dimensions, rgb)
     directory = import_directory(Path(root) / 'mygame')
     targets = [directory / (name + extension) for extension in ('.wal', '.tga', '.texture.json')]
@@ -302,6 +324,8 @@ def import_texture(source, name, size=64, source_note='', replace=False, root=RO
         receipt['schema'] = 2
         del receipt['size']
         receipt['dimensions'] = list(dimensions)
+    if aspect != 'source':
+        receipt['aspect_override'] = aspect
     outputs = (wal, tga, (json.dumps(receipt, indent=2) + '\n').encode('utf-8'))
     directory.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.import-', dir=directory) as temporary:
@@ -323,11 +347,13 @@ def main():
     parser.add_argument('--name', required=True, help='New imported-material basename, e.g. test_brick')
     parser.add_argument('--size', type=int, choices=SIZES, default=64,
                         help='Target SHORT edge; preserve square/1:2/1:4 aspect (default: 64)')
+    parser.add_argument('--aspect', choices=('source', *ASPECTS), default='source',
+                        help='Default source preserves proportions; override only for intentionally packed/stretched art')
     parser.add_argument('--source-note', required=True, help='Your source/license/provenance note; not a license grant')
     parser.add_argument('--replace', action='store_true', help='Replace only a verified existing import')
     args = parser.parse_args()
     try:
-        import_texture(args.source, args.name, args.size, args.source_note, args.replace)
+        import_texture(args.source, args.name, args.size, args.source_note, args.replace, aspect=args.aspect)
     except (OSError, ValueError, RuntimeError) as error:
         print('ERROR:', error, file=sys.stderr)
         return 1

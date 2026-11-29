@@ -100,6 +100,30 @@ class RectangleTests(unittest.TestCase):
         self.assertEqual(textures.digest(textures.encode_tga(64, rgb)),
                          '3255ca28f8d9f463c050752507fcd6d2f7dc08924cc386d7826b56c1ffd6b07d')
 
+    def test_explicit_packed_art_aspect_is_opt_in_and_never_upscales(self):
+        self.assertEqual(textures.target_dimensions(1024, 1024, 128), (128, 128))
+        self.assertEqual(textures.target_dimensions(1024, 1024, 128, '1:4'), (128, 512))
+        self.assertEqual(textures.target_dimensions(1024, 1024, 128, '4:1'), (512, 128))
+        for aspect in ('bad', '1:8', [], None):
+            with self.assertRaises(RuntimeError):
+                textures.target_dimensions(1024, 1024, 128, aspect)
+        for width, height in ((128, 128), (1024, 1000)):
+            with self.assertRaises(RuntimeError):
+                textures.target_dimensions(width, height, 128, '1:4')
+
+    def test_explicit_aspect_averages_both_axes_without_crop_or_flip(self):
+        rgb = bytes(c for y in range(512) for x in range(512)
+                    for c in (x % 256, y % 256, (x + y) % 256))
+        for aspect, ow, oh in (('1:4', 128, 512), ('4:1', 512, 128)):
+            result = textures.downsample(512, 512, rgb, 128, aspect)
+            self.assertEqual(len(result), ow * oh * 3)
+            sx, sy = 512 // ow, 512 // oh
+            for x, y in ((0, 0), (ow - 1, 0), (0, oh - 1), (ow - 1, oh - 1)):
+                expected = bytes(sum(rgb[((y * sy + dy) * 512 + x * sx + dx) * 3 + c]
+                                     for dy in range(sy) for dx in range(sx)) // (sx * sy)
+                                 for c in range(3))
+                self.assertEqual(result[(y * ow + x) * 3:(y * ow + x) * 3 + 3], expected)
+
     def test_1024_by_4096_png_decodes_within_existing_pixel_budget(self):
         row = b'\0' + bytes((5, 9, 17)) * 1024
         data = (b'\x89PNG\r\n\x1a\n' +
@@ -208,6 +232,22 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(set(wal[100:]), {luminance})
         self.assertEqual(len(wal), 5540)
         self.assertEqual(textures.registered_imports(self.root / 'mygame'), [(receipt, files)])
+
+    def test_explicit_aspect_receipt_roundtrip_and_tampering(self):
+        self.source.write_bytes(png(512, 512, 3))
+        self.export(size=128, aspect='1:4')
+        receipt, files = textures.read_import(self.directory, 'test_brick')
+        self.assertEqual(receipt['dimensions'], [128, 512])
+        self.assertEqual(receipt['source_dimensions'], [512, 512])
+        self.assertEqual(receipt['aspect_override'], '1:4')
+        path = self.directory / 'test_brick.texture.json'
+        for patch in ({'aspect_override': '4:1'}, {'aspect_override': []},
+                      {'source_dimensions': [128, 128]}, {'source_dimensions': 'bad'}):
+            path.write_text(json.dumps(dict(receipt, **patch)))
+            with self.assertRaises(RuntimeError):
+                textures.read_import(self.directory, 'test_brick')
+        path.write_text(json.dumps(receipt))
+        self.assertEqual(textures.registered_imports(self.root / 'mygame')[0][0], receipt)
 
     def test_rectangle_receipt_roundtrip_replace_and_legacy_coexistence(self):
         self.export()  # Existing v1 square remains unchanged while adding cliff.
