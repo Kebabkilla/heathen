@@ -830,6 +830,79 @@ static void Cmd_PlayerList_f(edict_t *ent)
     gi.cprintf(ent, PRINT_HIGH, "%s", text);
 }
 
+// Non-firing authority diagnostic. Never called by a weapon or pmove path.
+static const char *AimCheck_TraceKind(const trace_t *trace)
+{
+    if (trace->startsolid || trace->allsolid)
+        return "embedded";
+    if (trace->fraction == 1)
+        return "range";
+    if (trace->ent == g_edicts)
+        return "world";
+    return "entity";  // Includes brush models, players and other shot blockers.
+}
+
+static void Cmd_AimCheck_f(edict_t *ent)
+{
+    vec3_t eye, forward, right, end, offset, muzzle;
+    trace_t intent, clearance, path;
+
+    if (!g_aimcheck->value) {
+        gi.cprintf(ent, PRINT_HIGH, "Aim check disabled; host must set g_aimcheck 1.\n");
+        return;
+    }
+    if (gi.argc() != 1) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd aimcheck (no target/origin arguments).\n");
+        return;
+    }
+    if (!ent->inuse || !ent->client || ent->health <= 0 || ent->deadflag ||
+        ent->client->resp.spectator || ent->client->ps.pmove.pm_type != PM_NORMAL ||
+        level.intermission_framenum) {
+        gi.cprintf(ent, PRINT_HIGH, "Aim check requires a living, active player.\n");
+        return;
+    }
+
+    // Intentionally use server-owned origin/viewheight/v_angle, not the
+    // predicted client eye, shoulder-camera framing, or command arguments.
+    VectorCopy(ent->s.origin, eye);
+    eye[2] += ent->viewheight;
+    AngleVectors(ent->client->v_angle, forward, right, NULL);
+    VectorMA(eye, 8192, forward, end);
+    intent = gi.trace(eye, NULL, NULL, end, ent, MASK_SHOT);
+    gi.cprintf(ent, PRINT_HIGH,
+               "AIMCHECK SERVER - NO FIRE / NO DAMAGE\n"
+               "eye=(%.1f %.1f %.1f) hit=%s\n",
+               eye[0], eye[1], eye[2], AimCheck_TraceKind(&intent));
+    if (intent.startsolid || intent.allsolid)
+        return;
+    gi.cprintf(ent, PRINT_HIGH, "eye end=(%.1f %.1f %.1f)\n",
+               intent.endpos[0], intent.endpos[1], intent.endpos[2]);
+
+    // Fixed test offset: 24 forward, 8 right, 8 below the server eye.
+    // Not a selected weapon, handedness preference or promised attack origin.
+    VectorSet(offset, 24, 8, ent->viewheight - 8);
+    G_ProjectSource(ent->s.origin, offset, forward, right, muzzle);
+    clearance = gi.trace(eye, NULL, NULL, muzzle, ent, MASK_SHOT);
+    gi.cprintf(ent, PRINT_HIGH,
+               "sample muzzle=(%.1f %.1f %.1f) clearance=%s\n",
+               muzzle[0], muzzle[1], muzzle[2],
+               clearance.startsolid || clearance.allsolid ? "embedded" :
+               clearance.fraction < 1 ? "blocked" : "clear");
+    // Never trace onwards from an unreachable/embedded sample origin.
+    if (clearance.startsolid || clearance.allsolid || clearance.fraction < 1)
+        return;
+
+    path = gi.trace(muzzle, NULL, NULL, intent.endpos, ent, MASK_SHOT);
+    if (path.startsolid || path.allsolid) {
+        gi.cprintf(ent, PRINT_HIGH, "sample path=embedded; no usable endpoint.\n");
+        return;
+    }
+    gi.cprintf(ent, PRINT_HIGH,
+               "sample path=%s end=(%.1f %.1f %.1f) eye-end gap=%.2f\n",
+               AimCheck_TraceKind(&path), path.endpos[0], path.endpos[1], path.endpos[2],
+               Distance(path.endpos, intent.endpos));
+}
+
 /*
 =================
 ClientCommand
@@ -868,7 +941,9 @@ void ClientCommand(edict_t *ent)
     if (level.intermission_framenum)
         return;
 
-    if (Q_stricmp(cmd, "use") == 0)
+    if (Q_stricmp(cmd, "aimcheck") == 0)
+        Cmd_AimCheck_f(ent);
+    else if (Q_stricmp(cmd, "use") == 0)
         Cmd_Use_f(ent);
     else if (Q_stricmp(cmd, "drop") == 0)
         Cmd_Drop_f(ent);

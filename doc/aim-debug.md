@@ -137,6 +137,10 @@ off-screen/invalid rejection. Source checks verify call order, default-off flags
 HUD independence and no attack binding. The full existing suite remains enabled.
 These are not real BSP, visual, network or server weapon tests.
 
+The next [non-firing server aim check](server-aim-check.md) now reports server-eye
+intent and fixed sample-origin clearance on demand. It is separately host-gated,
+includes shot-blocking actors, and still does not implement a weapon/damage path.
+
 Before an actual aiming/combat change: choose whether the reticle represents
 player-eye intent (as this diagnostic does) or a camera-center target. Server
 code must validate the accepted eye/weapon origin and trace muzzle clearance;

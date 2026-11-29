@@ -52,7 +52,11 @@ An [original starter texture set](doc/starter-textures.md) adds eight generated
 64x64 grayscale materials, plus instructions for fixing missing stair materials
 and preparing pixel-style photo/generated art. Fresh snapshots use a plain
 player skin instead of the checker placeholder; Camera Escape/Cancel now returns
-directly to gameplay, discarding unapplied edits.
+directly to gameplay, discarding unapplied edits. The user reports the updated
+map/materials working but fully black players remain an open visual issue.
+The next [server aim check](doc/server-aim-check.md) is host-gated and non-firing:
+it reports authoritative eye intent and fixed sample-muzzle clearance without
+changing weapons, damage or prediction. Its live Windows checks are pending.
 Use the [two-client co-op smoke test](doc/coop-smoke-test.md) to check a
 local host and join-only guest with separate saved camera settings. Optional
 [FPS/ping diagnostics](doc/performance-diagnostics.md) help separate two-window
