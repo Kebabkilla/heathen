@@ -59,9 +59,10 @@ Return to first person with `cl_thirdperson 0`, then back with
 
 ## Why a crouching camera can accompany a standing-looking model
 
-The original placeholder MD2 intentionally contains **198 identical rigid
-frames**. The unchanged game selects stock frame numbers, but all look the
-same. Movement separately handles crouching: `PM_CheckDuck` in
+Earlier placeholder snapshots contained **198 identical rigid frames**. New
+snapshots add an [original compact crouch pose](player-poses.md) for frames
+135..177; all other frames still use the standing pose. The unchanged game
+selects the frame numbers. Movement separately handles crouching: `PM_CheckDuck` in
 `src/common/pmove/template.c` sets bounds and viewheight based on the duck flag.
 The camera moving down does not itself prove collision is correct; a
 low-clearance gameplay test is still needed. Do not change prediction or server

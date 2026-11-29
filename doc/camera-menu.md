@@ -8,8 +8,9 @@ marker in the executable, opened F6, and reported all sliders working. A screens
 confirms the translucent panel and numeric controls. The user subsequently
 confirmed Apply/Cancel semantics, accepted-value saving across relaunch, and
 two-client menu isolation/non-pausing. This reaches the menu PR checkpoint.
-The held-W input-release check remains a separate regression check, not an
-explicitly reported manual result.
+The user then explicitly confirmed held-W menu entry stops movement, alongside
+wall/column/extreme-setting camera checks. The basic camera/input checkpoint
+has passed; see `camera-collision.md` for coverage boundaries.
 
 The first failed F6 test used a pre-menu executable staged after Meson
 reconfiguration but before compilation. Running `ninja -C build`, then staging

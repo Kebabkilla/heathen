@@ -34,8 +34,8 @@ when rendering FPS is high. Do not assume all choppiness is network latency.
 
 **Keep network position/angle smoothing separate from model animation style.**
 The desired snappy 1998-style animation does not require disabling remote-player
-movement interpolation. The original MD2 currently has identical rigid frames,
-so there is no walking animation to diagnose yet.
+movement interpolation. Earlier MD2 snapshots used identical rigid frames; new snapshots add a
+crouched pose only. There is still no walking cycle to diagnose yet.
 
 ## Optional display (does not change timing)
 

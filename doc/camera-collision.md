@@ -2,7 +2,11 @@
 
 PR #4 merged the user-verified translucent camera menu. Windows sliders,
 Apply/Cancel, saving and independent non-pausing co-op menu use passed.
-This follow-up adds regression tests, not a changed camera algorithm.
+This follow-up adds regression tests, not a changed camera algorithm. The user
+confirmed the wall/column, extreme-setting and held-W menu checks below all
+passed: no sticking or flashes through geometry, and menu entry stops movement.
+This is the basic camera/input acceptance result, not proof of every collision
+edge case, low-clearance geometry or moving-platform behavior.
 
 ## Why this is separate
 
@@ -53,8 +57,8 @@ unchanged from the working menu snapshots. Test one player at a time.
    Test while close to a wall, not just open space. Cancel afterward to preserve
    accepted framing; don't Apply extreme values unless you want to save them.
 4. Exit the menu and try looking steeply up/down, jumping and crouching near
-   the column/wall. The placeholder pose still won't animate; check camera
-   and movement separately. This room does not establish low-ceiling correctness.
+   the column/wall. Check camera and movement separately from the original
+   placeholder art. New snapshots add a crouched pose but not a walking cycle. This room does not establish low-ceiling correctness.
 5. Check held-input release too: hold W, open F6, then release W. The player
    should stop while using the menu. After closing it, a fresh W press must work
    normally without a stuck key. Do this facing away from the wall, not at an edge.

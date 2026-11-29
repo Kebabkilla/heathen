@@ -1,8 +1,8 @@
 """Original first-launch placeholders, GPL-2.0-or-later (stdlib only).
 
 No assets are extracted from Quake II or from installed system fonts. This is
-an intentionally rigid block figure and a hand-specified uppercase pixel font,
-not production animation/art. Asset names satisfy the unchanged game protocol.
+a block figure with standing/crouched poses and a hand-specified uppercase pixel
+font, not production animation/art. Asset names satisfy the unchanged game protocol.
 """
 
 from pathlib import Path
@@ -122,33 +122,47 @@ def console_font():
     return pcx(128, 128, pixels)
 
 
-def block_model(boxes, frames):
-    """Build MD2 v8 with original cuboid geometry and valid strip commands.
-
-    All frames intentionally have identical geometry. Stock player frame IDs
-    0..197 remain in range without copying any Quake II animation data.
-    """
-    vertices, triangles = [], []
+def box_vertices(boxes):
+    vertices = []
     for x0, y0, z0, x1, y1, z1 in boxes:
-        offset = len(vertices)
+        if x0 >= x1 or y0 >= y1 or z0 >= z1:
+            raise ValueError('Model boxes must have positive dimensions')
         vertices.extend(((x0,y0,z0), (x1,y0,z0), (x1,y1,z0), (x0,y1,z0),
                          (x0,y0,z1), (x1,y0,z1), (x1,y1,z1), (x0,y1,z1)))
+    return vertices
+
+
+def block_model(boxes, frames, poses=None):
+    """Build MD2 v8 with original cuboid poses and shared triangle topology.
+
+    Without poses, repeat boxes in every frame (e.g. the weapon placeholder).
+    Each supplied pose must have the same ordered boxes/vertices as the base.
+    """
+    if frames < 1 or not boxes:
+        raise ValueError('Model requires geometry and at least one frame')
+    vertices = box_vertices(boxes)
+    frame_vertices = [vertices] * frames if poses is None else [box_vertices(pose) for pose in poses]
+    if len(frame_vertices) != frames or any(len(pose) != len(vertices) for pose in frame_vertices):
+        raise ValueError('Model poses must match frame count and vertex topology')
+    triangles = []
+    for index in range(len(boxes)):
+        offset = index * 8
         for face in ((0,3,2,1), (4,5,6,7), (0,4,7,3),
                      (1,2,6,5), (0,1,5,4), (3,7,6,2)):
             # MD2 front faces use clockwise winding in this renderer.
             for tri in ((0,2,1), (0,3,2)):
                 triangles.append((tuple(offset + face[i] for i in tri), tri))
-    origin = tuple(min(v[i] for v in vertices) for i in range(3))
+    origin = tuple(min(v[i] for pose in frame_vertices for v in pose) for i in range(3))
     skin = b'players/male/grunt.pcx'.ljust(64, b'\0')
     st = ((0,0), (63,0), (63,63), (0,63))
     texcoords = b''.join(struct.pack('<2h', *uv) for uv in st)
     tris = b''.join(struct.pack('<6H', *(xyz + uv)) for xyz, uv in triangles)
     frame_size = 40 + len(vertices) * 4
     frame_data = bytearray()
-    for index in range(frames):
+    for index, pose in enumerate(frame_vertices):
         frame_data.extend(struct.pack('<6f16s', 1, 1, 1, *origin,
                                       ('test%03d' % index).encode('ascii')))
-        for vertex in vertices:
+        for vertex in pose:
             frame_data.extend(struct.pack('<4B', *(vertex[i] - origin[i] for i in range(3)), 5))
     commands = bytearray()
     for xyz, uv in triangles:
@@ -180,6 +194,15 @@ def generate_runtime_assets(game_dir):
     figure = [(-7,-10,-10,7,10,20), (-6,-6,20,6,6,32),
               (-6,-9,-24,6,-1,-10), (-6,1,-24,6,9,-10),
               (-5,-15,-8,5,-10,18), (-5,10,-8,5,15,18)]
+    # Frame indices are the existing game contract in src/game/m_player.h:
+    # crouched idle/walk/attack/pain/death use 135..177. All other frames keep
+    # the standing placeholder. This adds no animation data from retail art.
+    # Halve height about the feet: z -24..32 becomes -24..4, matching the
+    # existing crouched visual envelope without changing pmove bounds.
+    crouched = [(x0, y0, -24 + (z0 + 24) // 2,
+                 x1, y1, -24 + (z1 + 24) // 2)
+                for x0, y0, z0, x1, y1, z1 in figure]
+    poses = [crouched if 135 <= frame <= 177 else figure for frame in range(198)]
     skin = bytes(160 if (x // 8 + y // 8) % 2 else 208
                  for y in range(64) for x in range(64))
     icon = bytes(208 if 8 <= x < 24 and 4 <= y < 28 else 48
@@ -189,7 +212,7 @@ def generate_runtime_assets(game_dir):
         'pics/conback.pcx': pcx(64, 64, bytes([24]) * 4096),
         'pics/ch1.pcx': pcx(8, 8, bytes(254 if x == 3 or y == 3 else 255
                                       for y in range(8) for x in range(8))),
-        'players/male/tris.md2': block_model(figure, 198),
+        'players/male/tris.md2': block_model(figure, 198, poses),
         'players/male/weapon.md2': block_model([(-3,-4,0,3,4,8)], 1),
         'players/male/grunt.pcx': pcx(64, 64, skin),
         'players/male/grunt_i.pcx': pcx(32, 32, icon),

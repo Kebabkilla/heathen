@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import struct
 import sys
@@ -101,14 +102,21 @@ class RuntimeAssetTests(unittest.TestCase):
             boxes = [(tuple(min(v[axis] for v in vertices[start:start + 8]) for axis in range(3)),
                       tuple(max(v[axis] for v in vertices[start:start + 8]) for axis in range(3)))
                      for start in range(0, len(vertices), 8)]
-            self.assertEqual(boxes, [
+            expected = [
                 ((-7, -10, -10), (7, 10, 20)),
                 ((-6, -6, 20), (6, 6, 32)),
                 ((-6, -9, -24), (6, -1, -10)),
                 ((-6, 1, -24), (6, 9, -10)),
                 ((-5, -15, -8), (5, -10, 18)),
                 ((-5, 10, -8), (5, 15, 18)),
-            ])
+            ]
+            if 135 <= frame <= 177:
+                expected = [tuple((x, y, -24 + (z + 24) // 2) for x, y, z in box)
+                            for box in expected]
+            self.assertEqual(boxes, expected)
+            self.assertEqual(min(vertex[2] for vertex in vertices), -24)
+            self.assertEqual(max(vertex[2] for vertex in vertices),
+                             4 if 135 <= frame <= 177 else 32)
             # At yaw 0 forward is +X; at yaw 90 forward is +Y. In either
             # heading, limb separation is perpendicular to forward.
             for left, right in ((boxes[2], boxes[3]), (boxes[4], boxes[5])):
@@ -118,6 +126,27 @@ class RuntimeAssetTests(unittest.TestCase):
                 self.assertEqual(separation[0], 0)
                 self.assertGreater(separation[1], 0)
                 self.assertEqual(separation[2], 0)
+
+    def test_crouch_frame_contract_matches_existing_game_indices(self):
+        header = (Path(__file__).resolve().parents[1] / 'src/game/m_player.h').read_text()
+        frames = {name: int(value) for name, value in re.findall(
+            r'^#define (FRAME_\w+)\s+(\d+)$', header, re.MULTILINE)}
+        self.assertEqual((frames['FRAME_crstnd01'], frames['FRAME_crstnd19']), (135, 153))
+        self.assertEqual((frames['FRAME_crwalk1'], frames['FRAME_crwalk6']), (154, 159))
+        self.assertEqual((frames['FRAME_crattak1'], frames['FRAME_crattak9']), (160, 168))
+        self.assertEqual((frames['FRAME_crpain1'], frames['FRAME_crpain4']), (169, 172))
+        self.assertEqual((frames['FRAME_crdeath1'], frames['FRAME_crdeath5']), (173, 177))
+        self.assertEqual(frames['FRAME_death308'], 197)
+
+    def test_md2_rejects_mismatched_pose_topology(self):
+        box = [(-1, -1, -1, 1, 1, 1)]
+        for count, poses in ((0, None), (2, [box]), (1, [box + box]), (1, [[]])):
+            with self.assertRaises(ValueError):
+                generate_runtime.block_model(box, count, poses)
+        with self.assertRaises(ValueError):
+            generate_runtime.block_model([], 1)
+        with self.assertRaises(ValueError):
+            generate_runtime.block_model([(1, 0, 0, 1, 1, 1)], 1)
 
     def test_md2_all_offsets_indices_frames_and_commands(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -144,11 +173,17 @@ class RuntimeAssetTests(unittest.TestCase):
                     self.assertTrue(all(i < h[6] for i in tri[:3]))
                     self.assertTrue(all(i < h[7] for i in tri[3:]))
                 first_vertices = data[h[14] + 40:h[14] + h[4]]
+                crouch_offset = h[14] + 135 * h[4]
+                crouch_vertices = data[crouch_offset + 40:crouch_offset + h[4]]
+                if filename == 'tris.md2':
+                    self.assertNotEqual(first_vertices, crouch_vertices)
                 for frame in range(frames):
                     offset = h[14] + frame * h[4]
                     scale_translate = struct.unpack_from('<6f', data, offset)
                     self.assertEqual(scale_translate[:3], (1, 1, 1))
-                    self.assertEqual(data[offset + 40:offset + h[4]], first_vertices)
+                    expected = (crouch_vertices if filename == 'tris.md2' and 135 <= frame <= 177
+                                else first_vertices)
+                    self.assertEqual(data[offset + 40:offset + h[4]], expected)
                     for vi in range(h[6]):
                         vertex = struct.unpack_from('<4B', data, offset + 40 + vi * 4)
                         self.assertLess(vertex[3], 162)
