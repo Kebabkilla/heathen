@@ -11,8 +11,10 @@ The same test exposed a sideways original placeholder figure. The generator
 had paired limbs separated along X (engine forward) instead of Y (lateral).
 The corrected figure uses +X forward, Y width and +Z up, with visual bounds
 (-7,-15,-24) to (7,15,32). No entity yaw, prediction or collision bounds change.
-Stage two new runtimes from the corrected generator to visually verify both
-local and remote figures. Existing snapshots keep their old generated models.
+The user staged corrected runtimes and confirmed the visual fix with a
+screenshot of both figures. This completes the placeholder-axis visual check.
+Existing snapshots keep their old generated models; stage fresh copies when
+repeating this check.
 
 No C, game logic, movement prediction, protocol, FGD, map source or Meson changes
 are required for this test. No router configuration or Internet-facing server
