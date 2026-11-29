@@ -138,6 +138,30 @@ class RuntimeAssetTests(unittest.TestCase):
         self.assertEqual((frames['FRAME_crdeath1'], frames['FRAME_crdeath5']), (173, 177))
         self.assertEqual(frames['FRAME_death308'], 197)
 
+    def test_compatibility_weapon_stays_inside_every_player_torso_pose(self):
+        with tempfile.TemporaryDirectory() as directory:
+            generate_runtime.generate_runtime_assets(directory)
+            player = (Path(directory) / 'players/male/tris.md2').read_bytes()
+            weapon = (Path(directory) / 'players/male/weapon.md2').read_bytes()
+        def vertices(data, frame, count):
+            header = struct.unpack_from('<17I', data)
+            offset = header[14] + frame * header[4]
+            transform = struct.unpack_from('<6f', data, offset)
+            return [tuple(data[offset + 40 + index * 4 + axis] * transform[axis]
+                          + transform[axis + 3] for axis in range(3))
+                    for index in range(count)]
+        weapon_header = struct.unpack_from('<17I', weapon)
+        self.assertEqual((weapon_header[6], weapon_header[10]), (8, 1))
+        attachment = vertices(weapon, 0, weapon_header[6])
+        player_header = struct.unpack_from('<17I', player)
+        for frame in range(player_header[10]):
+            torso = vertices(player, frame, 8)  # first box is always the torso
+            for axis in range(3):
+                self.assertGreater(min(v[axis] for v in attachment),
+                                   min(v[axis] for v in torso))
+                self.assertLess(max(v[axis] for v in attachment),
+                                max(v[axis] for v in torso))
+
     def test_md2_rejects_mismatched_pose_topology(self):
         box = [(-1, -1, -1, 1, 1, 1)]
         for count, poses in ((0, None), (2, [box]), (1, [box + box]), (1, [[]])):

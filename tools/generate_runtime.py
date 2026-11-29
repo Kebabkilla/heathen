@@ -213,7 +213,10 @@ def generate_runtime_assets(game_dir):
         'pics/ch1.pcx': pcx(8, 8, bytes(254 if x == 3 or y == 3 else 255
                                       for y in range(8) for x in range(8))),
         'players/male/tris.md2': block_model(figure, 198, poses),
-        'players/male/weapon.md2': block_model([(-3,-4,0,3,4,8)], 1),
+        # The default linked weapon is still rendered with cl_vwep 0. Keep
+        # this required, nonfunctional compatibility model inside BOTH torso
+        # poses, not at z 0..8 where it protrudes above the crouched head.
+        'players/male/weapon.md2': block_model([(-2,-3,-9,2,3,-5)], 1),
         'players/male/grunt.pcx': pcx(64, 64, skin),
         'players/male/grunt_i.pcx': pcx(32, 32, icon),
     }

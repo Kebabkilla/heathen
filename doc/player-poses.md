@@ -18,8 +18,14 @@ frame-number contract is followed, not any retail animation geometry.
   **(-7,-15,-24) to (7,15,4)**. Z is halved about the feet at -24.
 - Both keep +X forward, Y lateral, +Z up, the same six ordered boxes and the
   same triangle winding. Feet do not move below or above their standing level.
-- Weapon placeholder, original textures/font, camera preferences and protocol
-  paths stay unchanged.
+- Original textures/font, camera preferences and protocol paths stay unchanged.
+- After the first Windows test revealed a small pole above the crouched head,
+  the required linked `weapon.md2` compatibility box moved from z 0..8 to
+  **(-2,-3,-9) .. (2,3,-5)**, strictly inside both torso poses. The engine still
+  draws the default linked model with `cl_vwep 0`; that setting controls weapon
+  variants, not blanket attachment visibility. This is not a functional weapon
+  or an aiming change. Its corrected containment needs the fresh-snapshot
+  visual check below.
 
 The existing `G_SetClientFrame` in `src/game/p_view.c` already selects crouched
 idle (135..153) and walk (154..159) frames based on the authoritative duck flag.
@@ -76,10 +82,14 @@ For a screenshot, use F12 while continuing to hold Ctrl. Menu entry and focus
 changes release held input, so opening F6 or switching focus can end the crouch.
 Keep both windows visible to observe the remote figure while holding Ctrl.
 
-Send a screenshot or confirm local/remote standing-to-crouch works. This
-milestone's generated models are not visually verified until then. The next
-PR checkpoint can include the already-passed camera collision tests plus this
-asset change after its two-client visual acceptance. No automatic merge.
+The user confirmed local/remote pose changes work and supplied a crouched
+screenshot. The initial linked-placeholder protrusion is addressed in source;
+check fresh host/guest snapshots to confirm the pole is gone in both views.
+Use new names such as `build-runtime-pose-host-02` and
+`build-runtime-pose-guest-02` so old snapshots are preserved. No engine rebuild
+or map compile is needed. The next PR checkpoint can include the already-passed
+camera collision tests plus this asset change after the protrusion correction's
+visual acceptance. No automatic merge.
 
 ## Automated checks
 
