@@ -152,13 +152,13 @@ palette indices, not arbitrary RGB. Don't replace the palette with Quake's, and
 don't overwrite the current PCX with an unrelated colored image: that would also
 change existing WALs and PCX skins/fonts.
 
-The engine has image formats beyond WAL, but this milestone deliberately does
-not add a custom-photo importer, RGB material pack, palette redesign or arbitrary
-asset copying. Before introducing colored textures, choose a coherent original
-palette/export pipeline (including matching editor/compiler/runtime assets), or
-explicitly implement and test true-color replacements with matching WAL metadata
-and staging. Keep source photos/projects and license records separate from
-regenerable runtime outputs. This avoids “works in TrenchBroom, missing in game.”
+The starter-set milestone did not add an image importer. A subsequent
+[PNG import workflow](custom-textures.md) now writes same-size WAL metadata and
+color TGA replacements, with registered receipt-validated staging, without
+changing that palette. Use it for your own opaque RGB/RGBA PNGs; arbitrary asset
+folders are still not copied. Keep source photos/projects and license records
+separate from regenerable runtime outputs. This avoids “works in TrenchBroom,
+missing in game.”
 
 ## Automated coverage and remaining checks
 

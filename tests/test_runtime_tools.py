@@ -15,6 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import generate_blockout
 import generate_runtime
 import stage_runtime
+import import_texture
+from test_import_texture import png
 
 
 def decode_pcx(data):
@@ -311,6 +313,37 @@ class StagingTests(unittest.TestCase):
             'bsp_sha256': hashlib.sha256(self.bsp.read_bytes()).hexdigest(),
             'map_sha256': hashlib.sha256((game / 'maps/tpp_test.map').read_bytes()).hexdigest(),
         }))
+
+    def test_registered_color_imports_are_copied_without_source_or_arbitrary_assets(self):
+        source = self.root / 'mygame/textures/custom/test-brick.png'
+        source.parent.mkdir(parents=True)
+        source.write_bytes(png())
+        import_texture.import_texture(source, 'test_brick', source_note='User-generated test texture', root=self.root)
+        collection = self.root / 'mygame/textures/imported'
+        (collection / 'unregistered.wal').write_bytes(b'do not copy')
+        (collection / 'source.png').write_bytes(b'do not copy')
+        (collection / 'unrelated.pak').write_bytes(b'do not copy')
+        before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+        output = stage_runtime.stage_runtime(self.root)
+        for relative, data in before.items():
+            self.assertEqual((self.root / relative).read_bytes(), data)
+        staged = output / 'mygame/textures/imported'
+        self.assertEqual({p.name for p in staged.iterdir()},
+                         {'test_brick.wal', 'test_brick.tga', 'test_brick.texture.json'})
+        for path in staged.iterdir():
+            self.assertEqual(path.read_bytes(), (collection / path.name).read_bytes())
+        self.assertFalse(list(output.rglob('*.png')))
+        self.assertFalse(list(output.rglob('*.pak')))
+        manifest = json.loads((output / 'manifest.json').read_text())
+        self.assertEqual(manifest['imported_textures'][0]['source_note'], 'User-generated test texture')
+        for filename, digest in manifest['files'].items():
+            self.assertEqual(hashlib.sha256((output / filename).read_bytes()).hexdigest(), digest)
+        # Don't silently fall back to grayscale when a registered TGA goes missing.
+        (collection / 'test_brick.tga').unlink()
+        with self.assertRaises((OSError, RuntimeError)):
+            stage_runtime.stage_runtime(self.root, 'build-runtime-broken-import')
+        self.assertFalse((self.root / 'build-runtime-broken-import').exists())
+        self.assertFalse(list(self.root.glob('build-runtime-stage-*')))
 
     def test_staging_manifest_isolation_and_original_inputs(self):
         before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob('*') if p.is_file()}

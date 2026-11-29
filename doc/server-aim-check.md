@@ -107,7 +107,13 @@ Wait for the host room, then:
 start "" "C:\game projects\heathen\build-runtime-serveraim-guest\launch-join.cmd"
 ```
 
-## Live acceptance checklist (pending)
+## Live acceptance checklist
+
+The user supplied Windows console output confirming the initial wall test
+(`hit=world`, `clearance=clear`, zero endpoint gap) and the near-wall test
+(`clearance=blocked`, no onward path line). This accepts those basic cases only;
+camera-only invariance, crouch, guest isolation and disabling remain separate
+checks. No weapon-hit accuracy or lighting fix is inferred from that screenshot.
 
 1. Before enabling the host switch, `cmd aimcheck` reports disabled.
 2. Host `set g_aimcheck 1`. Stand still facing an open wall, run `cmd aimcheck`:

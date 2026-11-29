@@ -56,7 +56,11 @@ directly to gameplay, discarding unapplied edits. The user reports the updated
 map/materials working but fully black players remain an open visual issue.
 The next [server aim check](doc/server-aim-check.md) is host-gated and non-firing:
 it reports authoritative eye intent and fixed sample-muzzle clearance without
-changing weapons, damage or prediction. Its live Windows checks are pending.
+changing weapons, damage or prediction. User screenshots confirm the basic
+Windows clear and near-wall blocked cases; remaining live checks are documented.
+A [PNG texture importer](doc/custom-textures.md) now produces low-resolution
+WAL/color-TGA pairs and receipt-validated staging without changing the shared
+palette or source image. Windows visual acceptance for that path is pending.
 Use the [two-client co-op smoke test](doc/coop-smoke-test.md) to check a
 local host and join-only guest with separate saved camera settings. Optional
 [FPS/ping diagnostics](doc/performance-diagnostics.md) help separate two-window

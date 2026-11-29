@@ -109,7 +109,8 @@ Each staged runtime contains only the selected BSP. The staged host config loads
 `tpp_sandbox`; the tracked `mygame\heathen-test.cfg` remains unchanged. The guest
 remains join-only. The manifest records the selected map and staged file hashes.
 Only original generated assets (including the starter WAL set) are staged;
-additional custom textures/models aren't auto-imported by this feature.
+additional arbitrary textures/models aren't copied. To register your own PNG
+material as a WAL/color-TGA pair, follow [Custom texture imports](custom-textures.md).
 
 Start host, wait for the room, then guest:
 

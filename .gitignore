@@ -42,5 +42,8 @@
 /mygame/textures/heathen/plaster.wal
 /mygame/textures/heathen/rock.wal
 
+# Regenerable custom imports; source art/provenance stays separate.
+/mygame/textures/imported/
+
 # Local Python bytecode from developer tools/tests.
 __pycache__/
