@@ -58,7 +58,8 @@ unchanged from the working menu snapshots. Test one player at a time.
    accepted framing; don't Apply extreme values unless you want to save them.
 4. Exit the menu and try looking steeply up/down, jumping and crouching near
    the column/wall. Check camera and movement separately from the original
-   placeholder art. New snapshots add a crouched pose but not a walking cycle. This room does not establish low-ceiling correctness.
+   placeholder art. New snapshots add a crouched pose and small locomotion
+   cycles, which are separate from camera collision. This room does not establish low-ceiling correctness.
 5. Check held-input release too: hold W, open F6, then release W. The player
    should stop while using the menu. After closing it, a fresh W press must work
    normally without a stuck key. Do this facing away from the wall, not at an edge.

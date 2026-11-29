@@ -113,30 +113,73 @@ class RuntimeAssetTests(unittest.TestCase):
             if 135 <= frame <= 177:
                 expected = [tuple((x, y, -24 + (z + 24) // 2) for x, y, z in box)
                             for box in expected]
+            walk_phase = (frame - 40 if 40 <= frame <= 45 else
+                          frame - 154 if 154 <= frame <= 159 else None)
+            if walk_phase is not None:
+                compact = 154 <= frame <= 159
+                strides = (0, 2, 3, 0, -2, -3) if compact else (0, 3, 5, 0, -3, -5)
+                lifts = (0, 1, 0, 0, 0, 1) if compact else (0, 2, 0, 0, 0, 2)
+                for leg, arm, phase in ((2, 4, walk_phase), (3, 5, (walk_phase + 3) % 6)):
+                    dx, dz = strides[phase], lifts[phase]
+                    expected[leg] = tuple((x + dx, y, z + dz) for x, y, z in expected[leg])
+                    expected[arm] = tuple((x - int(dx / 2), y, z) for x, y, z in expected[arm])
             self.assertEqual(boxes, expected)
             self.assertEqual(min(vertex[2] for vertex in vertices), -24)
             self.assertEqual(max(vertex[2] for vertex in vertices),
                              4 if 135 <= frame <= 177 else 32)
-            # At yaw 0 forward is +X; at yaw 90 forward is +Y. In either
-            # heading, limb separation is perpendicular to forward.
+            # Width remains along Y even while gait swings limbs along X.
+            # Paired limbs stay on opposite sides of the centerline.
             for left, right in ((boxes[2], boxes[3]), (boxes[4], boxes[5])):
                 separation = tuple((right[0][axis] + right[1][axis]
                                     - left[0][axis] - left[1][axis]) / 2
                                    for axis in range(3))
-                self.assertEqual(separation[0], 0)
                 self.assertGreater(separation[1], 0)
-                self.assertEqual(separation[2], 0)
+                self.assertLess(left[1][1], 0)
+                self.assertGreater(right[0][1], 0)
+                self.assertEqual(left[0][0] + left[1][0] + right[0][0] + right[1][0], 0)
 
     def test_crouch_frame_contract_matches_existing_game_indices(self):
         header = (Path(__file__).resolve().parents[1] / 'src/game/m_player.h').read_text()
         frames = {name: int(value) for name, value in re.findall(
             r'^#define (FRAME_\w+)\s+(\d+)$', header, re.MULTILINE)}
+        self.assertEqual((frames['FRAME_run1'], frames['FRAME_run6']), (40, 45))
         self.assertEqual((frames['FRAME_crstnd01'], frames['FRAME_crstnd19']), (135, 153))
         self.assertEqual((frames['FRAME_crwalk1'], frames['FRAME_crwalk6']), (154, 159))
         self.assertEqual((frames['FRAME_crattak1'], frames['FRAME_crattak9']), (160, 168))
         self.assertEqual((frames['FRAME_crpain1'], frames['FRAME_crpain4']), (169, 172))
         self.assertEqual((frames['FRAME_crdeath1'], frames['FRAME_crdeath5']), (173, 177))
         self.assertEqual(frames['FRAME_death308'], 197)
+
+    def test_walk_cycles_have_opposed_steps_and_stable_body_without_root_motion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            generate_runtime.generate_runtime_assets(directory)
+            data = (Path(directory) / 'players/male/tris.md2').read_bytes()
+        header = struct.unpack_from('<17I', data)
+        def vertices(frame):
+            offset = header[14] + frame * header[4]
+            scale = struct.unpack_from('<6f', data, offset)
+            return tuple(tuple(data[offset + 40 + index * 4 + axis] * scale[axis]
+                               + scale[axis + 3] for axis in range(3))
+                         for index in range(header[6]))
+        for first, idle, max_lift in ((40, 0, 2), (154, 135, 1)):
+            base = vertices(idle)
+            poses = [vertices(first + phase) for phase in range(6)]
+            self.assertEqual(len(set(poses)), 5)  # neutral repeats half a cycle later
+            self.assertEqual(poses[0], base)
+            self.assertEqual(poses[3], base)
+            self.assertEqual(vertices(first - 1), base)
+            self.assertEqual(vertices(first + 6), base)
+            for pose in poses:
+                self.assertEqual(pose[:16], base[:16])  # torso and head never bob/translate
+                self.assertEqual([v[1] for v in pose], [v[1] for v in base])
+                feet = [min(v[2] for v in pose[16:24]), min(v[2] for v in pose[24:32])]
+                self.assertEqual(min(feet), -24)  # at least one planted foot
+                self.assertTrue(all(-24 <= z <= -24 + max_lift for z in feet))
+            self.assertGreater(poses[2][16][0], base[16][0])
+            self.assertLess(poses[2][24][0], base[24][0])
+            self.assertLess(poses[2][32][0], base[32][0])  # same-side arm opposes leg
+            self.assertGreater(poses[2][40][0], base[40][0])
+            self.assertLess(poses[5][16][0], base[16][0])
 
     def test_compatibility_weapon_stays_inside_every_player_torso_pose(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -207,13 +250,15 @@ class RuntimeAssetTests(unittest.TestCase):
                     self.assertEqual(scale_translate[:3], (1, 1, 1))
                     expected = (crouch_vertices if filename == 'tris.md2' and 135 <= frame <= 177
                                 else first_vertices)
-                    self.assertEqual(data[offset + 40:offset + h[4]], expected)
+                    animated = filename == 'tris.md2' and (40 <= frame <= 45 or 154 <= frame <= 159)
+                    if not animated:
+                        self.assertEqual(data[offset + 40:offset + h[4]], expected)
                     for vi in range(h[6]):
                         vertex = struct.unpack_from('<4B', data, offset + 40 + vi * 4)
                         self.assertLess(vertex[3], 162)
                         if filename == 'tris.md2':
                             pos = [vertex[i] + scale_translate[i + 3] for i in range(3)]
-                            self.assertTrue(-7 <= pos[0] <= 7 and -15 <= pos[1] <= 15 and -24 <= pos[2] <= 32)
+                            self.assertTrue(-11 <= pos[0] <= 11 and -15 <= pos[1] <= 15 and -24 <= pos[2] <= 32)
                 offset = h[15]
                 for _ in range(h[8]):
                     self.assertEqual(struct.unpack_from('<i', data, offset)[0], 3)

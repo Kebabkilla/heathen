@@ -1,4 +1,4 @@
-# Original placeholder: standing and crouched poses
+# Original placeholder: standing/crouched poses and locomotion
 
 The camera/input baseline passed on Windows: wall/column and extreme framing
 checks show no reported sticking or flashes, and entering the menu releases
@@ -12,27 +12,43 @@ figure while crouching, without changing movement or camera behavior.
 poses. All model coordinates/poses remain generated originals; only the existing
 frame-number contract is followed, not any retail animation geometry.
 
-- Standing pose: frames 0..134 and 178..197, unchanged bounds
-  **(-7,-15,-24) to (7,15,32)**.
-- Compact crouch pose: frames 135..177, bounds
-  **(-7,-15,-24) to (7,15,4)**. Z is halved about the feet at -24.
+- Standing idle placeholder: frames 0..134 and 178..197, except the locomotion
+  range below. Idle bounds **(-7,-15,-24) to (7,15,32)**.
+- Compact crouch placeholder: frames 135..177, except its locomotion range below.
+  Idle bounds **(-7,-15,-24) to (7,15,4)**. Z is halved about the feet at -24.
+- Standing locomotion: frames **40..45**, six poses with opposed leg/arm movement.
+  Full cycle bounds **(-11,-15,-24) to (11,15,32)**.
+- Crouched locomotion: frames **154..159**, shorter strides and foot lift.
+  Full cycle bounds **(-9,-15,-24) to (9,15,4)**.
+- These are visual extents, not new collision bounds. At least one foot stays
+  at -24 in each frame, the other never goes below the floor; head/torso remain
+  unchanged. There is no root-motion displacement or torso bob.
 - Both keep +X forward, Y lateral, +Z up, the same six ordered boxes and the
-  same triangle winding. Feet do not move below or above their standing level.
+  same triangle winding. Idle feet retain the same floor level; steps only lift
+  one foot slightly, never push it below the floor.
 - Original textures/font, camera preferences and protocol paths stay unchanged.
 - After the first Windows test revealed a small pole above the crouched head,
   the required linked `weapon.md2` compatibility box moved from z 0..8 to
   **(-2,-3,-9) .. (2,3,-5)**, strictly inside both torso poses. The engine still
   draws the default linked model with `cl_vwep 0`; that setting controls weapon
   variants, not blanket attachment visibility. This is not a functional weapon
-  or an aiming change. Its corrected containment needs the fresh-snapshot
-  visual check below.
+  or an aiming change. The user verified the corrected attachment is no longer
+  protruding in the fresh pose snapshots.
 
 The existing `G_SetClientFrame` in `src/game/p_view.c` already selects crouched
 idle (135..153) and walk (154..159) frames based on the authoritative duck flag.
 Crouched attack/pain/death slots (160..177) use the same compact pose for now.
-Standing and crouched ranges each repeat their one pose: this is **not** a walk,
-attack, death or skeletal animation system. The compact figure is deliberately
-simple/squashed diagnostic art, not an anatomically final crouching character.
+The standing run range is 40..45. The first pose milestone repeated one shape
+through each state. The locomotion follow-up now supplies six-frame cycles in
+both movement ranges; the neutral shape repeats halfway through each cycle.
+Only X/Z limb offsets change. This is **not** a final run/walk system, attack,
+death or skeletal animation system. The compact figure is deliberately simple/
+squashed diagnostic art, not an anatomically final crouching character.
+
+The unchanged server selects one cycle for any grounded horizontal movement,
+including strafing/backpedaling. Directional clips, independent torso/legs,
+speed-matched foot planting and movement-driven animation timing remain future
+work. These small fixed box shifts are diagnostic steps, not final anatomy.
 
 No C, server state, pmove/prediction, FGD/entity, map, Meson, dependency or runtime
 launch-config changes. `PM_CheckDuck` keeps the existing crouched bounds and
@@ -47,24 +63,24 @@ Close both old test games. From the checkout root:
 
 ```bat
 cd /d "C:\game projects\heathen" && git pull --ff-only
-python tools\stage_runtime.py --name build-runtime-pose-host
-python tools\stage_runtime.py --name build-runtime-pose-guest
+python tools\stage_runtime.py --name build-runtime-walk-host
+python tools\stage_runtime.py --name build-runtime-walk-guest
 ```
 
 If your build already includes the working Camera menu, **no engine rebuild,
 Meson reconfiguration or map compile is needed** for this asset-only change.
 Otherwise follow `camera-menu.md` first. Fresh runtimes deliberately do not
 import old saved camera settings; defaults remain 80 range / 16 height / 20 side.
-Older runtimes retain their original identical-frame models.
+Older runtimes retain the models they were staged with, without the new cycles.
 
 Start the host, wait for the room, then start the guest:
 
 ```bat
-start "" "C:\game projects\heathen\build-runtime-pose-host\launch-test.cmd"
+start "" "C:\game projects\heathen\build-runtime-walk-host\launch-test.cmd"
 ```
 
 ```bat
-start "" "C:\game projects\heathen\build-runtime-pose-guest\launch-join.cmd"
+start "" "C:\game projects\heathen\build-runtime-walk-guest\launch-join.cmd"
 ```
 
 Test on the ground (the existing game uses jump frame ranges in the air):
@@ -72,30 +88,40 @@ Test on the ground (the existing game uses jump frame ranges in the air):
 1. Hold Ctrl: your figure should become visibly shorter, with feet still on the
    floor. The eye/camera already lowered before this update; now the art changes.
 2. Release Ctrl in open space: it should regain its standing pose and height.
-3. Hold Ctrl and move: it should stay compact. No leg-stepping cycle is expected.
-4. Repeat for the guest. Each player should see the other's corresponding pose.
-   A brief network/interpolation transition is not a new model animation bug.
-5. Check third-person framing and F6 still work without cheats. Do not use
-   server collision changes to compensate for placeholder artwork.
+3. Walk forward while standing: legs should alternate short forward/back steps,
+   with opposite arm movement. Stop in open space and check that idle returns.
+4. Hold Ctrl and move: it should stay compact while using the shorter step cycle.
+   Release movement but keep Ctrl held: it should return to compact idle.
+5. Repeat for the guest. Each player should see the other's corresponding pose
+   and cycle. Keep both windows visible to judge the remote model while steering
+   one player. The earlier background-FPS differences may still affect appearance.
+6. Check jump/landing, turning, strafing/backpedaling and third-person/F6. Jump
+   still uses standing placeholder frames. Strafing/backpedaling reuses the
+   forward cycle; directional animation is not yet implemented. No cheats.
+7. Confirm there is no pole above the crouched head and no foot goes below the
+   floor in the authored step. Do not change server collision to fix visual art.
 
 For a screenshot, use F12 while continuing to hold Ctrl. Menu entry and focus
 changes release held input, so opening F6 or switching focus can end the crouch.
 Keep both windows visible to observe the remote figure while holding Ctrl.
 
-The user confirmed local/remote pose changes work and supplied a crouched
-screenshot. The initial linked-placeholder protrusion is addressed in source;
-check fresh host/guest snapshots to confirm the pole is gone in both views.
-Use new names such as `build-runtime-pose-host-02` and
-`build-runtime-pose-guest-02` so old snapshots are preserved. No engine rebuild
-or map compile is needed. The next PR checkpoint can include the already-passed
-camera collision tests plus this asset change after the protrusion correction's
-visual acceptance. No automatic merge.
+The user confirmed local/remote standing/crouched pose changes and the corrected
+linked-placeholder containment. That milestone reached its PR checkpoint;
+there is no automatic merge. The new walking cycles are **not yet visually
+verified**. After their Windows local/remote acceptance, a PR can include the
+already-passed collision regressions, standing/crouched poses and these cycles.
+No engine rebuild or map compile is needed for the asset changes.
 
 ## Automated checks
 
 The stdlib suite decodes all 198 packed frames: distinct standing/crouch payloads,
 correct frame boundaries against `m_player.h`, same feet/bounds/topology, MD2
 indices/offsets/strip commands, preserved lateral limb placement and valid
-normal-index range. It rejects missing/mismatched poses and degenerate boxes.
+normal-index range. Locomotion checks cover distinct steps in both ranges,
+fixed head/torso, opposite limb offsets, feet at/above the floor, unchanged Y
+placement and range boundaries returning to idle. The linked compatibility
+model stays strictly inside every torso frame. These checks do not establish
+visual quality or foot planting while the entity translates.
+It rejects missing/mismatched poses and degenerate boxes.
 No generated binary assets or build directories are committed. Ninja must still
 pass for every commit, even though this milestone doesn't change C sources.

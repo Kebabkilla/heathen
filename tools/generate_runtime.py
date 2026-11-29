@@ -1,8 +1,8 @@
 """Original first-launch placeholders, GPL-2.0-or-later (stdlib only).
 
 No assets are extracted from Quake II or from installed system fonts. This is
-a block figure with standing/crouched poses and a hand-specified uppercase pixel
-font, not production animation/art. Asset names satisfy the unchanged game protocol.
+a block figure with standing/crouched poses, small locomotion cycles, and a
+hand-specified uppercase pixel font, not production animation/art. Asset names satisfy the unchanged game protocol.
 """
 
 from pathlib import Path
@@ -184,25 +184,47 @@ def block_model(boxes, frames, poses=None):
     return header + skin + texcoords + tris + frame_data + commands
 
 
+def walking_pose(boxes, phase, crouched=False):
+    """Original six-box step: stable torso/head, opposed limbs, no root motion."""
+    stride = (0, 2, 3, 0, -2, -3) if crouched else (0, 3, 5, 0, -3, -5)
+    lift = (0, 1, 0, 0, 0, 1) if crouched else (0, 2, 0, 0, 0, 2)
+    posed = list(boxes)
+
+    def shift(box, dx, dz=0):
+        x0, y0, z0, x1, y1, z1 = box
+        return (x0 + dx, y0, z0 + dz, x1 + dx, y1, z1 + dz)
+
+    for leg, arm, offset in ((2, 4, 0), (3, 5, 3)):
+        step = (phase + offset) % 6
+        dx = stride[step]
+        posed[leg] = shift(boxes[leg], dx, lift[step])
+        posed[arm] = shift(boxes[arm], -int(dx / 2))
+    return posed
+
+
 def generate_runtime_assets(game_dir):
     game_dir = Path(game_dir)
     # Q2 alias-model axes: +X forward, Y lateral, +Z up. Keep paired limbs
     # separated across Y, not X; otherwise the figure looks sideways at yaw 0.
-    # Full-height visual bounds: (-7,-15,-24) to (7,15,32).
+    # Idle visual bounds: (-7,-15,-24) to (7,15,32); steps extend X to +/-11.
     # Specify boxes in the correct axes instead of reflecting packed vertices,
     # so block_model's clockwise triangle winding stays unchanged.
     figure = [(-7,-10,-10,7,10,20), (-6,-6,20,6,6,32),
               (-6,-9,-24,6,-1,-10), (-6,1,-24,6,9,-10),
               (-5,-15,-8,5,-10,18), (-5,10,-8,5,15,18)]
     # Frame indices are the existing game contract in src/game/m_player.h:
-    # crouched idle/walk/attack/pain/death use 135..177. All other frames keep
-    # the standing placeholder. This adds no animation data from retail art.
+    # crouched idle/walk/attack/pain/death use 135..177. Standing locomotion
+    # uses 40..45, crouched locomotion 154..159. Other slots repeat an idle
+    # pose. This adds no animation data from retail art.
     # Halve height about the feet: z -24..32 becomes -24..4, matching the
     # existing crouched visual envelope without changing pmove bounds.
     crouched = [(x0, y0, -24 + (z0 + 24) // 2,
                  x1, y1, -24 + (z1 + 24) // 2)
                 for x0, y0, z0, x1, y1, z1 in figure]
     poses = [crouched if 135 <= frame <= 177 else figure for frame in range(198)]
+    for phase in range(6):
+        poses[40 + phase] = walking_pose(figure, phase)
+        poses[154 + phase] = walking_pose(crouched, phase, crouched=True)
     skin = bytes(160 if (x // 8 + y // 8) % 2 else 208
                  for y in range(64) for x in range(64))
     icon = bytes(208 if 8 <= x < 24 and 4 <= y < 28 else 48

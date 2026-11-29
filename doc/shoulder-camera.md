@@ -61,7 +61,8 @@ Return to first person with `cl_thirdperson 0`, then back with
 
 Earlier placeholder snapshots contained **198 identical rigid frames**. New
 snapshots add an [original compact crouch pose](player-poses.md) for frames
-135..177; all other frames still use the standing pose. The unchanged game
+135..177. Newer snapshots also add small locomotion cycles at 40..45 and
+154..159; other frames repeat the standing/crouched diagnostic poses. The unchanged game
 selects the frame numbers. Movement separately handles crouching: `PM_CheckDuck` in
 `src/common/pmove/template.c` sets bounds and viewheight based on the duck flag.
 The camera moving down does not itself prove collision is correct; a
