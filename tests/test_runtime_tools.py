@@ -69,6 +69,15 @@ class RuntimeAssetTests(unittest.TestCase):
             self.assertIn(254, glyph)
             self.assertEqual(glyph, alternate)
 
+    def test_menu_selection_arrow_is_original_printable_glyph(self):
+        width, _, pixels = decode_pcx(generate_runtime.console_font())
+        def glyph(code):
+            x, y = (code % 16) * 8, (code // 16) * 8
+            return [pixels[(y + row) * width + x + col]
+                    for row in range(8) for col in range(8)]
+        self.assertEqual(glyph(13), glyph(ord('>')))
+        self.assertEqual(glyph(141), glyph(ord('>')))
+
     def test_pcx_odd_scanline_padding_and_dimension_validation(self):
         self.assertEqual(decode_pcx(generate_runtime.pcx(3, 2, bytes([255, 192, 0, 1, 2, 3]))),
                          (3, 2, bytes([255, 192, 0, 1, 2, 3])))
@@ -212,6 +221,10 @@ class StagingTests(unittest.TestCase):
         self.assertIn(b'+set net_ip "127.0.0.1"', command)
         self.assertIn(b'+set net_enable_ipv6 0', command)
         self.assertIn(b'\r\n', command)
+        self.assertEqual((output / 'baseq2/q2pro.menu').read_bytes(),
+                         (self.root / 'mygame/q2pro.menu').read_bytes())
+        self.assertEqual((output / 'mygame/q2pro.menu').read_bytes(),
+                         (self.root / 'mygame/q2pro.menu').read_bytes())
         self.assertFalse(list(self.root.glob('build-runtime-stage-*')))
 
     def test_existing_runtime_is_never_overwritten(self):

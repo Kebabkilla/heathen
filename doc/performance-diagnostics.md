@@ -3,7 +3,11 @@
 The user reported successful two-client movement, independent camera settings,
 guest quit/rejoin with saved preferences, and a same-map `gamemap tpp_test`
 transition. They also noticed slightly choppy motion in the other window while
-controlling one player. The specific cause is not yet measured.
+controlling one player. They measured focused render/client FPS 144/144,
+ping 17 ms, drop 0.00%; unfocused FPS 45/45, ping 39 ms, drop 0.00%.
+This supports a background rendering/scheduling contribution, not a proven
+network fault or a complete diagnosis. No timing/netcode change is made on
+this evidence; the user chose to proceed to the Camera menu milestone.
 
 ## What the current source actually does
 
@@ -130,6 +134,8 @@ verify that overlay names exist in the engine, scripts modify only HUD controls,
 the off script removes the same named objects, normal startup is unchanged,
 and staging copies exact config bytes. These are not visual/FPS/network tests.
 
-After this diagnostic, the next feature milestone is the original translucent
-camera-options UI tracked in `camera-options.md`, preserving per-player live
-preview and keeping co-op running. It is still not implemented by this change.
+The follow-up [Camera menu milestone](camera-menu.md) now implements the first
+original translucent options UI with per-player live-preview drafts. Its
+Windows drawing/input and co-op non-pausing checks are still pending. Unlike
+the earlier diagnostic-only update, that menu adds C code and a Meson source;
+follow its guide when updating an engine build.

@@ -71,6 +71,9 @@ void UI_PushMenu(menuFrameWork_t *menu)
 
     Menu_Init(menu);
 
+    // Release held gameplay bindings before menu input takes ownership.
+    if (!(Key_GetDest() & KEY_MENU))
+        Key_ClearStates();
     Key_SetDest((Key_GetDest() & ~KEY_CONSOLE) | KEY_MENU);
 
     Con_Close(true);
@@ -641,6 +644,7 @@ void UI_Init(void)
     UI_LoadScript();
 
     // load built-in menus
+    M_Menu_Camera();
     M_Menu_PlayerConfig();
     M_Menu_Servers();
     M_Menu_Demos();

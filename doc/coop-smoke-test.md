@@ -20,8 +20,9 @@ screenshot of both figures. This completes the placeholder-axis visual check.
 Existing snapshots keep their old generated models; stage fresh copies when
 repeating this check.
 
-No C, game logic, movement prediction, protocol, FGD, map source or Meson changes
-are required for this test. No router configuration or Internet-facing server
+The original host/join test needed no C, prediction, protocol, FGD, map source
+or Meson changes. The later [Camera menu milestone](camera-menu.md) adds a
+client UI source and requires reconfiguration before building current code. No router configuration or Internet-facing server
 is involved. Both clients use the same original generated assets, but separate
 runtime/config directories.
 
