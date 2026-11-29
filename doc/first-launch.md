@@ -13,7 +13,7 @@ in [Camera preferences](camera-options.md). New builds default to third person.
 | Global palette | `IMG_GetPalette`, `src/refresh/images.c`, calls `ERR_FATAL` if `pics/colormap.pcx` cannot load | Use the existing original grayscale generator |
 | Console font | `scr_font_changed`, `src/client/screen.c`, and renderer font registration | Generate original 128x128 `conchars.pcx`, with 256 8x8 cells; lowercase uses uppercase glyphs |
 | Client player appearance | `CL_LoadClientinfo`, `src/client/precache.c`, expects model, skin, icon and `weaponmodel[0]` for a valid player appearance | Generate original `players/male/tris.md2`, `grunt.pcx`, `grunt_i.pcx`, and `weapon.md2` |
-| Player animation frame IDs | `src/game/m_player.h` defines stock frame numbers through 197 | Supply 198 identical rigid frames; no retail animation data is copied |
+| Player animation frame IDs | `src/game/m_player.h` defines stock frame numbers through 197 | Supply 198 frames: original standing/crouched poses (initially all identical); no retail animation data is copied |
 | Optional models | `R_RegisterModel`, `src/refresh/models.c`, returns a null handle after registration errors | Do not remove stock precaches; expect missing stock model diagnostics, and do not exercise combat/effects |
 | Sounds | `CL_RegisterSounds`, `src/client/precache.c`, uses sound registration | Disable audio before client initialization for this diagnostic; sound/combat is not being validated |
 | HUD / gun rendering | `scr_draw2d` and `cl_gun` client settings | Disable HUD and view gun in the test config, while leaving the console usable |

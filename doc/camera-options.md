@@ -43,8 +43,8 @@ location for the shipping game is a later packaging task.
 
 The first **Options > Camera** implementation is now in source. The user has
 confirmed Windows display, working sliders, Apply/Cancel, accepted-value saving,
-and two-client menu isolation/non-pausing. Held-input release remains a separate
-regression check. See the
+and two-client menu isolation/non-pausing. Held-input release and basic
+wall/column/extreme-setting checks were subsequently confirmed too. See the
 [menu test guide](camera-menu.md) for build/reconfigure and fresh-runtime steps.
 The agreed requirements remain:
 

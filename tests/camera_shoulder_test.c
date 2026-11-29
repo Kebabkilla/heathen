@@ -46,6 +46,7 @@ static void CL_LerpedTrace(trace_t *tr, const vec3_t start, const vec3_t end,
                           const vec3_t mins, const vec3_t maxs, int mask)
 {
     traces++;
+    memset(tr, 0, sizeof(*tr));
     assert(mask == CONTENTS_SOLID);
     for (int i = 0; i < 3; i++) {
         assert(mins[i] == -4 && maxs[i] == 4);
@@ -192,6 +193,32 @@ int main(void)
     near_value(range_var.value, 80);
     near_value(height_var.value, 16);
     assert(traces == 1);
+    preview = false;
+    reset(20, 0);
+    trace_fraction = 0;
+    CL_SetupThirdPersionView();
+    for (int axis = 0; axis < 3; axis++) {
+        near_value(cl.refdef.vieworg[axis], cl.playerEntityOrigin[axis]);
+        assert(isfinite(cl.refdef.viewangles[axis]));
+    }
+    near_value(cl.thirdPersonAlpha, 0);
+    assert(traces == 1 && cl.thirdPersonView);
+
+    // Steep looks plus maximum framing must still produce finite math. This
+    // does not establish real near-plane clearance or low-ceiling behavior.
+    for (int pitch = -89; pitch <= 89; pitch += 178) {
+        reset(-64, 359);
+        range_var.value = 160;
+        height_var.value = 64;
+        cl.refdef.viewangles[PITCH] = pitch;
+        AngleVectors(cl.refdef.viewangles, cl.v_forward, cl.v_right, cl.v_up);
+        CL_SetupThirdPersionView();
+        for (int axis = 0; axis < 3; axis++) {
+            assert(isfinite(cl.refdef.vieworg[axis]));
+            assert(isfinite(cl.refdef.viewangles[axis]));
+        }
+        assert(traces == 1);
+    }
     puts("Camera preferences, shoulder/height math and trace-call tests passed.");
     return 0;
 }
