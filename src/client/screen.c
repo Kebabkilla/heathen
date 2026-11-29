@@ -2293,6 +2293,52 @@ static void SCR_Draw2D(void)
     R_SetScale(1.0f);
 }
 
+// Project a world point using the FINAL rendered camera, not player aim axes.
+static bool SCR_ProjectAimPoint(const refdef_t *view, const vec3_t point, int *x, int *y)
+{
+    vec3_t forward, right, up, delta;
+    float depth, nx, ny;
+
+    if (view->width < 8 || view->height < 8 ||
+        !(view->fov_x > 0 && view->fov_x < 180) ||
+        !(view->fov_y > 0 && view->fov_y < 180))
+        return false;
+
+    AngleVectors(view->viewangles, forward, right, up);
+    VectorSubtract(point, view->vieworg, delta);
+    depth = DotProduct(delta, forward);
+    if (!(depth > 0.01f))
+        return false;
+
+    nx = DotProduct(delta, right) / (depth * tanf(DEG2RAD(view->fov_x) * 0.5f));
+    ny = DotProduct(delta, up) / (depth * tanf(DEG2RAD(view->fov_y) * 0.5f));
+    if (!(nx >= -1 && nx <= 1 && ny >= -1 && ny <= 1))
+        return false;
+
+    *x = view->x + Q_rint((1 + nx) * view->width * 0.5f);
+    *y = view->y + Q_rint((1 - ny) * view->height * 0.5f);
+    return *x >= view->x + 4 && *x < view->x + view->width - 4 &&
+           *y >= view->y + 4 && *y < view->y + view->height - 4;
+}
+
+static void SCR_DrawAimDebug(void)
+{
+    int x, y;
+
+    if (!cl_aimdebug->integer || !cl.frame.valid)
+        return;
+
+    // Deliberately separate from crosshair/HUD toggles used by smoke tests.
+    R_SetScale(1);
+    R_ClearColor();
+    R_DrawString(8, r_config.height - 16, 0, MAX_STRING_CHARS,
+                 "EYE RAY DEBUG - WORLD ONLY / NO DAMAGE", scr.font_pic);
+    if (cl.aimDebugValid && SCR_ProjectAimPoint(&cl.refdef, cl.aimDebugPoint, &x, &y)) {
+        R_DrawFill32(x - 3, y - 3, 7, 7, MakeColor(0, 0, 0, 255));
+        R_DrawFill32(x - 1, y - 1, 3, 3, MakeColor(255, 220, 0, 255));
+    }
+}
+
 static void SCR_DrawActive(void)
 {
     // if full screen menu is up, do nothing at all
@@ -2326,6 +2372,7 @@ static void SCR_DrawActive(void)
 
     // draw all 2D elements
     SCR_Draw2D();
+    SCR_DrawAimDebug();
 }
 
 //=======================================================

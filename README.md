@@ -41,7 +41,10 @@ camera behavior. New runtime snapshots also include an
 The crouch/pole correction and locomotion cycles passed Windows checks. The next
 [stepped player-animation preference](doc/player-animation.md) passed the Windows
 visual comparison: pose smoothness changes, while travel speed/motion stay the
-same. It does not disable network movement interpolation. Combat clips and final character art remain future work.
+same. It does not disable network movement interpolation. The next
+[eye-ray aiming diagnostic](doc/aim-debug.md) is opt-in, client-only and non-firing;
+it distinguishes player-eye direction from camera framing and still needs Windows
+visual acceptance. Combat clips and final character art remain future work.
 Next, use the [two-client co-op smoke test](doc/coop-smoke-test.md) to check a
 local host and join-only guest with separate saved camera settings. Optional
 [FPS/ping diagnostics](doc/performance-diagnostics.md) help separate two-window

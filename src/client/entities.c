@@ -1289,6 +1289,43 @@ static void CL_LerpedTrace(trace_t *tr, const vec3_t start, const vec3_t end,
     }
 }
 
+// World/brush-only eye ray, captured before shoulder-camera transformation.
+// This is NOT a server hit test: no actors, muzzle clearance or damage logic.
+static void CL_UpdateAimDebug(void)
+{
+    vec3_t end;
+    trace_t trace;
+
+    cl.aimDebugValid = false;
+    if (!cl_aimdebug->integer || !cl.frame.valid || !cl.bsp ||
+        cl.frame.ps.pmove.pm_type != PM_NORMAL || cl.frame.ps.stats[STAT_HEALTH] <= 0)
+        return;
+
+    VectorMA(cl.refdef.vieworg, 8192, cl.v_forward, end);
+    CL_LerpedTrace(&trace, cl.refdef.vieworg, end, vec3_origin, vec3_origin,
+                   CONTENTS_SOLID | CONTENTS_WINDOW);
+    if (trace.startsolid || trace.allsolid || trace.fraction >= 1)
+        return;
+
+    // Display just off the surface so the camera visibility query does not
+    // mistake the target surface itself for a foreground occluder.
+    VectorMA(trace.endpos, 0.25f, trace.plane.normal, cl.aimDebugPoint);
+    cl.aimDebugValid = true;
+}
+
+static void CL_CheckAimDebugVisibility(void)
+{
+    trace_t trace;
+
+    if (!cl.aimDebugValid)
+        return;
+
+    CL_LerpedTrace(&trace, cl.refdef.vieworg, cl.aimDebugPoint,
+                   vec3_origin, vec3_origin, CONTENTS_SOLID | CONTENTS_WINDOW);
+    if (trace.startsolid || trace.allsolid || trace.fraction < 1)
+        cl.aimDebugValid = false;
+}
+
 /*
 ===============
 CL_SetupThirdPersionView
@@ -1512,7 +1549,9 @@ Emits all entities, particles, and lights to the refresh
 void CL_AddEntities(void)
 {
     CL_CalcViewValues();
+    CL_UpdateAimDebug();
     CL_FinishViewValues();
+    CL_CheckAimDebugVisibility();
     CL_AddPacketEntities();
     CL_AddTEnts();
     CL_AddParticles();

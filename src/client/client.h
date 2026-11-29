@@ -247,6 +247,9 @@ typedef struct {
     bool        thirdPersonView;
     float       thirdPersonAlpha;
 
+    bool        aimDebugValid;     // client world-only diagnostic, not a weapon hit
+    vec3_t      aimDebugPoint;
+
     // predicted values, used for smooth player entity movement in thirdperson view
     vec3_t      playerEntityOrigin;
     vec3_t      playerEntityAngles;
@@ -589,6 +592,7 @@ extern cvar_t   *cl_thirdperson_range;
 extern cvar_t   *cl_thirdperson_side;
 extern cvar_t   *cl_thirdperson_height;
 extern cvar_t   *cl_player_stepframes;
+extern cvar_t   *cl_aimdebug;
 
 extern cvar_t   *cl_async;
 
