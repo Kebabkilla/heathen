@@ -237,6 +237,47 @@ do not update exports automatically: the receipt describes the last imported
 source bytes, not a live link to the PNG. Reimport before rebuilding/staging.
 If dimensions/material assignment change, recompile the map as well.
 
+## Native 128x128 comparison / filtering feedback
+
+The user subsequently supplied `mossy_stone_square-2.png`, verified as opaque
+128x128 RGBA. It was exported under a **new name**,
+`imported/mossy_stone_native128`, at 128x128, without changing the older mossy
+materials or original PNG. All **16384 decoded RGB pixels** match the color TGA
+exactly (after accounting for TGA's BGR channel order). The source SHA-256 is
+`42df5789a88a2f3afc9c44aaa9c3991936ba698cb99479b0cac6857bc32bb767`.
+The WAL fallback remains grayscale with averaged mip levels; the color TGA base
+image is not resized or requantized. The renderer can still generate its own
+smaller color mip levels for that TGA. This verifies the import path,
+not that the new source is artistically sharper in-game.
+
+The user saw no visible difference when entering `gl_texturemode GL_NEAREST`.
+The console screenshot shows no reported invalid-mode error. In this engine,
+valid assignments normally print no success message. Query the actual value
+with **`gl_texturemode` alone**. The renderer's change callback updates loaded
+wall/skin texture filtering, so a restart isn't normally required for this cvar.
+Our baseline `GL_NEAREST_MIPMAP_NEAREST` already uses nearest magnification;
+`GL_NEAREST` can look identical on a nearby wall because it mainly removes mip
+selection in this comparison. Filtering cannot undo averaging baked into an
+older export. No filtering/rendering default changes are made for this test.
+
+An asset-only ZIP is supplied separately, containing the new WAL/TGA/receipt
+under `mygame/textures/imported` plus a readme. Copy its `mygame` folder into the
+checkout root (merge, don't nest `mygame/mygame` or overwrite existing exports).
+This is an alternative to running the unchanged importer locally with `--size
+128` and `--name mossy_stone_native128`. Original PNGs aren't bundled and no
+custom image binaries are committed. The existing stager validates/copies the
+new import like the earlier ones; no new engine build or Meson configuration.
+
+Reload TrenchBroom assets, apply the **new name** to one comparison face, keep
+another face on the older *square* material with matching scales, save the map,
+compile and stage a new snapshot (e.g. `build-runtime-native128-host`). Close
+old games and launch the new snapshot. Use comparable lighting/viewing distance;
+comparing different square/tall art and different scales won't isolate export
+softening. Check close/mid-distance behavior with the same filtering. Native
+artwork can still contain soft detail of its own, and oblique viewing/mip levels
+can change the result. Windows acceptance of this new material remains pending.
+The black-player appearance is a separate open issue, not fixed by this import.
+
 ## Validation / boundaries
 
 Tests cover PNG RGB/RGBA and all five scanline filters, split IDATs, CRC/truncation,
@@ -252,5 +293,8 @@ confirm existing TGA override support, not live rectangular rendering. Explicit
 aspect tests cover independent X/Y area averages, default non-stretching behavior,
 no-upscale guards and override metadata validation. Automated test images remain
 procedural fixtures; the separately converted real mossy images were validated
-with the same receipt/header checks and unchanged source hashes. No C, FGD, map source, prediction, protocol, damage or Meson changes.
+with the same receipt/header checks and unchanged source hashes. A native-size
+regression test now verifies nonuniform 128x128 RGBA pixels survive PNG filters,
+import and TGA channel conversion exactly. No C, FGD, map source, prediction,
+protocol, damage or Meson changes.
 This update does not alter the existing lighting issue or other texture files.

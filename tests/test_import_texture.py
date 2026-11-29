@@ -233,6 +233,26 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(len(wal), 5540)
         self.assertEqual(textures.registered_imports(self.root / 'mygame'), [(receipt, files)])
 
+    def test_native_128_export_preserves_every_rgb_pixel(self):
+        rgb = bytes(c for y in range(128) for x in range(128)
+                    for c in ((x * 11 + y * 7) % 256, (x * 3 + y * 17) % 256,
+                              (x * 19 + y * 5) % 256))
+        rgba = b''.join(rgb[i:i + 3] + b'\xff' for i in range(0, len(rgb), 3))
+        original = png(128, 128, 4, rgba, filters=(0, 1, 2, 3, 4))
+        self.source.write_bytes(original)
+        paths = self.export(size=128)
+        tga = paths[1].read_bytes()
+        self.assertEqual(struct.unpack_from('<HHBB', tga, 12), (128, 128, 24, 32))
+        bgr = tga[18:]
+        restored = bytearray(bgr)
+        restored[0::3], restored[2::3] = bgr[2::3], bgr[0::3]
+        self.assertEqual(bytes(restored), rgb)  # No averaging/quantization of color export.
+        self.assertEqual(self.source.read_bytes(), original)
+        receipt, files = textures.read_import(self.directory, 'test_brick')
+        self.assertEqual(receipt['source_dimensions'], [128, 128])
+        self.assertEqual(receipt['size'], 128)
+        self.assertEqual(receipt['tga_sha256'], textures.digest(tga))
+
     def test_explicit_aspect_receipt_roundtrip_and_tampering(self):
         self.source.write_bytes(png(512, 512, 3))
         self.export(size=128, aspect='1:4')

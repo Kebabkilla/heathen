@@ -67,6 +67,10 @@ for a 1:4 cliff. The supplied mossy square and packed-square cliff art were
 exported at 128x128 / 128x512 respectively; the latter uses the new explicit
 `--aspect 1:4` override. Default imports never change source aspect. These new
 materials still need Windows visual acceptance; existing imports remain usable.
+The newer native-128 mossy source is also exported separately as
+`imported/mossy_stone_native128`; its color TGA preserves every source RGB pixel.
+The guide includes the pending side-by-side test and explains silent filtering
+assignments versus querying `gl_texturemode`.
 Use the [two-client co-op smoke test](doc/coop-smoke-test.md) to check a
 local host and join-only guest with separate saved camera settings. Optional
 [FPS/ping diagnostics](doc/performance-diagnostics.md) help separate two-window
