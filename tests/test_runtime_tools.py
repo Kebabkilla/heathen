@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+import generate_blockout
 import generate_runtime
 import stage_runtime
 
@@ -53,6 +54,15 @@ def fake_pe(dll=False):
 
 
 class RuntimeAssetTests(unittest.TestCase):
+    def test_placeholder_skin_is_plain_opaque_midgray_not_checkerboard(self):
+        with tempfile.TemporaryDirectory() as directory:
+            generate_runtime.generate_runtime_assets(directory)
+            data = (Path(directory) / 'players/male/grunt.pcx').read_bytes()
+        width, height, pixels = decode_pcx(data)
+        self.assertEqual((width, height), (64, 64))
+        self.assertEqual(set(pixels), {144})
+        self.assertEqual(data[-768:], generate_runtime.palette_pcx()[-768:])
+
     def test_glyph_definitions_cover_printable_ascii(self):
         for code in range(33, 127):
             rows = generate_runtime.ROWS[chr(code).upper()].split('/')
@@ -424,6 +434,10 @@ class StagingTests(unittest.TestCase):
         self.assertNotIn(b'map tpp_test', host)
         self.assertEqual((output / 'mygame/heathen-join-test.cfg').read_bytes(),
                          (self.root / 'mygame/heathen-join-test.cfg').read_bytes())
+        for name in generate_blockout.MATERIALS:
+            path = output / 'mygame/textures/heathen' / (name + '.wal')
+            self.assertTrue(path.is_file())
+            self.assertEqual(path.read_bytes(), generate_blockout.material_wal(name))
         manifest = json.loads((output / 'manifest.json').read_text())
         self.assertEqual(manifest['map'], 'tpp_sandbox')
         for path, digest in manifest['files'].items():

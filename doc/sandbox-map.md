@@ -101,11 +101,15 @@ python tools\stage_runtime.py --map tpp_sandbox --name build-runtime-sandbox-hos
 python tools\stage_runtime.py --map tpp_sandbox --name build-runtime-sandbox-guest
 ```
 
+For a small original texture set and the missing-stair-texture checklist, see
+[Starter textures](starter-textures.md). Generate/reload the new materials in
+TrenchBroom, apply them to faces, then save and recompile before staging.
+
 Each staged runtime contains only the selected BSP. The staged host config loads
 `tpp_sandbox`; the tracked `mygame\heathen-test.cfg` remains unchanged. The guest
 remains join-only. The manifest records the selected map and staged file hashes.
-Only original generated assets are staged; additional custom textures/models
-aren't auto-imported by this feature.
+Only original generated assets (including the starter WAL set) are staged;
+additional custom textures/models aren't auto-imported by this feature.
 
 Start host, wait for the room, then guest:
 

@@ -225,8 +225,9 @@ def generate_runtime_assets(game_dir):
     for phase in range(6):
         poses[40 + phase] = walking_pose(figure, phase)
         poses[154 + phase] = walking_pose(crouched, phase, crouched=True)
-    skin = bytes(160 if (x // 8 + y // 8) % 2 else 208
-                 for y in range(64) for x in range(64))
+    # Plain mid-gray placeholder: checker texels looked like a grating in
+    # shadow and vanished under bright lighting. Keep normal model shading.
+    skin = bytes([144]) * (64 * 64)
     icon = bytes(208 if 8 <= x < 24 and 4 <= y < 28 else 48
                  for y in range(32) for x in range(32))
     files = {

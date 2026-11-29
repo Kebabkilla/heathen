@@ -89,10 +89,21 @@ static menuSound_t Camera_Action(menuCommon_t *item)
         return QMS_OUT;
     }
     if (item->id == CAMERA_CANCEL) {
-        UI_PopMenu();
+        UI_ForceMenuOff();
         return QMS_OUT;
     }
     return QMS_MOVE;
+}
+
+static menuSound_t Camera_Keydown(menuFrameWork_t *menu, int key)
+{
+    if (key == K_ESCAPE) {
+        // Leave the entire stack, even when opened over Options. Pop hooks
+        // discard the camera draft; previously applied preferences survive.
+        UI_ForceMenuOff();
+        return QMS_OUT;
+    }
+    return QMS_NOTHANDLED;
 }
 
 static void Camera_Size(menuFrameWork_t *menu)
@@ -120,7 +131,7 @@ static void Camera_Draw(menuFrameWork_t *menu)
     R_DrawFill32(left, 40, 312, 230, MakeColor(0, 0, 0, 120));
     Menu_Draw(menu);
     UI_DrawString(left + 156, 48, UI_CENTER, "CAMERA - LIVE PREVIEW");
-    UI_DrawString(left + 156, 250, UI_CENTER, "ESC: discard unapplied edits");
+    UI_DrawString(left + 156, 250, UI_CENTER, "ESC: cancel and return to game");
     UI_DrawString(left + 156, 260, UI_CENTER, "Defaults: 80 / 16 / 20");
 }
 
@@ -139,6 +150,7 @@ void M_Menu_Camera(void)
     camera.menu.transparent = true;
     camera.menu.push = Camera_Push;
     camera.menu.pop = Camera_Pop;
+    camera.menu.keydown = Camera_Keydown;
     camera.menu.size = Camera_Size;
     camera.menu.draw = Camera_Draw;
     camera.menu.free = Camera_Free;

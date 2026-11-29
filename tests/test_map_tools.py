@@ -58,13 +58,51 @@ class AssetTests(unittest.TestCase):
             root = Path(directory)
             sentinel = root / "keep.txt"
             sentinel.write_text("untouched")
+            custom = root / 'textures/heathen/custom.wal'
+            custom.parent.mkdir(parents=True)
+            custom.write_bytes(b'user-authored material, never overwritten')
             paths = generate_blockout.generate_assets(root)
             first = [(p.read_bytes(), p.stat().st_mtime_ns) for p in paths]
             self.assertEqual(generate_blockout.generate_assets(root), paths)
             self.assertEqual(first, [(p.read_bytes(), p.stat().st_mtime_ns) for p in paths])
             self.assertEqual(sentinel.read_text(), "untouched")
+            self.assertEqual(custom.read_bytes(), b'user-authored material, never overwritten')
             self.assertEqual(set(p.relative_to(root).as_posix() for p in paths),
-                             {"pics/colormap.pcx", "textures/heathen/blockout.wal"})
+                             {"pics/colormap.pcx", "textures/heathen/blockout.wal"} |
+                             {'textures/heathen/' + name + '.wal'
+                              for name in generate_blockout.MATERIALS})
+
+    def test_original_material_headers_mips_and_periodic_sampling(self):
+        self.assertEqual(len(generate_blockout.MATERIALS), 8)
+        outputs = set()
+        for name in generate_blockout.MATERIALS:
+            with self.subTest(name=name):
+                data = generate_blockout.material_wal(name)
+                self.assertEqual(data, generate_blockout.material_wal(name))
+                outputs.add(data[100:])
+                header = struct.unpack_from('<32s6I32s3I', data)
+                self.assertEqual(header[0].rstrip(b'\0'), ('heathen/' + name).encode('ascii'))
+                self.assertEqual(header[1:3], (64, 64))
+                self.assertEqual(header[3:7], (100, 4196, 5220, 5476))
+                self.assertEqual(header[7:], (bytes(32), 0, 1, 0))
+                self.assertEqual(len(data), 5540)
+                self.assertNotIn(255, data[100:])
+                self.assertGreater(len(set(data[100:4196])), 8)
+                for level in range(3):
+                    width = 64 >> level
+                    mip = data[header[3 + level]:header[4 + level]]
+                    half = width // 2
+                    expected = bytes(sum(mip[(y * 2 + dy) * width + x * 2 + dx]
+                                         for dy in range(2) for dx in range(2)) // 4
+                                     for y in range(half) for x in range(half))
+                    start = header[4 + level]
+                    self.assertEqual(data[start:start + half * half], expected)
+                for x, y in ((0, 0), (63, 63), (16, 32), (-1, -1)):
+                    sample = generate_blockout.material_pixel(name, x, y)
+                    self.assertEqual(sample, generate_blockout.material_pixel(name, x + 64, y - 64))
+        self.assertEqual(len(outputs), len(generate_blockout.MATERIALS))
+        with self.assertRaises(ValueError):
+            generate_blockout.material_wal('../unknown')
 
 
 class BuildTests(unittest.TestCase):

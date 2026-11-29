@@ -149,7 +149,41 @@ int main(void)
     assert(UI_CameraValue(&vars[2], 0, 64) == 16);
     UI_ForceMenuOff();
 
+    // Exercise the registered Escape handler, not just the pop callback.
+    // Camera opened over Options must close the whole stack, not reveal it.
+    menuFrameWork_t parent = { 0 };
+    assert(camera.menu.keydown);
+    for (int nested = 0; nested < 2; nested++) {
+        for (int cancel = 0; cancel < 2; cancel++) {
+            enter();
+            if (nested) {
+                uis.layers[0] = &parent;
+                uis.layers[1] = &camera.menu;
+                uis.menuDepth = 2;
+            }
+            camera.sliders[1].curvalue = 105;
+            int before_writes = writes;
+            assert(camera.menu.keydown(&camera.menu, K_RIGHTARROW) == QMS_NOTHANDLED);
+            assert(camera.preview && uis.activeMenu == &camera.menu);
+            if (cancel)
+                action(CAMERA_CANCEL);
+            else
+                assert(camera.menu.keydown(&camera.menu, K_ESCAPE) == QMS_OUT);
+            assert(writes == before_writes && vars[1].value == 80);
+            assert(!camera.preview && uis.menuDepth == 0 && !uis.activeMenu);
+            assert(!(Key_GetDest() & KEY_MENU));
+            assert(UI_CameraValue(&vars[1], 40, 160) == 80);
+        }
+    }
+    enter();
+    camera.sliders[1].curvalue = 95;
+    action(CAMERA_APPLY);
+    int applied_writes = writes;
+    camera.sliders[1].curvalue = 130;
+    camera.menu.keydown(&camera.menu, K_ESCAPE);
+    assert(vars[1].value == 95 && writes == applied_writes && !camera.preview);
+
     Camera_Free(&camera.menu);
-    puts("Camera menu draft/apply/cancel lifecycle tests passed.");
+    puts("Camera menu draft/apply/cancel/Escape lifecycle tests passed.");
     return 0;
 }

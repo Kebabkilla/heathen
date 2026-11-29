@@ -48,6 +48,11 @@ basic Windows world/perspective response; detailed obstruction/local-toggle
 checks remain. Combat clips and final character art remain future work.
 To author your own test area, follow the [sandbox map workflow](doc/sandbox-map.md):
 Save As a separate map and compile/stage it with `--map`, preserving the baseline.
+An [original starter texture set](doc/starter-textures.md) adds eight generated
+64x64 grayscale materials, plus instructions for fixing missing stair materials
+and preparing pixel-style photo/generated art. Fresh snapshots use a plain
+player skin instead of the checker placeholder; Camera Escape/Cancel now returns
+directly to gameplay, discarding unapplied edits.
 Use the [two-client co-op smoke test](doc/coop-smoke-test.md) to check a
 local host and join-only guest with separate saved camera settings. Optional
 [FPS/ping diagnostics](doc/performance-diagnostics.md) help separate two-window

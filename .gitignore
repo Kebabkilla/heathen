@@ -33,6 +33,14 @@
 # Reproducible blockout assets (generated from tools/generate_blockout.py).
 /mygame/pics/colormap.pcx
 /mygame/textures/heathen/blockout.wal
+/mygame/textures/heathen/stone.wal
+/mygame/textures/heathen/brick.wal
+/mygame/textures/heathen/floor.wal
+/mygame/textures/heathen/wood.wal
+/mygame/textures/heathen/metal.wal
+/mygame/textures/heathen/steps.wal
+/mygame/textures/heathen/plaster.wal
+/mygame/textures/heathen/rock.wal
 
 # Local Python bytecode from developer tools/tests.
 __pycache__/

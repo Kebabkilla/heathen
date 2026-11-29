@@ -42,20 +42,24 @@ From the repository root:
 python tools\generate_blockout.py
 ```
 
-This writes exactly two reproducible, ignored files:
+This writes the palette, baseline grid and eight new reproducible, ignored
+[starter materials](starter-textures.md):
 
 ```text
 mygame\pics\colormap.pcx
 mygame\textures\heathen\blockout.wal
+mygame\textures\heathen\{stone,brick,floor,wood,metal,steps,plaster,rock}.wal
 ```
+
+The braces above abbreviate eight filenames; they are not a shell command.
 
 The PCX has a valid 8-bit grayscale palette and a small swatch image. It is a
 palette carrier for these editor/compiler tests, **not** a software renderer's
 full lighting colormap. The 64x64 WAL includes all four mip levels. The texture
-uses no transparent pixels. Both assets are authored procedurally for this
+uses no transparent pixels. All these assets are authored procedurally for this
 project, without retail data, and use the project's GPL-2.0-or-later license.
 The source script is tracked; generated binary assets are not. Regenerating
-will replace these two files if they differ: do not hand-edit their output.
+replaces only the generator's named files if they differ: do not hand-edit them.
 
 Reopen the map in TrenchBroom, check **Map > Mods > mygame** is enabled, and use
 **File > Reload Assets**. In **Face**, the material browser should now find the
