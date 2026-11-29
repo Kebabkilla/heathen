@@ -73,8 +73,9 @@ requirement for later UI work; it does not imply that work has shipped.
 
 - `src/client/main.c`: defaults and client-only archive flags.
 - `src/client/entities.c`: bounds and collision-traced camera placement.
-- `mygame/heathen-test.cfg`: preserves loaded camera preferences; keeps cheats
-  disabled for the smoke test.
+- `mygame/heathen-test.cfg`: host setup, keeping cheats disabled.
+- `mygame/heathen-client-test.cfg` and `heathen-join-test.cfg`: shared client
+  controls and join-only guest setup; neither overrides camera preferences.
 - Existing config read/write paths: `FS_AddConfigFiles` in
   `src/common/files.c`, `CL_WriteConfig` in `src/client/main.c`, and
   `Cvar_WriteVariables` in `src/common/cvar.c` (unchanged).
@@ -85,6 +86,10 @@ Camera weapon-aim reconciliation, model animation, independent body/leg turning,
 start-solid/near-plane hardening, and the actual UI remain separate milestones.
 
 ## Windows acceptance test for normal-player settings
+
+The user confirmed normal-player operation and successful saved values on
+Windows. Keep this as a regression test. The next live test is
+[two-client co-op with separate profiles](coop-smoke-test.md).
 
 Quit the old game, update and build in the x64 VS command prompt:
 

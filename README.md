@@ -30,3 +30,5 @@ to test the client-only lateral camera offset. It does not implement combat aim
 reconciliation or animated player art. The selected 80/20/16 defaults, archived
 per-player preferences, and planned translucent live-preview slider menu are
 recorded in [Camera options](doc/camera-options.md). The menu is not implemented yet.
+Next, use the [two-client co-op smoke test](doc/coop-smoke-test.md) to check a
+local host and join-only guest with separate saved camera settings.

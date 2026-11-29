@@ -36,10 +36,12 @@ class CameraShoulderTests(unittest.TestCase):
         })
 
     def test_launch_config_does_not_override_player_camera_preferences(self):
-        config = (ROOT / 'mygame/heathen-test.cfg').read_text()
-        self.assertFalse(re.search(r'^(?:seta?\s+)?cl_thirdperson(?:_\w+)?(?:\s|$)',
-                                   config, re.MULTILINE))
-        self.assertRegex(config, r'(?m)^set cheats 0$')
+        for filename in ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg'):
+            config = (ROOT / 'mygame' / filename).read_text()
+            self.assertFalse(re.search(r'^(?:seta?\s+)?cl_thirdperson(?:_\w+)?(?:\s|$)',
+                                       config, re.MULTILINE), filename)
+        host = (ROOT / 'mygame/heathen-test.cfg').read_text()
+        self.assertRegex(host, r'(?m)^set cheats 0$')
 
     @unittest.skipUnless(shutil.which('cc'), 'Requires a GCC/Clang-compatible cc command')
     def test_actual_camera_function(self):
