@@ -2770,11 +2770,12 @@ static void CL_InitLocal(void)
     rcon_address = Cvar_Get("rcon_address", "", CVAR_PRIVATE);
     rcon_address->generator = Com_Address_g;
 
-    cl_thirdperson = Cvar_Get("cl_thirdperson", "0", CVAR_CHEAT);
-    cl_thirdperson_angle = Cvar_Get("cl_thirdperson_angle", "0", 0);
-    cl_thirdperson_range = Cvar_Get("cl_thirdperson_range", "60", 0);
-    cl_thirdperson_side = Cvar_Get("cl_thirdperson_side", "0", 0);
-    cl_thirdperson_height = Cvar_Get("cl_thirdperson_height", "8", 0);
+    // Per-client presentation preferences, not authoritative game state.
+    cl_thirdperson = Cvar_Get("cl_thirdperson", "1", CVAR_ARCHIVE);
+    cl_thirdperson_angle = Cvar_Get("cl_thirdperson_angle", "0", CVAR_ARCHIVE);
+    cl_thirdperson_range = Cvar_Get("cl_thirdperson_range", "80", CVAR_ARCHIVE);
+    cl_thirdperson_side = Cvar_Get("cl_thirdperson_side", "20", CVAR_ARCHIVE);
+    cl_thirdperson_height = Cvar_Get("cl_thirdperson_height", "16", CVAR_ARCHIVE);
 
     cl_disable_particles = Cvar_Get("cl_disable_particles", "0", 0);
     cl_disable_explosions = Cvar_Get("cl_disable_explosions", "0", 0);

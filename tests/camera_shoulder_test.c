@@ -145,6 +145,24 @@ int main(void)
     CL_SetupThirdPersionView();
     near_value(requested[2], 38);
     near_value(cl.playerEntityOrigin[2], 24);
-    puts("Shoulder/height camera math and trace-call tests passed.");
+    reset(20, 0);
+    height_var.value = 16;
+    range_var.value = 80;
+    CL_SetupThirdPersionView();
+    near_value(requested[0], -80);
+    near_value(requested[1], -20);
+    near_value(requested[2], 62);
+
+    reset(20, 0);
+    range_var.value = -999;
+    CL_SetupThirdPersionView();
+    near_value(range_var.value, 40);
+    near_value(requested[0], -40);
+    reset(20, 0);
+    range_var.value = 999;
+    CL_SetupThirdPersionView();
+    near_value(range_var.value, 160);
+    near_value(requested[0], -160);
+    puts("Camera preferences, shoulder/height math and trace-call tests passed.");
     return 0;
 }

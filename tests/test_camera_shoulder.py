@@ -1,6 +1,7 @@
 """Compile/run actual camera math with a mocked trace when a C compiler exists."""
 
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -22,6 +23,24 @@ def extract_function(text, signature):
 
 
 class CameraShoulderTests(unittest.TestCase):
+    def test_player_camera_defaults_are_archived_not_networked_or_cheat_protected(self):
+        source = (ROOT / 'src/client/main.c').read_text()
+        registrations = dict((name, (value, flags.strip())) for name, value, flags in re.findall(
+            r'Cvar_Get\("(cl_thirdperson(?:_\w+)?)", "([^"]+)", ([^)]+)\)', source))
+        self.assertEqual(registrations, {
+            'cl_thirdperson': ('1', 'CVAR_ARCHIVE'),
+            'cl_thirdperson_angle': ('0', 'CVAR_ARCHIVE'),
+            'cl_thirdperson_range': ('80', 'CVAR_ARCHIVE'),
+            'cl_thirdperson_side': ('20', 'CVAR_ARCHIVE'),
+            'cl_thirdperson_height': ('16', 'CVAR_ARCHIVE'),
+        })
+
+    def test_launch_config_does_not_override_player_camera_preferences(self):
+        config = (ROOT / 'mygame/heathen-test.cfg').read_text()
+        self.assertFalse(re.search(r'^(?:seta?\s+)?cl_thirdperson(?:_\w+)?(?:\s|$)',
+                                   config, re.MULTILINE))
+        self.assertRegex(config, r'(?m)^set cheats 0$')
+
     @unittest.skipUnless(shutil.which('cc'), 'Requires a GCC/Clang-compatible cc command')
     def test_actual_camera_function(self):
         source = (ROOT / 'src/client/entities.c').read_text()

@@ -1308,7 +1308,7 @@ static void CL_SetupThirdPersionView(void)
     AngleVectors(cl.refdef.viewangles, cl.v_forward, cl.v_right, cl.v_up);
 
     angle = DEG2RAD(cl_thirdperson_angle->value);
-    range = cl_thirdperson_range->value;
+    range = Cvar_ClampValue(cl_thirdperson_range, 40, 160);
     fscale = cosf(angle);
     rscale = sinf(angle);
     VectorMA(cl.refdef.vieworg, -range * fscale, cl.v_forward, cl.refdef.vieworg);

@@ -27,4 +27,6 @@ Actual Windows startup and movement require manual verification; this is not
 a production-ready runtime asset set or a verified third-person/co-op feature.
 After the first launch, follow the [shoulder-camera diagnostic](doc/shoulder-camera.md)
 to test the client-only lateral camera offset. It does not implement combat aim
-reconciliation or animated player art.
+reconciliation or animated player art. The selected 80/20/16 defaults, archived
+per-player preferences, and planned translucent live-preview slider menu are
+recorded in [Camera options](doc/camera-options.md). The menu is not implemented yet.
