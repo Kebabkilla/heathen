@@ -92,11 +92,17 @@ Choose a new suffix if a name already exists; never overwrite old snapshots.
 5. Quit the guest normally after setting 0, relaunch the SAME guest runtime and
    query the cvar to verify it saved. Restore 1, quit normally to save baseline.
 
-Report whether pose changes look snappier while whole-player travel remains as
-smooth as before, and whether the 0/1 comparison affects only that client's view.
-The change is not Windows visually verified until those checks pass. This is
-another PR checkpoint alongside the previously accepted pose/collision work;
-no automatic PR creation or merge is performed here.
+The user completed the Windows 0/1 visual comparison: 0 looks smooth, 1 looks
+jittery, while player speed is unaffected and motion is identical. This confirms
+the intended mesh-pose versus travel distinction, not approval of final animation
+quality. The simple six-frame block-model cycle makes the stepped cadence obvious.
+No preference/default change was requested. Per-viewer setting isolation and
+save/relaunch of this particular cvar remain separate acceptance checks; do not
+infer those from the visual comparison.
+
+PR checkpoint reached for the tested pose/collision/frame-style work, with the
+remaining checks and final-art limitations documented. No automatic PR creation
+or merge is performed here.
 
 ## Automated verification
 

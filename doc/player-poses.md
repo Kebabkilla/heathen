@@ -110,8 +110,9 @@ The user confirmed local/remote standing/crouched pose changes, corrected
 linked-placeholder containment and the standing/crouched locomotion cycles.
 These asset milestones reached their PR checkpoint; there is no automatic merge.
 The follow-up [stepped-animation client preference](player-animation.md) now
-separates discrete mesh poses from smooth network transforms. Its Windows
-visual/regression check is still pending.
+separates discrete mesh poses from smooth network transforms. The user confirmed
+the Windows 0/1 comparison changes pose smoothness but not player speed/motion;
+per-viewer setting isolation and saving of that cvar are separate follow-up checks.
 No engine rebuild or map compile was needed for the asset-only changes; the
 new frame-style C change does require compiling and staging the new executable.
 
