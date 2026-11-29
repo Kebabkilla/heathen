@@ -25,3 +25,6 @@ For the next diagnostic step, see [First standalone Windows launch](doc/first-la
 original font/player placeholders and a fresh ignored runtime staging folder.
 Actual Windows startup and movement require manual verification; this is not
 a production-ready runtime asset set or a verified third-person/co-op feature.
+After the first launch, follow the [shoulder-camera diagnostic](doc/shoulder-camera.md)
+to test the client-only lateral camera offset. It does not implement combat aim
+reconciliation or animated player art.

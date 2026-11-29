@@ -586,6 +586,7 @@ extern cvar_t   *cl_flares;
 extern cvar_t   *cl_thirdperson;
 extern cvar_t   *cl_thirdperson_angle;
 extern cvar_t   *cl_thirdperson_range;
+extern cvar_t   *cl_thirdperson_side;
 
 extern cvar_t   *cl_async;
 
