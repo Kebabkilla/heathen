@@ -60,7 +60,11 @@ changing weapons, damage or prediction. User screenshots confirm the basic
 Windows clear and near-wall blocked cases; remaining live checks are documented.
 A [PNG texture importer](doc/custom-textures.md) now produces low-resolution
 WAL/color-TGA pairs and receipt-validated staging without changing the shared
-palette or source image. Windows visual acceptance for that path is pending.
+palette or source image. The user confirmed the first square import's in-game
+color (grayscale editor preview is expected). The importer now also preserves
+1:2/1:4 tall or wide aspect ratios: `--size` selects the short edge, e.g. 64x256
+for a 1:4 cliff. Rectangular Windows acceptance awaits the user's new art;
+existing square imports remain compatible without reimporting.
 Use the [two-client co-op smoke test](doc/coop-smoke-test.md) to check a
 local host and join-only guest with separate saved camera settings. Optional
 [FPS/ping diagnostics](doc/performance-diagnostics.md) help separate two-window

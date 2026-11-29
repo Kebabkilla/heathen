@@ -1,4 +1,4 @@
-"""Import an opaque square RGB/RGBA PNG into a low-resolution WAL/TGA pair.
+"""Import an opaque RGB/RGBA PNG into an aspect-preserving WAL/TGA pair.
 
 Stdlib only, GPL-2.0-or-later. Never edits source images, maps or the palette.
 Only textures/imported/<name> exports with receipts are eligible for staging.
@@ -17,7 +17,8 @@ import zlib
 ROOT = Path(__file__).resolve().parents[1]
 SIZES = (64, 128)
 MAX_PNG_BYTES = 32 * 1024 * 1024
-MAX_DIMENSION = 2048
+MAX_DIMENSION = 4096
+MAX_PIXELS = 2048 * 2048
 
 
 def validate_name(name):
@@ -63,8 +64,9 @@ def decode_png(data):
                 raise RuntimeError('Invalid/duplicate PNG IHDR')
             header = struct.unpack('>IIBBBBB', payload)
             width, height, depth, color, compression, filtering, interlace = header
-            if not (1 <= width <= MAX_DIMENSION and 1 <= height <= MAX_DIMENSION):
-                raise RuntimeError('PNG dimensions must be between 1 and 2048')
+            if (not (1 <= width <= MAX_DIMENSION and 1 <= height <= MAX_DIMENSION)
+                    or width * height > MAX_PIXELS):
+                raise RuntimeError('PNG dimensions must be 1-4096, at most 4194304 total pixels')
             if depth != 8 or color not in (2, 6) or compression or filtering or interlace:
                 raise RuntimeError('Export PNG as 8-bit RGB or RGBA, non-interlaced (not indexed/16-bit)')
         elif kind == b'IDAT':
@@ -126,16 +128,40 @@ def decode_png(data):
     return width, height, bytes(rgb)
 
 
+def export_dimensions(size):
+    """Legacy square size or explicit bounded power-of-two rectangle."""
+    dimensions = (size, size) if type(size) is int else size
+    if (not isinstance(dimensions, (tuple, list)) or len(dimensions) != 2
+            or any(type(value) is not int for value in dimensions)):
+        raise RuntimeError('Invalid export dimensions')
+    width, height = dimensions
+    short, long = min(dimensions), max(dimensions)
+    if short not in SIZES or long not in (short, short * 2, short * 4):
+        raise RuntimeError('Export needs short edge 64/128 and aspect ratio 1:1, 1:2 or 1:4 (either orientation)')
+    return width, height
+
+
+def target_dimensions(width, height, size):
+    """One integer downscale on both axes: no stretching/cropping/upscaling."""
+    short = min(width, height)
+    if type(size) is not int or size not in SIZES or short < size or short % size:
+        raise RuntimeError('Source short edge must be an integer multiple of target 64/128')
+    scale = short // size
+    if width % scale or height % scale:
+        raise RuntimeError('Source dimensions must share one integer downscale factor')
+    return export_dimensions((width // scale, height // scale))
+
+
 def downsample(width, height, rgb, size):
     """Integer area average in source byte space; no resharpening or dithering."""
-    if (size not in SIZES or width != height or width < size or width % size
-            or len(rgb) != width * height * 3):
-        raise RuntimeError('Use a square PNG whose width is an integer multiple of target 64/128')
-    scale = width // size
+    out_width, out_height = target_dimensions(width, height, size)
+    if len(rgb) != width * height * 3:
+        raise RuntimeError('RGB pixel count differs from source dimensions')
+    scale = width // out_width
     count = scale * scale
     result = bytearray()
-    for y in range(size):
-        for x in range(size):
+    for y in range(out_height):
+        for x in range(out_width):
             totals = [0, 0, 0]
             for dy in range(scale):
                 start = ((y * scale + dy) * width + x * scale) * 3
@@ -148,7 +174,8 @@ def downsample(width, height, rgb, size):
 
 def encode_tga(size, rgb):
     # Uncompressed, opaque BGR, top-left origin. Supported by built-in TGA loader.
-    header = struct.pack('<BBBHHBHHHHBB', 0, 0, 2, 0, 0, 0, 0, 0, size, size, 24, 0x20)
+    width, height = export_dimensions(size)
+    header = struct.pack('<BBBHHBHHHHBB', 0, 0, 2, 0, 0, 0, 0, 0, width, height, 24, 0x20)
     bgr = bytearray(rgb)
     bgr[0::3], bgr[2::3] = rgb[2::3], rgb[0::3]
     return header + bytes(bgr)
@@ -156,9 +183,13 @@ def encode_tga(size, rgb):
 
 def encode_wal(name, size, rgb):
     validate_name(name)
+    out_width, out_height = export_dimensions(size)
+    if len(rgb) != out_width * out_height * 3:
+        raise RuntimeError('RGB pixel count differs from export dimensions')
     mip = bytes(min(254, (77 * r + 150 * g + 29 * b + 128) >> 8)
                 for r, g, b in zip(rgb[0::3], rgb[1::3], rgb[2::3]))
-    offsets, mips, offset, width = [], [], 100, size
+    offsets, mips, offset = [], [], 100
+    width, height = out_width, out_height
     for level in range(4):
         offsets.append(offset)
         mips.append(mip)
@@ -167,10 +198,10 @@ def encode_wal(name, size, rgb):
             half = width // 2
             mip = bytes(sum(mip[(y * 2 + dy) * width + x * 2 + dx]
                             for dy in range(2) for dx in range(2)) // 4
-                        for y in range(half) for x in range(half))
-            width = half
+                        for y in range(height // 2) for x in range(half))
+            width, height = half, height // 2
     return struct.pack('<32s6I32s3I', ('imported/' + name).encode('ascii'),
-                       size, size, *offsets, bytes(32), 0, 1, 0) + b''.join(mips)
+                       out_width, out_height, *offsets, bytes(32), 0, 1, 0) + b''.join(mips)
 
 
 def digest(data):
@@ -193,9 +224,19 @@ def read_import(directory, name):
         raise RuntimeError('Invalid imported texture receipt: ' + str(receipt_path))
     receipt_bytes = receipt_path.read_bytes()
     receipt = json.loads(receipt_bytes)
-    size = receipt.get('size') if isinstance(receipt, dict) else None
-    if (size not in SIZES or receipt.get('schema') != 1
-            or receipt.get('material') != 'imported/' + name
+    if not isinstance(receipt, dict):
+        raise RuntimeError('Invalid imported texture receipt: ' + str(receipt_path))
+    # Keep v1 square receipts/bytes usable without a forced reimport.
+    if receipt.get('schema') == 1 and 'dimensions' not in receipt:
+        size = receipt.get('size')
+        if type(size) is not int or size not in SIZES:
+            raise RuntimeError('Invalid legacy square import size')
+    elif receipt.get('schema') == 2 and 'size' not in receipt:
+        size = receipt.get('dimensions')
+    else:
+        raise RuntimeError('Invalid imported texture receipt schema/dimensions')
+    width, height = export_dimensions(size)
+    if (receipt.get('material') != 'imported/' + name
             or not isinstance(receipt.get('source_note'), str) or not receipt['source_note'].strip()
             or len(receipt['source_note']) > 512
             or not isinstance(receipt.get('source_file'), str)
@@ -205,8 +246,8 @@ def read_import(directory, name):
     files = {}
     for extension in ('wal', 'tga'):
         path = directory / (name + '.' + extension)
-        expected_length = (100 + sum((size >> level) ** 2 for level in range(4))
-                           if extension == 'wal' else 18 + size * size * 3)
+        expected_length = (100 + sum((width >> level) * (height >> level) for level in range(4))
+                           if extension == 'wal' else 18 + width * height * 3)
         if path.is_symlink() or path.stat().st_size != expected_length:
             raise RuntimeError('Invalid imported texture output: ' + str(path))
         data = path.read_bytes()
@@ -244,8 +285,9 @@ def import_texture(source, name, size=64, source_note='', replace=False, root=RO
         raise RuntimeError('Source must be a PNG, at most 32 MiB')
     source_bytes = source.read_bytes()
     width, height, rgb = decode_png(source_bytes)
+    dimensions = target_dimensions(width, height, size)
     rgb = downsample(width, height, rgb, size)
-    wal, tga = encode_wal(name, size, rgb), encode_tga(size, rgb)
+    wal, tga = encode_wal(name, dimensions, rgb), encode_tga(dimensions, rgb)
     directory = import_directory(Path(root) / 'mygame')
     targets = [directory / (name + extension) for extension in ('.wal', '.tga', '.texture.json')]
     if any(path.exists() or path.is_symlink() for path in targets):
@@ -256,6 +298,10 @@ def import_texture(source, name, size=64, source_note='', replace=False, root=RO
                'source_file': source.name, 'source_sha256': digest(source_bytes),
                'source_dimensions': [width, height], 'source_note': source_note.strip(),
                'wal_sha256': digest(wal), 'tga_sha256': digest(tga)}
+    if dimensions[0] != dimensions[1]:
+        receipt['schema'] = 2
+        del receipt['size']
+        receipt['dimensions'] = list(dimensions)
     outputs = (wal, tga, (json.dumps(receipt, indent=2) + '\n').encode('utf-8'))
     directory.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.import-', dir=directory) as temporary:
@@ -265,7 +311,7 @@ def import_texture(source, name, size=64, source_note='', replace=False, root=RO
         targets[2].unlink(missing_ok=True)
         for target in targets:
             (Path(temporary) / target.name).replace(target)
-    print('IMPORTED:', receipt['material'], str(size) + 'x' + str(size))
+    print('IMPORTED:', receipt['material'], '{}x{}'.format(*dimensions))
     print('Original PNG unchanged. Reload TrenchBroom assets; apply material; save/recompile map.')
     print('Stage fresh runtimes; default TGA overrides preserve color in-game.')
     return targets
@@ -275,7 +321,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('--name', required=True, help='New imported-material basename, e.g. test_brick')
-    parser.add_argument('--size', type=int, choices=SIZES, default=64)
+    parser.add_argument('--size', type=int, choices=SIZES, default=64,
+                        help='Target SHORT edge; preserve square/1:2/1:4 aspect (default: 64)')
     parser.add_argument('--source-note', required=True, help='Your source/license/provenance note; not a license grant')
     parser.add_argument('--replace', action='store_true', help='Replace only a verified existing import')
     args = parser.parse_args()

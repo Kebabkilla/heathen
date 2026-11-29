@@ -319,6 +319,9 @@ class StagingTests(unittest.TestCase):
         source.parent.mkdir(parents=True)
         source.write_bytes(png())
         import_texture.import_texture(source, 'test_brick', source_note='User-generated test texture', root=self.root)
+        cliff = source.with_name('cliff.png')
+        cliff.write_bytes(png(128, 512, 3))
+        import_texture.import_texture(cliff, 'cliff', source_note='Own tall cliff fixture', root=self.root)
         collection = self.root / 'mygame/textures/imported'
         (collection / 'unregistered.wal').write_bytes(b'do not copy')
         (collection / 'source.png').write_bytes(b'do not copy')
@@ -329,13 +332,19 @@ class StagingTests(unittest.TestCase):
             self.assertEqual((self.root / relative).read_bytes(), data)
         staged = output / 'mygame/textures/imported'
         self.assertEqual({p.name for p in staged.iterdir()},
-                         {'test_brick.wal', 'test_brick.tga', 'test_brick.texture.json'})
+                         {name + suffix for name in ('test_brick', 'cliff')
+                          for suffix in ('.wal', '.tga', '.texture.json')})
         for path in staged.iterdir():
             self.assertEqual(path.read_bytes(), (collection / path.name).read_bytes())
         self.assertFalse(list(output.rglob('*.png')))
         self.assertFalse(list(output.rglob('*.pak')))
         manifest = json.loads((output / 'manifest.json').read_text())
-        self.assertEqual(manifest['imported_textures'][0]['source_note'], 'User-generated test texture')
+        imported = {receipt['material']: receipt for receipt in manifest['imported_textures']}
+        self.assertEqual(imported['imported/test_brick']['source_note'], 'User-generated test texture')
+        self.assertEqual(imported['imported/test_brick']['schema'], 1)
+        self.assertEqual(imported['imported/cliff']['dimensions'], [64, 256])
+        self.assertEqual(imported['imported/cliff']['schema'], 2)
+        self.assertEqual(struct.unpack_from('<HH', (staged / 'cliff.tga').read_bytes(), 12), (64, 256))
         for filename, digest in manifest['files'].items():
             self.assertEqual(hashlib.sha256((output / filename).read_bytes()).hexdigest(), digest)
         # Don't silently fall back to grayscale when a registered TGA goes missing.

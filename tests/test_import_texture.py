@@ -76,7 +76,7 @@ class PngTests(unittest.TestCase):
         for number, data in enumerate(cases):
             with self.subTest(number=number), self.assertRaises(RuntimeError):
                 textures.decode_png(data)
-        huge = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 2049, 64, 8, 6, 0, 0, 0))
+        huge = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 4097, 64, 8, 6, 0, 0, 0))
         with self.assertRaisesRegex(RuntimeError, 'dimensions'):
             textures.decode_png(huge)
 
@@ -86,9 +86,88 @@ class PngTests(unittest.TestCase):
                     for channel in (((255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 255))
                                     [(y % 2) * 2 + x % 2]))
         self.assertEqual(textures.downsample(128, 128, rgb, 64), bytes([127]) * 64 * 64 * 3)
-        for width, height, size in ((32, 32, 64), (100, 100, 64), (128, 64, 64), (64, 64, 32)):
+        for width, height, size in ((32, 32, 64), (100, 100, 64), (128, 96, 64), (64, 64, 32)):
             with self.assertRaises(RuntimeError):
                 textures.downsample(width, height, bytes(width * height * 3), size)
+
+
+class RectangleTests(unittest.TestCase):
+    def test_legacy_square_export_bytes_are_unchanged(self):
+        # Golden hashes from the already Windows-verified square importer.
+        rgb = bytes((100, 60, 20)) * 4096
+        self.assertEqual(textures.digest(textures.encode_wal('test_brick', 64, rgb)),
+                         '90e3901a2b57f91d8175eaaba1889c81516fb05fcfa7585f84ec2d9eda92e99a')
+        self.assertEqual(textures.digest(textures.encode_tga(64, rgb)),
+                         '3255ca28f8d9f463c050752507fcd6d2f7dc08924cc386d7826b56c1ffd6b07d')
+
+    def test_1024_by_4096_png_decodes_within_existing_pixel_budget(self):
+        row = b'\0' + bytes((5, 9, 17)) * 1024
+        data = (b'\x89PNG\r\n\x1a\n' +
+                chunk(b'IHDR', struct.pack('>IIBBBBB', 1024, 4096, 8, 2, 0, 0, 0)) +
+                chunk(b'IDAT', zlib.compress(row * 4096)) + chunk(b'IEND', b''))
+        width, height, rgb = textures.decode_png(data)
+        self.assertEqual((width, height), (1024, 4096))
+        self.assertEqual(len(rgb), width * height * 3)
+        self.assertEqual(rgb[:3], bytes((5, 9, 17)))
+        self.assertEqual(rgb[-3:], bytes((5, 9, 17)))
+
+    def test_short_edge_targets_preserve_supported_aspects(self):
+        for short in (64, 128):
+            for ratio in (1, 2, 4):
+                for width, height in ((short, short * ratio), (short * ratio, short)):
+                    self.assertEqual(textures.target_dimensions(width * 3, height * 3, short),
+                                     (width, height))
+        self.assertEqual(textures.target_dimensions(1024, 4096, 64), (64, 256))
+        self.assertEqual(textures.target_dimensions(1024, 4096, 128), (128, 512))
+        for width, height in ((64, 192), (64, 512), (65, 256), (128, 513)):
+            with self.subTest(width=width, height=height), self.assertRaises(RuntimeError):
+                textures.target_dimensions(width, height, 64)
+        for dimensions in (None, [64], [64, 256, 1], [64.0, 256], [True, 256], [256, 256], [64, 1024]):
+            with self.assertRaises(RuntimeError):
+                textures.export_dimensions(dimensions)
+
+    def test_rectangle_downsampling_orientation_and_all_mips(self):
+        for width, height in ((128, 512), (512, 128)):
+            # Distinct corners/gradients show row stride/orientation mistakes.
+            rgb = bytes(c for y in range(height) for x in range(width)
+                        for c in (x % 256, y % 256, (x + y) % 256))
+            ow, oh = textures.target_dimensions(width, height, 64)
+            result = textures.downsample(width, height, rgb, 64)
+            self.assertEqual(len(result), ow * oh * 3)
+            for x, y in ((0, 0), (ow - 1, 0), (0, oh - 1), (ow - 1, oh - 1)):
+                expected = bytes(sum(rgb[((y * 2 + dy) * width + x * 2 + dx) * 3 + c]
+                                     for dy in range(2) for dx in range(2)) // 4 for c in range(3))
+                self.assertEqual(result[(y * ow + x) * 3:(y * ow + x) * 3 + 3], expected)
+            tga = textures.encode_tga((ow, oh), result)
+            self.assertEqual(struct.unpack_from('<HH', tga, 12), (ow, oh))
+            self.assertEqual(tga[18:21], result[:3][::-1])
+            self.assertEqual(tga[-3:], result[-3:][::-1])
+            wal = textures.encode_wal('cliff', (ow, oh), result)
+            header = struct.unpack_from('<32s6I32s3I', wal)
+            self.assertEqual(header[1:3], (ow, oh))
+            self.assertEqual(header[7:], (bytes(32), 0, 1, 0))
+            offset = 100
+            previous = None
+            for level in range(4):
+                w, h = ow >> level, oh >> level
+                self.assertEqual(header[3 + level], offset)
+                mip = wal[offset:offset + w * h]
+                if previous is not None:
+                    pw = w * 2
+                    expected = bytes(sum(previous[(y * 2 + dy) * pw + x * 2 + dx]
+                                         for dy in range(2) for dx in range(2)) // 4
+                                     for y in range(h) for x in range(w))
+                    self.assertEqual(mip, expected)
+                self.assertNotIn(255, mip)
+                previous = mip
+                offset += w * h
+            self.assertEqual(len(wal), offset)
+
+    def test_source_pixel_limit_before_decompression(self):
+        for width, height in ((4096, 4096), (2048, 4096)):
+            data = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 6, 0, 0, 0))
+            with self.assertRaisesRegex(RuntimeError, 'total pixels'):
+                textures.decode_png(data)
 
 
 class ImportTests(unittest.TestCase):
@@ -129,6 +208,41 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(set(wal[100:]), {luminance})
         self.assertEqual(len(wal), 5540)
         self.assertEqual(textures.registered_imports(self.root / 'mygame'), [(receipt, files)])
+
+    def test_rectangle_receipt_roundtrip_replace_and_legacy_coexistence(self):
+        self.export()  # Existing v1 square remains unchanged while adding cliff.
+        legacy = {p.name: p.read_bytes() for p in self.directory.iterdir()}
+        cliff = self.root / 'tall-cliff.png'
+        cliff.write_bytes(png(128, 512, 3))
+        original = cliff.read_bytes()
+        paths = textures.import_texture(cliff, 'cliff', source_note='Own cliff fixture', root=self.root)
+        receipt, files = textures.read_import(self.directory, 'cliff')
+        self.assertEqual(receipt['schema'], 2)
+        self.assertEqual(receipt['dimensions'], [64, 256])
+        self.assertNotIn('size', receipt)
+        self.assertEqual(cliff.read_bytes(), original)
+        for name, data in legacy.items():
+            self.assertEqual((self.directory / name).read_bytes(), data)
+        self.assertEqual(len(textures.registered_imports(self.root / 'mygame')), 2)
+        # An explicit reimport can change aspect/dimensions, not the source.
+        textures.import_texture(cliff, 'cliff', size=128, source_note='Own cliff fixture',
+                                replace=True, root=self.root)
+        receipt, files = textures.read_import(self.directory, 'cliff')
+        self.assertEqual(receipt['dimensions'], [128, 512])
+        self.assertEqual(struct.unpack_from('<HH', paths[1].read_bytes(), 12), (128, 512))
+        receipt_path = paths[2]
+        for invalid in ([64, 1024], [64], [64.0, 256], None, '../../cliff'):
+            broken = dict(receipt, dimensions=invalid)
+            receipt_path.write_text(json.dumps(broken))
+            with self.assertRaises(RuntimeError):
+                textures.read_import(self.directory, 'cliff')
+        # Valid dimensions with wrong file sizes cannot be accepted either.
+        receipt_path.write_text(json.dumps(dict(receipt, dimensions=[64, 256])))
+        with self.assertRaises(RuntimeError):
+            textures.read_import(self.directory, 'cliff')
+        receipt_path.write_text(json.dumps(dict(receipt, size=64)))
+        with self.assertRaises(RuntimeError):
+            textures.read_import(self.directory, 'cliff')
 
     def test_white_fallback_never_uses_transparent_index(self):
         wal = textures.encode_wal('white', 64, bytes([255]) * 64 * 64 * 3)
