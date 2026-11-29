@@ -2,8 +2,17 @@
 
 This is the first original camera-options UI, not a complete shipping menu
 system. Existing saved preferences and camera collision math are retained.
-The full client/dedicated/game build and mocked C menu/math tests are automated;
-actual Windows drawing, drag hit-testing and co-op input isolation need testing.
+The full client/dedicated/game build and mocked C menu/math tests are automated.
+The user has now built the Windows client (292 Ninja steps), confirmed the menu
+marker in the executable, opened F6, and reported all sliders working. A screenshot
+confirms the translucent panel and numeric controls. Apply/Cancel behavior,
+accepted-value saving, held-input handling and two-client menu isolation/non-pausing
+still need explicit Windows confirmation; do not infer them from slider success.
+
+The first failed F6 test used a pre-menu executable staged after Meson
+reconfiguration but before compilation. Running `ninja -C build`, then staging
+a fresh runtime, resolved `No such menu: camera`. Reconfiguration alone is not
+a build, and staging copies existing binaries rather than compiling them.
 
 ## Update and build (Meson source list changed)
 
