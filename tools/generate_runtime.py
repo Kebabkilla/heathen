@@ -110,6 +110,9 @@ def console_font():
         # Control glyphs fall back to a visible marker, except empty NUL/space.
         if (code & 127) in (0, 32):
             continue
+        # Engine menu actions use control glyph 13 as their selection arrow.
+        if (code & 127) == 13:
+            ch = '>'
         rows = ROWS.get(ch, ROWS['?']).split('/')
         x0, y0 = (code % 16) * 8 + 1, (code // 16) * 8
         for y, row in enumerate(rows):

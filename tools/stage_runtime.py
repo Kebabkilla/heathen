@@ -20,7 +20,8 @@ from generate_blockout import generate_assets
 from generate_runtime import generate_runtime_assets
 
 ROOT = Path(__file__).resolve().parents[1]
-RUNTIME_CONFIGS = ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg')
+RUNTIME_CONFIGS = ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg',
+                   'heathen-perf-on.cfg', 'heathen-perf-off.cfg', 'q2pro.menu')
 # The host uses one fixed local server port. Each client chooses an ephemeral
 # source port, so two clients do not compete for a client socket binding.
 _LAUNCH_PREFIX = ('@echo off\r\n'
@@ -120,7 +121,7 @@ def stage_runtime(root=ROOT, name='build-runtime'):
         for filename in ('colormap.pcx', 'conchars.pcx', 'conback.pcx'):
             shutil.copy2(game / 'pics' / filename, base / 'pics' / filename)
         (base / 'default.cfg').write_text('// Heathen isolated test bootstrap.\n', encoding='ascii')
-        (base / 'q2pro.menu').write_text('// No retail-art menus in first-launch test.\n', encoding='ascii')
+        shutil.copy2(game / 'q2pro.menu', base / 'q2pro.menu')
         (stage / 'launch-test.cmd').write_bytes(LAUNCHER.encode('ascii'))
         (stage / 'launch-join.cmd').write_bytes(JOIN_LAUNCHER.encode('ascii'))
         # Asset provenance and exact staged-file hashes help diagnose accidental

@@ -27,6 +27,19 @@ static float Cvar_ClampValue(cvar_t *var, float low, float high)
     return var->value;
 }
 
+// Menu lifecycle is tested separately using the actual menu implementation.
+// Here also verify that the actual camera uses preview values BEFORE tracing.
+static bool preview;
+static float UI_CameraValue(cvar_t *var, float low, float high)
+{
+    if (preview) {
+        if (var == cl_thirdperson_range) return 90;
+        if (var == cl_thirdperson_side) return -30;
+        if (var == cl_thirdperson_height) return 20;
+    }
+    return Cvar_ClampValue(var, low, high);
+}
+
 /* ANGLE_VECTORS_FUNCTION */
 
 static void CL_LerpedTrace(trace_t *tr, const vec3_t start, const vec3_t end,
@@ -163,6 +176,22 @@ int main(void)
     CL_SetupThirdPersionView();
     near_value(range_var.value, 160);
     near_value(requested[0], -160);
+    reset(20, 0);
+    range_var.value = 80;
+    height_var.value = 16;
+    trace_fraction = 0.5f;
+    preview = true;
+    CL_SetupThirdPersionView();
+    near_value(requested[0], -90);
+    near_value(requested[1], 30);
+    near_value(requested[2], 66);
+    near_value(cl.refdef.vieworg[0], -45);
+    near_value(cl.refdef.vieworg[1], 15);
+    near_value(cl.refdef.vieworg[2], 45);
+    near_value(side_var.value, 20);
+    near_value(range_var.value, 80);
+    near_value(height_var.value, 16);
+    assert(traces == 1);
     puts("Camera preferences, shoulder/height math and trace-call tests passed.");
     return 0;
 }

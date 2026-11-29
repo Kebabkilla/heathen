@@ -41,6 +41,7 @@ void        UI_StatusEvent(const serverStatus_t *status);
 void        UI_ErrorEvent(const netadr_t *from);
 void        UI_MouseEvent(int x, int y);
 bool        UI_IsTransparent(void);
+float       UI_CameraValue(cvar_t *var, float min, float max);
 #else
 #define     UI_Init()               (void)0
 #define     UI_Shutdown()           (void)0
@@ -54,4 +55,5 @@ bool        UI_IsTransparent(void);
 #define     UI_ErrorEvent(from)     (void)0
 #define     UI_MouseEvent(x, y)     (void)0
 #define     UI_IsTransparent()      true
+#define     UI_CameraValue(v, lo, hi) Cvar_ClampValue(v, lo, hi)
 #endif

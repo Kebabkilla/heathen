@@ -13,8 +13,8 @@ launch config does not override them.
 
 See [Player camera preferences and future options menu](camera-options.md) for
 the saved-settings behavior, fresh-runtime/relaunch instructions, and the
-recorded requirement for per-player sliders in a translucent live-preview menu.
-The menu itself is not implemented yet.
+per-player sliders in a translucent live-preview menu. The first implementation
+is now ready for the [Windows menu checks](camera-menu.md).
 
 Earlier development snapshots required `cheats 1` followed by a map restart.
 **Do not use that sequence for the current build.** Test normal play with
@@ -71,7 +71,8 @@ bounds merely to make a placeholder look crouched.
 
 - Client registration/preferences: `src/client/main.c` and `client.h`.
 - Camera placement/collision: `src/client/entities.c`.
-- No server/game, protocol, map/FGD or Meson source-list changes.
+- No server/game, protocol or map/FGD changes. The later menu milestone adds
+  `src/client/ui/camera.c` to Meson and needs reconfiguration.
 - No new dependencies. Existing game module and movement code are unchanged.
 
 **Aiming boundary:** this is presentation only. It neither moves the server's

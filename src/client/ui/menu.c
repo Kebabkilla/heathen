@@ -1525,6 +1525,8 @@ static void Slider_Init(menuSlider_t *s)
 
     s->generic.rect.width = (RCOLUMN_OFFSET - LCOLUMN_OFFSET) +
                             len + (SLIDER_RANGE + 2) * CONCHAR_WIDTH;
+    if (s->showvalue)
+        s->generic.rect.width += 5 * CONCHAR_WIDTH;
     s->generic.rect.height = CONCHAR_HEIGHT;
 }
 
@@ -1635,6 +1637,27 @@ static void Slider_Draw(menuSlider_t *s)
     float   pos;
 
     flags = s->generic.uiFlags & ~(UI_LEFT | UI_RIGHT);
+
+    if (s->showvalue) {
+        // The standalone font has printable ASCII, not retail slider glyphs.
+        char bar[SLIDER_RANGE + 3];
+        int thumb;
+        pos = Q_clipf((s->curvalue - s->minvalue) / (s->maxvalue - s->minvalue), 0, 1);
+        thumb = Q_rint((SLIDER_RANGE - 1) * pos);
+        bar[0] = '[';
+        memset(bar + 1, '-', SLIDER_RANGE);
+        bar[thumb + 1] = '|';
+        bar[SLIDER_RANGE + 1] = ']';
+        bar[SLIDER_RANGE + 2] = 0;
+        UI_DrawString(s->generic.x + LCOLUMN_OFFSET, s->generic.y,
+                      flags | UI_RIGHT, s->generic.name);
+        UI_DrawString(s->generic.x + RCOLUMN_OFFSET, s->generic.y, flags, bar);
+        UI_DrawString(s->generic.x + RCOLUMN_OFFSET + (SLIDER_RANGE + 3) * CONCHAR_WIDTH,
+                      s->generic.y, flags, va("%g", s->curvalue));
+        if (s->generic.flags & QMF_HASFOCUS)
+            UI_DrawChar(s->generic.x, s->generic.y, flags, '>');
+        return;
+    }
 
     if (s->generic.flags & QMF_HASFOCUS) {
         if ((uis.realtime >> 8) & 1) {

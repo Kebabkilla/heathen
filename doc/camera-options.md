@@ -1,4 +1,4 @@
-# Heathen's Fate: player camera preferences and future options menu
+# Heathen's Fate: player camera preferences and options menu
 
 ## Recorded player decision
 
@@ -36,12 +36,17 @@ old config files. Persistence across launches of the **same** runtime is the
 current supported case. Separate staged runtimes/profiles have separate saved
 settings. Two clients run from the same writable directory would share a config
 file and could overwrite each other's saved preferences on exit; use separate
-runtime copies for the upcoming two-client test. A stable per-user/profile
+runtime copies as in the verified two-client test. A stable per-user/profile
 location for the shipping game is a later packaging task.
 
-## Future UI requirement — recorded, NOT implemented yet
+## UI requirements and first implementation
 
-The game must offer an **Options > Camera** screen with:
+The first **Options > Camera** implementation is now in source. The user has
+confirmed Windows display, working sliders, Apply/Cancel, accepted-value saving,
+and two-client menu isolation/non-pausing. Held-input release remains a separate
+regression check. See the
+[menu test guide](camera-menu.md) for build/reconfigure and fresh-runtime steps.
+The agreed requirements remain:
 
 - Sliders for distance, height, and signed shoulder offset. Display the numeric
   values, with a clear indication of left versus right shoulder.
@@ -65,14 +70,40 @@ The game must offer an **Options > Camera** screen with:
   clients. Cursor/menu input must not leak through to attacks or player movement.
   The preview should remain visible as the world continues to update.
 
-The placeholder `q2pro.menu` is still deliberately empty. There are no sliders
-or translucent menus in this milestone. This document preserves the feature
-requirement for later UI work; it does not imply that work has shipped.
+The original text-only `mygame/q2pro.menu` now provides Escape > Options >
+Camera; F6 opens Camera directly. The built-in camera screen has four numeric
+sliders (third person 0/1, distance, height and signed side) and Reset, Apply,
+Done and Cancel actions. It uses a translucent panel on the right, leaving the
+shoulder-framed figure visible on the left. Orbit angle remains an advanced
+console setting and is not changed by this screen or Reset.
+
+Preview drafts live in menu controls, not in archived cvars. The existing camera
+reads those drafts before its normal collision trace. Config writes during
+preview therefore see the last accepted values. Apply commits and stays open;
+Done commits and closes all menus. Reset only changes drafts until accepted.
+Cancel, Escape, right click and forced closure discard unapplied drafts. After
+Apply, Cancel discards only edits made since Apply. Shutdown/reinitialization
+uses the same discard hook. Accepted values use existing normal-exit saving;
+Apply is not a new immediate disk-save operation.
+
+Mouse dragging/clicking and arrow keys/Home/End use existing UI input handling.
+Held gameplay bindings are released on initial menu entry. No camera draft is
+sent to the server. Co-op must continue while either player adjusts the menu;
+that and visual/input behavior still need the Windows checks, not just mocks.
 
 ## Current implementation files
 
 - `src/client/main.c`: defaults and client-only archive flags.
-- `src/client/entities.c`: bounds and collision-traced camera placement.
+- `src/client/entities.c`: bounds and collision-traced camera placement, reading
+  accepted values or menu-local preview through `UI_CameraValue`.
+- `src/client/ui/camera.c`: built-in local draft controls and acceptance lifecycle.
+- `src/client/ui/menu.c`, `ui.h`, `ui.c`: numeric ASCII sliders, registration and
+  held-key release when entering menus.
+- `inc/client/ui.h`: client-only preview interface, with normal-camera fallback
+  for builds with the menu UI disabled.
+- `mygame/q2pro.menu`: original translucent text-only navigation; staging copies
+  it into both base and mod search paths.
+- `meson.build`: registers the one new UI source file (reconfigure required).
 - `mygame/heathen-test.cfg`: host setup, keeping cheats disabled.
 - `mygame/heathen-client-test.cfg` and `heathen-join-test.cfg`: shared client
   controls and join-only guest setup; neither overrides camera preferences.
@@ -80,10 +111,10 @@ requirement for later UI work; it does not imply that work has shipped.
   `src/common/files.c`, `CL_WriteConfig` in `src/client/main.c`, and
   `Cvar_WriteVariables` in `src/common/cvar.c` (unchanged).
 
-No server/game, protocol, movement prediction, entity definitions, or Meson
-source lists change. No new dependencies or settings file format are introduced.
-Camera weapon-aim reconciliation, model animation, independent body/leg turning,
-start-solid/near-plane hardening, and the actual UI remain separate milestones.
+No server/game, protocol, movement prediction or entity definitions change.
+No new dependencies or settings file format are introduced. Camera weapon-aim
+reconciliation, model animation, independent body/leg turning and
+start-solid/near-plane hardening remain separate milestones.
 
 ## Windows acceptance test for normal-player settings
 
@@ -99,8 +130,10 @@ python tools\stage_runtime.py --name build-runtime-preferences
 build-runtime-preferences\launch-test.cmd
 ```
 
-No Meson reconfiguration or map recompile is needed unless staging reports a
-stale map receipt. If the output name exists, choose a fresh name and launch
+For the original cvar-only checkpoint no Meson change was needed. The new UI
+adds a source file: first run `meson setup --reconfigure build -Dclient-ui=true`
+as described in the menu guide. No map recompile is needed unless staging
+reports a stale map receipt. If the output name exists, choose a fresh name and launch
 from that new folder; old snapshots are never overwritten.
 
 1. The new runtime should enter the room directly in third person at distance

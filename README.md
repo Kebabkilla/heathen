@@ -23,12 +23,18 @@ to generate the texture/palette and build the room with ericw-tools. Generated
 assets and compiler output are ignored; only their source tools are tracked.
 For the next diagnostic step, see [First standalone Windows launch](doc/first-launch.md):
 original font/player placeholders and a fresh ignored runtime staging folder.
-Actual Windows startup and movement require manual verification; this is not
-a production-ready runtime asset set or a verified third-person/co-op feature.
+The user has verified Windows startup, camera preferences and basic local
+two-client co-op, including reconnect and a same-map transition. This is still
+a diagnostic runtime, not production art, complete co-op gameplay or RPG persistence.
 After the first launch, follow the [shoulder-camera diagnostic](doc/shoulder-camera.md)
 to test the client-only lateral camera offset. It does not implement combat aim
-reconciliation or animated player art. The selected 80/20/16 defaults, archived
-per-player preferences, and planned translucent live-preview slider menu are
-recorded in [Camera options](doc/camera-options.md). The menu is not implemented yet.
+reconciliation or animated player art. The selected 80/20/16 defaults and archived
+per-player preferences are recorded in [Camera options](doc/camera-options.md).
+The first translucent live-preview slider menu is now implemented; follow the
+[Camera menu build and Windows acceptance guide](doc/camera-menu.md) to test it.
+The user verified Windows sliders, Apply/Cancel, saving and co-op menu isolation;
+held-input and broader collision-edge regression checks remain.
 Next, use the [two-client co-op smoke test](doc/coop-smoke-test.md) to check a
-local host and join-only guest with separate saved camera settings.
+local host and join-only guest with separate saved camera settings. Optional
+[FPS/ping diagnostics](doc/performance-diagnostics.md) help separate two-window
+rendering load from remote-movement/snapshot behavior without changing netcode.

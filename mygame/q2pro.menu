@@ -1,0 +1,27 @@
+// Heathen's Fate original text-only menus. No retail UI images/models.
+// Translucent backgrounds retain the live world behind all navigation layers.
+background #00000050
+font conchars
+cursor ch1
+color normal #ffffff
+color active #ffffff
+color selection #ffffff
+color disabled #808080
+
+begin main
+    title "Heathen's Fate"
+    action "Options" pushmenu options
+    action "Close" forcemenuoff
+end
+
+begin game
+    title "Heathen's Fate"
+    action "Options" pushmenu options
+    action "Resume" forcemenuoff
+end
+
+begin options
+    title "Options"
+    action "Camera" pushmenu camera
+    action "Back" popmenu
+end

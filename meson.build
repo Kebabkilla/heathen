@@ -69,6 +69,7 @@ client_src = [
 ]
 
 ui_src = [
+  'src/client/ui/camera.c',
   'src/client/ui/demos.c',
   'src/client/ui/menu.c',
   'src/client/ui/playerconfig.c',

@@ -19,7 +19,7 @@ in [Camera preferences](camera-options.md). New builds default to third person.
 | HUD / gun rendering | `scr_draw2d` and `cl_gun` client settings | Disable HUD and view gun in the test config, while leaving the console usable |
 | Game library | `SV_InitGameProgs`, `src/server/game.c`, tries the selected game under libdir before base-game fallback | Stage the x64 DLL only under `mygame`; explicitly set libdir to the runtime root |
 | Asset search roots | Windows `basedir`, `libdir`, `homedir` cvars and `src/common/files.c` search-path setup | Fresh root with generated base/mod assets, empty homedir, no external installation search path |
-| Menus | UI initialization reads `q2pro.menu` | Supply an empty test menu script; use tilde/backtick for the console, as Escape is reserved by engine key handling |
+| Menus | UI initialization reads `q2pro.menu` | Originally empty; current snapshots stage original translucent text menus. Escape opens Options navigation; F6 opens Camera. Tilde/backtick opens the console |
 
 The legacy `male/grunt` filenames are compatibility paths used by unchanged
 client defaults; the generated files contain original placeholder data. The
@@ -43,8 +43,10 @@ VS**:
 cd /d "C:\game projects\heathen" && git pull --ff-only && ninja -C build
 ```
 
-No Meson reconfiguration or new dependencies are needed. Keep all existing
-source/build folders. If Git reports conflicts, stop; do not reset the saved
+For builds including the new Camera menu, first run
+`meson setup --reconfigure build -Dclient-ui=true`, then `ninja -C build` again.
+See the [menu guide](camera-menu.md). No new dependencies are needed. Keep all
+existing source/build folders. If Git reports conflicts, stop; do not reset the saved
 map. A local map edit is okay when it does not conflict with upstream changes.
 
 ## 2. Recompile the saved map once
@@ -131,7 +133,8 @@ starts in third person unless a saved preference says otherwise. Use
 | Mouse | Look |
 | Space | Jump |
 | Ctrl | Crouch |
-| Tilde/backtick | Toggle console (Escape is reserved) |
+| Tilde/backtick | Toggle console |
+| Escape / F6 | Menus / Camera directly (current builds) |
 | F12 | Screenshot |
 | F10 | Quit |
 

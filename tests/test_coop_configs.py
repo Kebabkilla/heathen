@@ -10,7 +10,8 @@ GAME = Path(__file__).resolve().parents[1] / 'mygame'
 def commands(filename, stack=()):
     if filename in stack:
         raise AssertionError('Recursive exec in test config')
-    if filename not in ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg'):
+    if filename not in ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg',
+                        'heathen-perf-on.cfg', 'heathen-perf-off.cfg'):
         raise AssertionError('Unexpected config dependency: ' + filename)
     result = []
     for line in (GAME / filename).read_text().splitlines():
@@ -26,6 +27,30 @@ def commands(filename, stack=()):
 
 
 class CoopConfigTests(unittest.TestCase):
+    def test_performance_display_is_opt_in_and_presentation_only(self):
+        on = commands('heathen-perf-on.cfg')
+        off = commands('heathen-perf-off.cfg')
+        expected = {'r_fps', 'cl_fps', 'cl_ping', 'cl_lag'}
+        self.assertEqual({c[1] for c in on if c[0] == 'draw'}, expected)
+        self.assertEqual({c[1] for c in off if c[0] == 'undraw'}, expected)
+        self.assertNotIn(['undraw', 'all'], off)
+        for plan in (on, off):
+            self.assertTrue(all(c[0] in ('set', 'draw', 'undraw', 'echo') for c in plan))
+            self.assertEqual({c[1] for c in plan if c[0] == 'set'},
+                             {'scr_draw2d', 'scr_lag_draw'})
+        self.assertIn(['set', 'scr_draw2d', '1'], on)
+        self.assertIn(['set', 'scr_lag_draw', '1'], on)
+        self.assertIn(['set', 'scr_draw2d', '0'], off)
+        self.assertIn(['set', 'scr_lag_draw', '0'], off)
+        for filename in ('heathen-test.cfg', 'heathen-join-test.cfg'):
+            plan = commands(filename)
+            self.assertFalse([c for c in plan if c[0] in ('draw', 'undraw')])
+            self.assertIn(['set', 'scr_draw2d', '0'], plan)
+        # These names must be actual engine macros, not guessed cvar names.
+        source = (GAME.parent / 'src/client/main.c').read_text()
+        for name in expected:
+            self.assertIn('Cmd_AddMacro("' + name + '"', source)
+
     def test_host_starts_one_map_and_guest_only_connects(self):
         host = commands('heathen-test.cfg')
         guest = commands('heathen-join-test.cfg')

@@ -160,6 +160,7 @@ typedef struct {
     menuCommon_t generic;
     cvar_t *cvar;
     bool modified;
+    bool showvalue; // ASCII slider with numeric value (original-asset UI).
 
     float minvalue;
     float maxvalue;
@@ -352,6 +353,7 @@ bool        Menu_Push(menuFrameWork_t *menu);
 void        Menu_Pop(menuFrameWork_t *menu);
 void        Menu_Free(menuFrameWork_t *menu);
 
+void M_Menu_Camera(void);
 void M_Menu_PlayerConfig(void);
 void M_Menu_Demos(void);
 void M_Menu_Servers(void);

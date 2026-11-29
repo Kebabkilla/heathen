@@ -4,8 +4,12 @@ The user verified camera framing (range 80 / side 20 / height 16), operation
 without cheats, and settings saved across normal quit/relaunch. The user then
 reported successful Windows two-client operation: movement is visible between
 players and camera commands affect only the player using them. This reaches the
-basic co-op/camera PR checkpoint. Guest reconnect/save isolation and map-transition
-checks below remain separate tests; do not infer them from the basic result.
+basic co-op/camera PR checkpoint (merged as PR #3). The user subsequently
+confirmed guest reconnect with independent saved settings and the same-map
+`gamemap tpp_test` transition. This does not establish different-map RPG-state
+persistence or WAN behavior. Slightly choppy motion in the other window is now
+tracked in [performance diagnostics](performance-diagnostics.md); its cause
+has not yet been measured.
 
 The same test exposed a sideways original placeholder figure. The generator
 had paired limbs separated along X (engine forward) instead of Y (lateral).
@@ -16,8 +20,9 @@ screenshot of both figures. This completes the placeholder-axis visual check.
 Existing snapshots keep their old generated models; stage fresh copies when
 repeating this check.
 
-No C, game logic, movement prediction, protocol, FGD, map source or Meson changes
-are required for this test. No router configuration or Internet-facing server
+The original host/join test needed no C, prediction, protocol, FGD, map source
+or Meson changes. The later [Camera menu milestone](camera-menu.md) adds a
+client UI source and requires reconfiguration before building current code. No router configuration or Internet-facing server
 is involved. Both clients use the same original generated assets, but separate
 runtime/config directories.
 
