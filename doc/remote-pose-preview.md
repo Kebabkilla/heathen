@@ -2,7 +2,7 @@
 
 The two-slot server pose report was accepted on Windows. This milestone sends
 that computed leg plan to subscribed observers and draws remote split boxes.
-**Windows live remote rendering acceptance is pending.** It is not a production
+**Windows local/remote preview check accepted by the user.** It is not a production
 character protocol, stock Q2PRO compatibility promise or persistent RPG state.
 
 ## Safety/negotiation boundary
@@ -70,6 +70,12 @@ reset marker, not a globally unique identity or gameplay authority.
 
 - `posefollow 1` enables only **other players'** split draws. It doesn't enable
   or require the three local preview toggles. Own view/movement is unchanged.
+- `bodypreview 1` enables the three local switches together; `bodypreview 0`
+  disables all three. `bodypreview` alone reports their individual values, so
+  mixed diagnostic settings remain visible. This convenience command is local
+  only, works without a server, and never requests a remote subscription. The
+  original individual cvars remain available; defaults and archival flags are
+  unchanged. Neither command substitutes for host `g_posebroadcast 1`.
 - Smooth lower yaw on the shortest arc from the previously displayed sample
   toward the new sample over 100 ms. No movement extrapolation. Pose arrival and
   entity interpolation have separate clocks; this prototype isn't tick-perfect
@@ -153,16 +159,28 @@ use a helper/second PC or a brief clip as available. Don't hold stuck movement
 bindings just to capture a screenshot. A turning-pose screenshot plus confirmation
 of both observer directions is sufficient for the first check.
 
+## Accepted Windows checkpoint
+
+The user's two-client check showed remote rotation with `posefollow` and a live
+status of `requested=1`, nonzero tick, `fresh entries=1` (screenshots 87/88).
+They correctly noted that it affects the other player, not the locally controlled
+character. After explaining the separate local preview switches, the user
+confirmed "everything is fine" and approved continued work. This accepts the
+basic local/remote behavior, not unreported packet-loss, save/load, demo or
+renderer-restart tests. No need to repeat the accepted turning check.
+
 ## Verification and scope
 
-101 automated tests pass, including actual extracted publisher/capability and
+103 automated tests pass, including actual extracted publisher/capability and
 client receiver/draw code with real structures and mocked network/renderer calls.
 Coverage includes exact codec bytes/bounds/malformed inputs, no messages without
 host gate/subscription, unreliable PVS filtering and clear batches, sequence/
 generation/teleport/TTL handling, remote-only transforms, frame mapping/upper
 isolation, alpha/scale preservation, missing-asset/effects/death fallbacks and
-source-checked demo/MVD/lifecycle guards. Existing aim/prediction and preview
-regressions still pass. Normal and UI-disabled/variable-FPS builds compile.
+source-checked demo/MVD/lifecycle guards. The local convenience command is also
+compiled/run with mocked command arguments/cvars to check mixed-state status,
+strict arguments and all-three enable/disable without network dependencies.
+Existing aim/prediction and preview regressions still pass. Normal and UI-disabled/variable-FPS builds compile.
 
 These checks are not live two-client packet-loss, save/load, renderer restart or
 production multiplayer acceptance. No compiled binaries, generated art, retail

@@ -2659,6 +2659,30 @@ void cl_timeout_changed(cvar_t *self)
     self->integer = 1000 * Cvar_ClampValue(self, 0, 24 * 24 * 60 * 60);
 }
 
+// Local convenience only: never negotiate the remote pose channel here.
+static void CL_BodyPreview_f(void)
+{
+    const char *value;
+
+    if (Cmd_Argc() == 1) {
+        Com_Printf("Local body preview: turn=%d split=%d gait=%d\n",
+                   cl_bodyturnpreview->integer, cl_splitbodypreview->integer,
+                   cl_legmotionpreview->integer);
+        Com_Printf("Remote players use posefollow separately (updated Heathen host/client only).\n");
+        return;
+    }
+    if (Cmd_Argc() != 2 || (strcmp(Cmd_Argv(1), "0") && strcmp(Cmd_Argv(1), "1"))) {
+        Com_Printf("Usage: bodypreview 0|1 (all three local preview switches)\n");
+        return;
+    }
+    value = Cmd_Argv(1);
+    Cvar_Set("cl_bodyturnpreview", value);
+    Cvar_Set("cl_splitbodypreview", value);
+    Cvar_Set("cl_legmotionpreview", value);
+    Com_Printf("Local body preview %s; remote pose subscription unchanged.\n",
+               cl_bodyturnpreview->integer ? "enabled" : "disabled");
+}
+
 // Manual opt-in, never archived or auto-sent to arbitrary servers.
 static void CL_PoseFollow_f(void)
 {
@@ -2689,6 +2713,7 @@ static void CL_PoseFollow_f(void)
 
 static const cmdreg_t c_client[] = {
     { "cmd", CL_ForwardToServer_f },
+    { "bodypreview", CL_BodyPreview_f },
     { "posefollow", CL_PoseFollow_f },
     { "pause", CL_Pause_f },
     { "pingservers", CL_PingServers_f },
