@@ -147,3 +147,12 @@ code must validate the accepted eye/weapon origin and trace muzzle clearance;
 never trust a client-provided hit, target point or damage value. A camera-visible
 position behind cover is not permission to shoot through it. Independent body/
 leg yaw must not silently redirect authoritative aim or break pmove prediction.
+
+## Subsequent targeting decision
+
+The user has now selected **camera-first targeting**, not eye-direction targeting.
+See [the camera-first checkpoint](camera-first-targeting.md) for the bounded
+preference request, server camera reconstruction, independent character-path
+obstruction check and optional cyan center marker. This older eye diagnostic
+retains its original meaning; it is not silently converted into a camera reticle
+or an authoritative attack validator.

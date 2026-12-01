@@ -143,3 +143,16 @@ behavior after confirming the separate controls. For your own character,
 `bodypreview 1` now enables all three local preview switches together;
 `bodypreview 0` disables them, and `bodypreview` reports individual states. This
 local-only shortcut does not subscribe to remote poses or change the host gate.
+
+## Camera-first combat direction
+
+The selected gameplay aim contract is now **camera-first**: the center ray chooses
+intent, while the game DLL must validate attacks from the character with normal
+obstruction and reach rules. Independent leg facing does not redirect attacks.
+The [camera-first targeting checkpoint](doc/camera-first-targeting.md) adds a
+host-gated, non-firing `cameraaimcheck` and an optional `cl_cameraaimdebug 1` cyan
+center marker. The server reconstructs the camera from bounded preferences and
+current authoritative state; clients do not submit camera positions/hits/targets.
+This is not playable melee yet and does not change existing stock weapons.
+Windows targeting/obstruction acceptance is pending; accepted pose checks need
+not be repeated.

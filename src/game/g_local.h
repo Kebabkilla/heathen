@@ -534,6 +534,7 @@ extern  cvar_t  *bob_roll;
 
 extern  cvar_t  *sv_cheats;
 extern  cvar_t  *g_aimcheck;
+extern  cvar_t  *g_cameraaimcheck;
 extern  cvar_t  *g_posecheck;
 extern  cvar_t  *g_posebroadcast;
 extern  cvar_t  *maxclients;
@@ -974,6 +975,8 @@ struct gclient_s {
     edict_t     *chase_target;      // player we are chasing
     bool        update_chase;       // need to update chase info?
 
+    bool        cameraaim_reported; // Diagnostic cooldown only, never saved.
+    int         cameraaim_report_frame;
     bool        pose_subscribed; // Private updated-client capability, never saved.
     server_pose_t pose;
     bool        pose_reported;

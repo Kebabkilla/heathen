@@ -653,6 +653,8 @@ void SpawnEntities(const char *mapname, const char *entities, const char *spawnp
         game.clients[i].pose_subscribed = false;
         game.clients[i].pose.valid = false;
         game.clients[i].pose_reported = false;
+        game.clients[i].cameraaim_reported = false;
+        game.clients[i].cameraaim_report_frame = 0;
     }
 
     ent = NULL;

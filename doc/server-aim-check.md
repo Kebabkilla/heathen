@@ -147,3 +147,12 @@ client rendering, prediction/pmove, maps, weapons, attack binds or Meson changes
 Before combat, choose the actual eye-vs-camera aim contract, weapon/melee origin,
 hull/arc, range, actor validity and server obstruction rules; these point traces
 are not a reusable damage validator yet.
+
+## Subsequent targeting decision
+
+The user has now selected **camera-first targeting**, not eye-direction targeting.
+See [the camera-first checkpoint](camera-first-targeting.md) for the bounded
+preference request, server camera reconstruction, independent character-path
+obstruction check and optional cyan center marker. This older eye diagnostic
+retains its original meaning; it is not silently converted into a camera reticle
+or an authoritative attack validator.

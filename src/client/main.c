@@ -56,6 +56,7 @@ cvar_t  *cl_thirdperson_side;
 cvar_t  *cl_thirdperson_height;
 cvar_t  *cl_player_stepframes;
 cvar_t  *cl_aimdebug;
+cvar_t  *cl_cameraaimdebug;
 cvar_t  *cl_orientdebug;
 cvar_t  *cl_bodyturnpreview;
 cvar_t  *cl_splitbodypreview;
@@ -2659,6 +2660,35 @@ void cl_timeout_changed(cvar_t *self)
     self->integer = 1000 * Cvar_ClampValue(self, 0, 24 * 24 * 60 * 60);
 }
 
+// One-shot diagnostic preference snapshot, never a camera position or hit claim.
+static void CL_CameraAimCheck_f(void)
+{
+    float mode = cl_thirdperson->value;
+    float range = cl_thirdperson_range->value;
+    float height = cl_thirdperson_height->value;
+    float side = cl_thirdperson_side->value;
+    float angle = cl_thirdperson_angle->value;
+    char command[160];
+
+    if (Cmd_Argc() != 1) {
+        Com_Printf("Usage: cameraaimcheck (uses applied camera settings)\n");
+        return;
+    }
+    if (cls.state != ca_active || cls.demo.playback) {
+        Com_Printf("Camera aim check requires a live active connection, not a demo.\n");
+        return;
+    }
+    if (!isfinite(mode) || !isfinite(range) || !isfinite(height) ||
+        !isfinite(side) || !isfinite(angle)) {
+        Com_Printf("Camera aim check requires finite camera settings.\n");
+        return;
+    }
+    Q_snprintf(command, sizeof(command), "cameraaimcheck %d %.4f %.4f %.4f %.4f",
+               mode != 0, Q_clipf(range, 40, 160), Q_clipf(height, 0, 64),
+               Q_clipf(side, -64, 64), remainderf(angle, 360));
+    CL_ClientCommand(command);
+}
+
 // Local convenience only: never negotiate the remote pose channel here.
 static void CL_BodyPreview_f(void)
 {
@@ -2713,6 +2743,7 @@ static void CL_PoseFollow_f(void)
 
 static const cmdreg_t c_client[] = {
     { "cmd", CL_ForwardToServer_f },
+    { "cameraaimcheck", CL_CameraAimCheck_f },
     { "bodypreview", CL_BodyPreview_f },
     { "posefollow", CL_PoseFollow_f },
     { "pause", CL_Pause_f },
@@ -2839,6 +2870,7 @@ static void CL_InitLocal(void)
     cl_player_stepframes = Cvar_Get("cl_player_stepframes", "1", CVAR_ARCHIVE);
     // Diagnostic only: never saved, networked, or used for weapon authority.
     cl_aimdebug = Cvar_Get("cl_aimdebug", "0", 0);
+    cl_cameraaimdebug = Cvar_Get("cl_cameraaimdebug", "0", 0);
     cl_orientdebug = Cvar_Get("cl_orientdebug", "0", 0);
     cl_bodyturnpreview = Cvar_Get("cl_bodyturnpreview", "0", 0);
     cl_splitbodypreview = Cvar_Get("cl_splitbodypreview", "0", 0);
