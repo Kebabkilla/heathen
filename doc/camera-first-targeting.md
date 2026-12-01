@@ -85,7 +85,7 @@ set cl_cameraaimdebug 1
 ```
 
 Draws an asset-free cyan cross at the center of the final rendered view rectangle,
-plus `CAMERA CENTER INTENT - NOT A HIT / NO DAMAGE`. It works with `scr_draw2d 0`
+plus `CAMERA CENTER - INTENT ONLY, NOT A HIT`. It works with `scr_draw2d 0`
 and `crosshair 0`; defaults off and is not archived. It does not trace, send any
 network data or show a server-validated hit. It hides for invalid/dead/non-normal
 views and tiny view rectangles. Existing yellow `cl_aimdebug` is still an

@@ -147,8 +147,8 @@ confirmed hit. No `+attack` or mouse-button binding is changed by our configs.
    They remain a blocker, not an eligible training target. No friendly-fire
    policy for final combat is established by this safe dummy-only restriction.
 
-A screenshot showing **75 after one in-range press**, plus confirmation that four
-spaced hits remove the dummy in both windows, is the first acceptance needed.
+The basic Windows check below has now passed (see acceptance record). These
+steps remain a regression checklist, not a request to repeat accepted tests.
 Report if placement fails on an ordinary open floor or health decreases more
 than once per press. No repeat of accepted camera/pose baseline tests needed.
 
@@ -171,6 +171,25 @@ A separate harness exercises actual existing `T_Damage` and `Killed` with real
 fixture/free-only death code: 100->75->50->25->removed, player health unchanged,
 and godmode not bypassed. Armor/team/AI/effect dependencies irrelevant to this
 nonclient, nonmonster fixture are mocked; it is not a live engine/BSP test.
-Normal and UI-disabled/variable-FPS builds compile. **Windows melee acceptance
-is pending.** No production combat, real network lag, save/load or animated
-weapon alignment acceptance is inferred from the earlier camera screenshots.
+Normal and UI-disabled/variable-FPS builds compile. **Basic Windows dummy-only
+melee acceptance passed.** Production combat, real network lag, save/load and
+animated weapon alignment remain outside that acceptance.
+
+## Accepted Windows checkpoint (screenshots 91–94)
+
+The first two console captures show `MELEE swing: dummy hits=0` before approaching.
+The next capture shows `MELEE dummy=25 hp=75` and `dummy hits=1` after an in-range
+hit. The user confirmed visible damage particles and that the dummy disappeared
+after multiple hits, reporting that everything worked as intended.
+
+This accepts basic placement, initial out-of-range misses, a single 25-damage hit,
+visible impact feedback and destruction. The complete 50/25/0 sequence and
+simultaneous disappearance in both windows are not separately captured; exact
+four-hit arithmetic also has automated real-damage-path coverage. No new claim
+of live cooldown-spam, pillar-strike, latency or save/load acceptance is made.
+
+The cyan marker label is now `CAMERA CENTER - INTENT ONLY, NOT A HIT`: it is still
+not a hit confirmation, but no longer says `NO DAMAGE` while the separately
+enabled melee prototype can apply damage. This text-only clarification does not
+change aim, collision, rendering geometry or damage and needs no repeated live
+melee test. The non-firing `cameraaimcheck` report still correctly says no damage.

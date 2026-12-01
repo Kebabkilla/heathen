@@ -165,5 +165,8 @@ The next [dummy-only melee test](doc/melee-test.md) adds host `g_meleetest 1`,
 Fixed 25 damage / 0.6-second cooldown, once per dummy per swing, through the game
 DLL's existing damage path. Players/monsters/props are ineligible; walls and
 players still block samples. No map edit, shipped attack binding, weapon art,
-melee animation, XP or final combat balance is included. Windows damage/reach/
-replication acceptance is pending; the earlier targeting check remains accepted.
+melee animation, XP or final combat balance is included. The user accepted the
+basic Windows dummy test: initial misses, 75 HP after an in-range hit, visible
+impact particles and disappearance after further hits. Full latency/save-load/
+production-combat coverage is not inferred; the earlier targeting check remains
+accepted.

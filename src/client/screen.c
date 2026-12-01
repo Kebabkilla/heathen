@@ -2339,7 +2339,7 @@ static void SCR_DrawCameraAimDebug(void)
     R_DrawFill32(x - 4, y, 9, 1, MakeColor(0, 255, 255, 255));
     R_DrawFill32(x, y - 4, 1, 9, MakeColor(0, 255, 255, 255));
     R_DrawString(8, r_config.height - 32, 0, MAX_STRING_CHARS,
-                 "CAMERA CENTER INTENT - NOT A HIT / NO DAMAGE", scr.font_pic);
+                 "CAMERA CENTER - INTENT ONLY, NOT A HIT", scr.font_pic);
 }
 
 static void SCR_DrawAimDebug(void)

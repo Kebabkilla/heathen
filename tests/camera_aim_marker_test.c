@@ -18,7 +18,7 @@ void R_DrawFill32(int x,int y,int w,int h,uint32_t color) {
     rectangles[draws][2]=w;rectangles[draws++][3]=h;
 }
 int R_DrawString(int x,int y,int flags,size_t length,const char *text,qhandle_t font) {
-    assert(strstr(text,"NOT A HIT / NO DAMAGE")); labels++; return x;
+    assert(strstr(text,"INTENT ONLY, NOT A HIT")); labels++; return x;
 }
 /* MARKER */
 int main(void) {
