@@ -1266,13 +1266,21 @@ static void CL_ParseRemotePoses(void)
     bool seen[MAX_CLIENTS] = { false };
     unsigned i, length;
 
-    for (i = 0; i < HEATHEN_POSE_HEADER; i++)
-        bytes[i] = MSG_ReadByte();
+    for (i = 0; i < HEATHEN_POSE_HEADER; i++) {
+        int value = MSG_ReadByte();
+        if (value == -1)
+            Com_Error(ERR_DROP, "Truncated Heathen pose header");
+        bytes[i] = value;
+    }
     if (bytes[5] > HEATHEN_POSE_LIMIT)
         Com_Error(ERR_DROP, "Oversized Heathen pose batch");
     length = HEATHEN_POSE_HEADER + bytes[5] * HEATHEN_POSE_RECORD;
-    for (; i < length; i++)
-        bytes[i] = MSG_ReadByte();
+    for (; i < length; i++) {
+        int value = MSG_ReadByte();
+        if (value == -1)
+            Com_Error(ERR_DROP, "Truncated Heathen pose payload");
+        bytes[i] = value;
+    }
     if (!PoseWire_Decode(&batch, bytes, length))
         Com_Error(ERR_DROP, "Invalid Heathen pose v1 batch");
     if (!cl.poseFollow || cls.demo.playback || batch.tick <= cl.remotePoseTick)

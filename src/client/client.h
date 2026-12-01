@@ -625,6 +625,7 @@ extern cvar_t   *cl_thirdperson_side;
 extern cvar_t   *cl_thirdperson_height;
 extern cvar_t   *cl_player_stepframes;
 extern cvar_t   *cl_aimdebug;
+extern cvar_t   *cl_cameraaimdebug;
 extern cvar_t   *cl_orientdebug;
 extern cvar_t   *cl_bodyturnpreview;
 extern cvar_t   *cl_splitbodypreview;

@@ -842,6 +842,207 @@ static const char *AimCheck_TraceKind(const trace_t *trace)
     return "entity";  // Includes brush models, players and other shot blockers.
 }
 
+// Camera settings are preferences only. Never accept a camera origin/target.
+static bool CameraAim_ReadSetting(int arg, float low, float high, float *out)
+{
+    const char *text = gi.argv(arg);
+    char *end;
+    float value;
+
+    if (!*text || strlen(text) > 16)
+        return false;
+    value = strtof(text, &end);
+    if (*end || !isfinite(value) || value < low || value > high)
+        return false;
+    *out = value;
+    return true;
+}
+
+// Shared camera intent; a blocked center path is not a hit permission.
+// Melee still traces every sample from the character, with its own reach/hull.
+static bool CameraAim_Query(edict_t *ent, bool thirdperson, float range, float height,
+                            float side, float orbit, bool report, vec3_t eye, vec3_t direction)
+{
+    static const vec3_t mins = { -4, -4, -4 };
+    static const vec3_t maxs = {  4,  4,  4 };
+    gclient_t *client = ent->client;
+    float angle, dist;
+    vec3_t camera, angles, forward, right, focus, end;
+    trace_t sweep, intent, path;
+
+    VectorCopy(ent->s.origin, eye);
+    eye[2] += ent->viewheight;
+    VectorCopy(eye, camera);
+    VectorCopy(client->v_angle, angles);
+    AngleVectors(angles, forward, right, NULL);
+    if (thirdperson) {
+        // Match CL_SetupThirdPersionView geometry, using current server state
+        // rather than the interpolated/predicted presentation eye and brushes.
+        VectorMA(eye, 512, forward, focus);
+        camera[2] += height;
+        angles[PITCH] *= 0.5f;
+        AngleVectors(angles, forward, right, NULL);
+        angle = DEG2RAD(orbit);
+        VectorMA(camera, -range * cosf(angle), forward, camera);
+        VectorMA(camera, -range * sinf(angle), right, camera);
+        VectorMA(camera, side, right, camera);
+        sweep = gi.trace(ent->s.origin, mins, maxs, camera, ent, CONTENTS_SOLID);
+        if (sweep.startsolid || sweep.allsolid) {
+            if (report)
+                gi.cprintf(ent, PRINT_HIGH, "CAMERAAIM SERVER - NO FIRE / NO DAMAGE\ncamera sweep=embedded; no target.\n");
+            return false;
+        }
+        VectorCopy(sweep.endpos, camera);
+        VectorSubtract(focus, camera, focus);
+        dist = sqrtf(focus[0] * focus[0] + focus[1] * focus[1]);
+        angles[PITCH] = -RAD2DEG(atan2f(focus[2], dist));
+        angles[YAW] -= orbit;
+        AngleVectors(angles, forward, NULL, NULL);
+    }
+    VectorMA(camera, 8192, forward, end);
+    intent = gi.trace(camera, NULL, NULL, end, ent, MASK_SHOT);
+    if (report)
+        gi.cprintf(ent, PRINT_HIGH,
+               "CAMERAAIM SERVER - NO FIRE / NO DAMAGE\n"
+               "camera=(%.1f %.1f %.1f) hit=%s\n",
+               camera[0], camera[1], camera[2], AimCheck_TraceKind(&intent));
+    if (intent.startsolid || intent.allsolid)
+        return false;
+    VectorSubtract(intent.endpos, eye, direction);
+    AngleVectors(client->v_angle, forward, NULL, NULL);
+    if (DotProduct(direction, forward) <= 1) {
+        if (report)
+            gi.cprintf(ent, PRINT_HIGH, "camera target=behind/too close to character; no character path.\n");
+        return false;
+    }
+    if (report)
+        gi.cprintf(ent, PRINT_HIGH, "camera target=(%.1f %.1f %.1f) eye-distance=%.1f\n",
+               intent.endpos[0], intent.endpos[1], intent.endpos[2], VectorLength(direction));
+    // This eye-origin path is a diagnostic, NOT a final weapon origin/hull or
+    // melee reach test. A camera-visible endpoint never bypasses this trace.
+    path = gi.trace(eye, NULL, NULL, intent.endpos, ent, MASK_SHOT);
+    if (report)
+        gi.cprintf(ent, PRINT_HIGH, "character path=%s target-gap=%.2f (not an attack/reach check)\n",
+               AimCheck_TraceKind(&path), Distance(path.endpos, intent.endpos));
+    if (path.startsolid || path.allsolid)
+        return false;
+    dist = VectorLength(direction);
+    if (!isfinite(dist) || dist <= 1)
+        return false;
+    VectorScale(direction, 1.0f / dist, direction);
+    return true;
+}
+
+static void Cmd_CameraAimCheck_f(edict_t *ent)
+{
+    gclient_t *client = ent->client;
+    float range, height, side, orbit;
+    bool thirdperson;
+    vec3_t eye, direction;
+
+    if (!g_cameraaimcheck->value) {
+        gi.cprintf(ent, PRINT_HIGH, "Camera aim check disabled; host must set g_cameraaimcheck 1.\n");
+        return;
+    }
+    if (gi.argc() != 6 || (strcmp(gi.argv(1), "0") && strcmp(gi.argv(1), "1")) ||
+        !CameraAim_ReadSetting(2, 40, 160, &range) ||
+        !CameraAim_ReadSetting(3, 0, 64, &height) ||
+        !CameraAim_ReadSetting(4, -64, 64, &side) ||
+        !CameraAim_ReadSetting(5, -180, 180, &orbit)) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: cameraaimcheck mode(0/1) range(40..160) height(0..64) side(-64..64) orbit(-180..180).\n");
+        return;
+    }
+    thirdperson = !strcmp(gi.argv(1), "1");
+    if (!ent->inuse || !client || !client->pers.connected || ent->health <= 0 ||
+        ent->deadflag || client->resp.spectator || client->ps.pmove.pm_type != PM_NORMAL ||
+        level.intermission_framenum) {
+        gi.cprintf(ent, PRINT_HIGH, "Camera aim check requires a living, active player.\n");
+        return;
+    }
+    for (int i = 0; i < 3; i++)
+        if (!isfinite(ent->s.origin[i]) || !isfinite(client->v_angle[i]))
+            return;
+    if (client->cameraaim_reported && level.framenum >= client->cameraaim_report_frame &&
+        level.framenum - client->cameraaim_report_frame < BASE_FRAMERATE)
+        return;
+    client->cameraaim_reported = true;
+    client->cameraaim_report_frame = level.framenum;
+
+    CameraAim_Query(ent, thirdperson, range, height, side, orbit, true, eye, direction);
+}
+
+static void Cmd_MeleeTest_f(edict_t *ent)
+{
+    gclient_t *client = ent->client;
+    float range, height, side, orbit;
+    bool thirdperson;
+    vec3_t eye, direction;
+
+    if (!g_meleetest->value) {
+        gi.cprintf(ent, PRINT_HIGH, "Melee test disabled; host must set g_meleetest 1.\n");
+        return;
+    }
+    if (gi.argc() != 6 || (strcmp(gi.argv(1), "0") && strcmp(gi.argv(1), "1")) ||
+        !CameraAim_ReadSetting(2, 40, 160, &range) ||
+        !CameraAim_ReadSetting(3, 0, 64, &height) ||
+        !CameraAim_ReadSetting(4, -64, 64, &side) ||
+        !CameraAim_ReadSetting(5, -180, 180, &orbit)) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: meleetest mode(0/1) range(40..160) height(0..64) side(-64..64) orbit(-180..180).\n");
+        return;
+    }
+    thirdperson = !strcmp(gi.argv(1), "1");
+    if (!ent->inuse || !client || !client->pers.connected || ent->health <= 0 ||
+        ent->deadflag || client->resp.spectator || client->ps.pmove.pm_type != PM_NORMAL ||
+        level.intermission_framenum) {
+        gi.cprintf(ent, PRINT_HIGH, "Melee test requires a living, active player.\n");
+        return;
+    }
+    for (int i = 0; i < 3; i++)
+        if (!isfinite(ent->s.origin[i]) || !isfinite(client->v_angle[i]))
+            return;
+    if (client->melee_swung && level.framenum >= client->melee_swing_frame &&
+        level.framenum - client->melee_swing_frame < (BASE_FRAMERATE * 3 / 5))
+        return;
+    client->melee_swung = true;
+    client->melee_swing_frame = level.framenum;
+
+    if (!CameraAim_Query(ent, thirdperson, range, height, side, orbit, false, eye, direction)) {
+        gi.cprintf(ent, PRINT_HIGH, "MELEE no usable camera target/character origin.\n");
+        return;
+    }
+    gi.cprintf(ent, PRINT_HIGH, "MELEE swing: dummy hits=%d (25 damage each; players untouched).\n",
+               G_MeleeTestStrike(ent, eye, direction));
+}
+
+static void Cmd_MeleeTarget_f(edict_t *ent)
+{
+    gclient_t *client = ent->client;
+    bool clear;
+
+    if (!g_meleetest->value) {
+        gi.cprintf(ent, PRINT_HIGH, "Melee test disabled; host must set g_meleetest 1.\n");
+        return;
+    }
+    if (gi.argc() != 1 && (gi.argc() != 2 || strcmp(gi.argv(1), "clear"))) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd meleetarget [clear]\n");
+        return;
+    }
+    if (!ent->inuse || !client || !client->pers.connected || ent->health <= 0 ||
+        ent->deadflag || client->resp.spectator || client->ps.pmove.pm_type != PM_NORMAL ||
+        level.intermission_framenum)
+        return;
+    for (int i = 0; i < 3; i++)
+        if (!isfinite(ent->s.origin[i]) || !isfinite(client->v_angle[i]))
+            return;
+    if (client->melee_swung && level.framenum >= client->melee_swing_frame &&
+        level.framenum - client->melee_swing_frame < (BASE_FRAMERATE * 3 / 5))
+        return;
+    client->melee_swung = true;
+    client->melee_swing_frame = level.framenum;
+    clear = gi.argc() == 2;
+    G_MeleeTestTarget(ent, clear);
+}
+
 static void Cmd_AimCheck_f(edict_t *ent)
 {
     vec3_t eye, forward, right, end, offset, muzzle;
@@ -1004,6 +1205,12 @@ void ClientCommand(edict_t *ent)
         Cmd_PoseCap_f(ent);
     else if (Q_stricmp(cmd, "posecheck") == 0)
         Cmd_PoseCheck_f(ent);
+    else if (Q_stricmp(cmd, "meleetest") == 0)
+        Cmd_MeleeTest_f(ent);
+    else if (Q_stricmp(cmd, "meleetarget") == 0)
+        Cmd_MeleeTarget_f(ent);
+    else if (Q_stricmp(cmd, "cameraaimcheck") == 0)
+        Cmd_CameraAimCheck_f(ent);
     else if (Q_stricmp(cmd, "aimcheck") == 0)
         Cmd_AimCheck_f(ent);
     else if (Q_stricmp(cmd, "use") == 0)

@@ -14,7 +14,7 @@ static jmp_buf failure;
 
 void Com_Error(error_type_t type, const char *format, ...) { longjmp(failure, 1); }
 int MSG_ReadByte(void) {
-    if (readpos >= length) Com_Error(ERR_DROP, "truncated");
+    if (readpos >= length) return -1; // Match the real MSG_ReadByte underflow contract.
     return bytes[readpos++];
 }
 qhandle_t R_RegisterModel(const char *path) {

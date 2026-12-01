@@ -1,0 +1,120 @@
+"""Dummy-only character-origin fan hits, bounded reach, deduplication and host gates."""
+from pathlib import Path
+import shutil
+import unittest
+
+import test_camera_aim
+from test_camera_shoulder import extract_function
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class MeleeTests(unittest.TestCase):
+    # Reuse compilation utility without inheriting/discovering the camera test cases again.
+    compile_run = test_camera_aim.CameraAimTests.compile_run
+
+    def test_default_off_dummy_only_scope_and_lifecycle(self):
+        main = (ROOT / 'src/game/g_main.c').read_text()
+        self.assertIn('gi.cvar("g_meleetest", "0", 0)', main)
+        commands = (ROOT / 'src/game/g_cmds.c').read_text()
+        dispatch = extract_function(commands, 'void ClientCommand(')
+        for signature in ('Cmd_MeleeTest_f', 'Cmd_MeleeTarget_f'):
+            self.assertLess(dispatch.index('if (level.intermission_framenum)'), dispatch.index(signature + '(ent);'))
+            helper = extract_function(commands, 'static void ' + signature + '(')
+            self.assertIn('g_meleetest->value', helper)
+            self.assertIn('melee_swung', helper)
+            self.assertIn('BASE_FRAMERATE * 3 / 5', helper)
+            self.assertNotIn('T_Damage(', helper)
+        for filename, prefix in (('g_save.c', 'game.clients[i].'), ('g_spawn.c', 'game.clients[i].')):
+            self.assertIn(prefix + 'melee_swung = false;', (ROOT / 'src/game' / filename).read_text())
+        module = (ROOT / 'src/game/g_melee.c').read_text()
+        self.assertIn('!ent->client', extract_function(module, 'static bool MeleeTest_IsDummy('))
+        self.assertIn('"misc_heathen_dummy"', module)
+        self.assertIn('dummy->activator = ent;', module)
+        self.assertNotIn('dummy->owner = ent;', module)  # Owned entities can be skipped by engine traces.
+        self.assertIn('{ "misc_heathen_dummy", SP_misc_heathen_dummy }', (ROOT / 'src/game/g_spawn.c').read_text())
+        self.assertIn('= misc_heathen_dummy :', (ROOT / 'game.fgd').read_text())
+        self.assertIn('{ P_die, debris_die }', (ROOT / 'src/game/g_ptrs.c').read_text())
+        callback = extract_function((ROOT / 'src/game/g_misc.c').read_text(), 'void debris_die(')
+        self.assertIn('G_FreeEdict(self)', callback)
+        self.assertNotIn('Throw', callback)
+        for path in (ROOT / 'mygame').glob('*.cfg'):
+            self.assertNotIn('g_meleetest', path.read_text())
+            self.assertNotIn('meleetest', path.read_text())
+
+    @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
+    def test_actual_fan_collection_dummy_damage_and_bounded_placement(self):
+        harness = (ROOT / 'tests/melee_test.c').read_text().replace(
+            '../src/game/g_local.h', str(ROOT / 'src/game/g_local.h'))
+        harness = harness.replace('/* ANGLES */', extract_function(
+            (ROOT / 'src/shared/shared.c').read_text(), 'void AngleVectors('))
+        harness = harness.replace('/* FREE_DIE */', extract_function(
+            (ROOT / 'src/game/g_misc.c').read_text(), 'void debris_die('))
+        harness = harness.replace('/* FREE_EDICT */', extract_function(
+            (ROOT / 'src/game/g_utils.c').read_text(), 'void G_FreeEdict('))
+        harness = harness.replace('/* MELEE_MODULE */',
+                                  (ROOT / 'src/game/g_melee.c').read_text().replace('#include "g_local.h"', ''))
+        self.compile_run(harness)
+
+    @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
+    def test_actual_commands_camera_convergence_cooldown_and_no_target_claims(self):
+        harness = (ROOT / 'tests/camera_aim_server_test.c').read_text().split('int main(void)')[0]
+        harness += (ROOT / 'tests/melee_command_test.c').read_text()
+        harness = harness.replace('../src/game/g_local.h', str(ROOT / 'src/game/g_local.h'))
+        for marker, filename, signature in (
+                ('ANGLES', 'src/shared/shared.c', 'void AngleVectors('),
+                ('CLIENT_CAMERA', 'src/client/entities.c', 'static void CL_SetupThirdPersionView('),
+                ('TRACE_KIND', 'src/game/g_cmds.c', 'static const char *AimCheck_TraceKind('),
+                ('READ_SETTING', 'src/game/g_cmds.c', 'static bool CameraAim_ReadSetting('),
+                ('CAMERA_QUERY', 'src/game/g_cmds.c', 'static bool CameraAim_Query('),
+                ('CAMERA_COMMAND', 'src/game/g_cmds.c', 'static void Cmd_CameraAimCheck_f('),
+                ('MELEE_COMMAND', 'src/game/g_cmds.c', 'static void Cmd_MeleeTest_f('),
+                ('TARGET_COMMAND', 'src/game/g_cmds.c', 'static void Cmd_MeleeTarget_f(')):
+            harness = harness.replace('/* ' + marker + ' */', extract_function((ROOT / filename).read_text(), signature))
+        self.compile_run(harness)
+
+    @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
+    def test_actual_damage_and_free_only_death_on_training_dummy(self):
+        harness = (ROOT / 'tests/melee_test.c').read_text().split('int main(void)')[0]
+        mock = extract_function(harness, 'void T_Damage(')
+        combat = (ROOT / 'src/game/g_combat.c').read_text()
+        dependencies = r"""
+static cvar_t skill_value = { .value = 1 }, coop_value = { .value = 1 }, zero;
+cvar_t *skill=&skill_value, *coop=&coop_value, *deathmatch=&zero, *dmflags=&zero;
+int meansOfDeath;
+static int effects;
+static int CheckPowerArmor(edict_t *e,const vec3_t p,const vec3_t n,int d,int f) { assert(!e->client && !(e->svflags&SVF_MONSTER)); return 0; }
+static int CheckArmor(edict_t *e,const vec3_t p,const vec3_t n,int d,int t,int f) { assert(!e->client);return 0; }
+static bool CheckTeamDamage(edict_t *a,edict_t *b) { return false; }
+bool OnSameTeam(edict_t *a,edict_t *b) { assert(false);return false; }
+static void M_ReactToDamage(edict_t *a,edict_t *b) { assert(false); }
+void monster_death_use(edict_t *e) { assert(false); }
+static void SpawnDamage(int type,const vec3_t p,const vec3_t n,int amount) { assert(queries==9 && type==TE_SPARKS);effects++; }
+"""
+        dependencies += extract_function((ROOT / 'src/shared/shared.c').read_text(), 'vec_t VectorNormalize(')
+        dependencies += extract_function((ROOT / 'src/shared/shared.c').read_text(), 'vec_t VectorNormalize2(')
+        dependencies += extract_function(combat, 'static void Killed(')
+        harness = harness.replace(mock, dependencies + extract_function(combat, 'void T_Damage('))
+        harness += r"""
+int main(void) {
+ reset();
+ for(int i=0;i<4;i++) {
+   queries=0;assert(swing()==1);
+   assert(edicts[1].health==100 && edicts[2].health==100);
+   if(i<3)assert(edicts[11].health==100-25*(i+1));
+ }
+ assert(!edicts[11].inuse && frees==1 && effects==4 && meansOfDeath==MOD_HIT);
+ reset();edicts[11].flags|=FL_GODMODE;assert(swing()==1 && edicts[11].health==100 && !frees);
+ return 0;
+}
+"""
+        harness = harness.replace('../src/game/g_local.h', str(ROOT / 'src/game/g_local.h'))
+        harness = harness.replace('/* ANGLES */', extract_function(
+            (ROOT / 'src/shared/shared.c').read_text(), 'void AngleVectors('))
+        harness = harness.replace('/* FREE_DIE */', extract_function(
+            (ROOT / 'src/game/g_misc.c').read_text(), 'void debris_die('))
+        harness = harness.replace('/* FREE_EDICT */', extract_function(
+            (ROOT / 'src/game/g_utils.c').read_text(), 'void G_FreeEdict('))
+        harness = harness.replace('/* MELEE_MODULE */',
+                                  (ROOT / 'src/game/g_melee.c').read_text().replace('#include "g_local.h"', ''))
+        self.compile_run(harness)

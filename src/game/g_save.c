@@ -910,6 +910,10 @@ void ReadGame(const char *filename)
         game.clients[i].pose_subscribed = false;
         game.clients[i].pose_reported = false;
         game.clients[i].pose_report_frame = 0;
+        game.clients[i].cameraaim_reported = false;
+        game.clients[i].cameraaim_report_frame = 0;
+        game.clients[i].melee_swung = false;
+        game.clients[i].melee_swing_frame = 0;
     }
 
     gzclose(f);
@@ -1038,6 +1042,10 @@ void ReadLevel(const char *filename)
         ent->client->pose_subscribed = false;
         ent->client->pose_reported = false;
         ent->client->pose_report_frame = 0;
+        ent->client->cameraaim_reported = false;
+        ent->client->cameraaim_report_frame = 0;
+        ent->client->melee_swung = false;
+        ent->client->melee_swing_frame = 0;
         ent->client->pers.connected = false;
     }
 

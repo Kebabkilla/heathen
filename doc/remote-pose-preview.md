@@ -171,7 +171,7 @@ renderer-restart tests. No need to repeat the accepted turning check.
 
 ## Verification and scope
 
-103 automated tests pass, including actual extracted publisher/capability and
+104 automated tests pass, including actual extracted publisher/capability and
 client receiver/draw code with real structures and mocked network/renderer calls.
 Coverage includes exact codec bytes/bounds/malformed inputs, no messages without
 host gate/subscription, unreliable PVS filtering and clear batches, sequence/
@@ -181,6 +181,29 @@ source-checked demo/MVD/lifecycle guards. The local convenience command is also
 compiled/run with mocked command arguments/cvars to check mixed-state status,
 strict arguments and all-three enable/disable without network dependencies.
 Existing aim/prediction and preview regressions still pass. Normal and UI-disabled/variable-FPS builds compile.
+
+### Deterministic transport-fault regression
+
+After PR #8, the receiver harness also exercises scripted arrival faults using
+actual extracted parser/draw functions and the engine's byte-reader contract
+(`MSG_ReadByte` returns -1 on underflow). The parser explicitly checks each read
+before converting it to a byte. Every truncated prefix is rejected without
+committing live cache changes; malformed second records cannot partly update a
+first record.
+
+The scripted sequence covers dropped updates, duplicates with changed payloads,
+reordered empty/nonempty batches, recovery after expiry, overlapping yaw blends,
+the exact 500 ms freshness boundary, omission of a previously present slot and
+unsigned client receipt-clock rollover. Duplicates/reordered batches must not
+refresh the TTL or resurrect a cleared pose. Expired draws return false to retain
+the existing full-model fallback; arrival faults never overwrite entity aim or
+transforms. No wire-format, subscription, physics or rendering-policy change.
+
+This simulation does not emulate socket queues, the engine netchan, actual
+latency or packet loss on Windows. In particular a newly delivered but heavily
+delayed higher-tick batch still begins its freshness window at local receipt;
+there is no synchronized server/client timestamp in v1. That limitation is
+unchanged and must not be described as latency compensation.
 
 These checks are not live two-client packet-loss, save/load, renderer restart or
 production multiplayer acceptance. No compiled binaries, generated art, retail

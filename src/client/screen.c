@@ -2321,6 +2321,27 @@ static bool SCR_ProjectAimPoint(const refdef_t *view, const vec3_t point, int *x
            *y >= view->y + 4 && *y < view->y + view->height - 4;
 }
 
+// Center of the FINAL view rectangle. This is an intent marker, not a hit test.
+static void SCR_DrawCameraAimDebug(void)
+{
+    int x, y;
+
+    if (!cl_cameraaimdebug->integer || !cl.frame.valid || !cl.bsp ||
+        cl.frame.ps.pmove.pm_type != PM_NORMAL || cl.frame.ps.stats[STAT_HEALTH] <= 0 ||
+        cl.refdef.width < 16 || cl.refdef.height < 16)
+        return;
+    x = cl.refdef.x + cl.refdef.width / 2;
+    y = cl.refdef.y + cl.refdef.height / 2;
+    R_SetScale(1);
+    R_ClearColor();
+    R_DrawFill32(x - 5, y - 1, 11, 3, MakeColor(0, 0, 0, 255));
+    R_DrawFill32(x - 1, y - 5, 3, 11, MakeColor(0, 0, 0, 255));
+    R_DrawFill32(x - 4, y, 9, 1, MakeColor(0, 255, 255, 255));
+    R_DrawFill32(x, y - 4, 1, 9, MakeColor(0, 255, 255, 255));
+    R_DrawString(8, r_config.height - 32, 0, MAX_STRING_CHARS,
+                 "CAMERA CENTER - INTENT ONLY, NOT A HIT", scr.font_pic);
+}
+
 static void SCR_DrawAimDebug(void)
 {
     int x, y;
@@ -2436,6 +2457,7 @@ static void SCR_DrawActive(void)
     // draw all 2D elements
     SCR_Draw2D();
     SCR_DrawAimDebug();
+    SCR_DrawCameraAimDebug();
     SCR_DrawOrientationDebug();
 }
 

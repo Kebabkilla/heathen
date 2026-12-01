@@ -534,6 +534,12 @@ extern  cvar_t  *bob_roll;
 
 extern  cvar_t  *sv_cheats;
 extern  cvar_t  *g_aimcheck;
+extern  cvar_t  *g_cameraaimcheck;
+extern  cvar_t  *g_meleetest;
+
+int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward);
+void G_MeleeTestTarget(edict_t *ent, bool clear);
+void SP_misc_heathen_dummy(edict_t *ent);
 extern  cvar_t  *g_posecheck;
 extern  cvar_t  *g_posebroadcast;
 extern  cvar_t  *maxclients;
@@ -974,6 +980,10 @@ struct gclient_s {
     edict_t     *chase_target;      // player we are chasing
     bool        update_chase;       // need to update chase info?
 
+    bool        melee_swung; // Temporary dummy-only test cooldown, never saved.
+    int         melee_swing_frame;
+    bool        cameraaim_reported; // Diagnostic cooldown only, never saved.
+    int         cameraaim_report_frame;
     bool        pose_subscribed; // Private updated-client capability, never saved.
     server_pose_t pose;
     bool        pose_reported;

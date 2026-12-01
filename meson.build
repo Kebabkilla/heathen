@@ -117,6 +117,7 @@ game_src = [
   'src/game/g_func.c',
   'src/game/g_items.c',
   'src/game/g_main.c',
+  'src/game/g_melee.c',
   'src/game/g_misc.c',
   'src/game/g_monster.c',
   'src/game/g_phys.c',
