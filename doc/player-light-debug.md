@@ -101,10 +101,10 @@ capture the cvar is 0 again, so rearm it for the second location.
 ## Source findings, not yet an accepted fix
 
 1. Our skin is opaque grayscale index 144 except for the black flood-fill guard.
-2. The asset generator currently writes MD2 normal index 5 for every vertex in
-   every frame. This prevents geometry-dependent normal variation; it should
-   eventually be replaced with appropriate generated normals. It doesn't explain
-   all lighting behavior by itself.
+2. At capture time the asset generator wrote MD2 normal index 5 for every
+   vertex in every frame. The [hard-edge normal correction](placeholder-normals.md)
+   now replaces that defect with face-specific normals; Windows visual acceptance
+   of the corrected assets remains pending.
 3. `src/refresh/texture.c` registers `intensity` default 2. In the nonshader
    path its intensity table maps 144 * 2 to 255 (clamped); gamma/hardware path
    conditions also matter. Shader paths instead apply intensity during drawing
@@ -114,8 +114,10 @@ capture the cvar is 0 again, so rearm it for the second location.
    amplify the result according to normals. A uniformly normaled, uniformly
    colored placeholder can therefore lose visible surface differentiation.
 
-We need the two reports to identify the user's active path/settings and decide
-whether an asset-level correction or a renderer issue warrants a later patch.
+The user supplied bright/shadow reports. The [capture analysis and asset-level
+normal correction](placeholder-normals.md) records their values and explains
+the next isolated test. Neither base sample was clamped; no global renderer
+change is warranted from those samples.
 No global lighting defaults are changed and no exact cause is claimed from the
 screenshots alone. Map property `'1'`, sky seams and sky illumination remain
 separate issues; this diagnostic does not fix them.
@@ -127,4 +129,5 @@ console and renderer context: debug on/off base colors byte-identical, no extra
 queries, pre-clamp capture, special-branch invalidation, first-body matching,
 weapon/shadow/path exclusion, one-shot rearming/consumption and minlight/glow/
 alpha preservation. Scope checks cover default-off unsaved registration and
-capture order after dot-shading setup. Real Windows report acceptance pending.
+capture order after dot-shading setup. Real Windows bright/shadow reports
+were received; the one-shot diagnostic is accepted for this local test.

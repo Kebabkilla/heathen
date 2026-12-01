@@ -132,6 +132,19 @@ def box_vertices(boxes):
     return vertices
 
 
+# Box corners are returned by box_vertices. Separate vertices per face retain
+# hard edges in MD2 (one normal index per vertex). Axis indices are from the
+# bundled engine's bytedirs table in src/common/math.c, not an external asset.
+BOX_FACES = (
+    ((0, 3, 2, 1), 84),   # -Z
+    ((4, 5, 6, 7), 5),    # +Z
+    ((0, 4, 7, 3), 143),  # -X
+    ((1, 2, 6, 5), 52),   # +X
+    ((0, 1, 5, 4), 104),  # -Y
+    ((3, 7, 6, 2), 32),   # +Y
+)
+
+
 def block_model(boxes, frames, poses=None):
     """Build MD2 v8 with original cuboid poses and shared triangle topology.
 
@@ -144,26 +157,31 @@ def block_model(boxes, frames, poses=None):
     frame_vertices = [vertices] * frames if poses is None else [box_vertices(pose) for pose in poses]
     if len(frame_vertices) != frames or any(len(pose) != len(vertices) for pose in frame_vertices):
         raise ValueError('Model poses must match frame count and vertex topology')
+    # Preserve source geometry/poses; only duplicate corner storage for normals.
+    corner_indices = []
+    normal_indices = []
     triangles = []
     for index in range(len(boxes)):
-        offset = index * 8
-        for face in ((0,3,2,1), (4,5,6,7), (0,4,7,3),
-                     (1,2,6,5), (0,1,5,4), (3,7,6,2)):
+        for face, normal in BOX_FACES:
+            offset = len(corner_indices)
+            corner_indices.extend(index * 8 + corner for corner in face)
+            normal_indices.extend([normal] * 4)
             # MD2 front faces use clockwise winding in this renderer.
-            for tri in ((0,2,1), (0,3,2)):
-                triangles.append((tuple(offset + face[i] for i in tri), tri))
+            for tri in ((0, 2, 1), (0, 3, 2)):
+                triangles.append((tuple(offset + i for i in tri), tri))
     origin = tuple(min(v[i] for pose in frame_vertices for v in pose) for i in range(3))
     skin = b'players/male/grunt.pcx'.ljust(64, b'\0')
     st = ((0,0), (63,0), (63,63), (0,63))
     texcoords = b''.join(struct.pack('<2h', *uv) for uv in st)
     tris = b''.join(struct.pack('<6H', *(xyz + uv)) for xyz, uv in triangles)
-    frame_size = 40 + len(vertices) * 4
+    frame_size = 40 + len(corner_indices) * 4
     frame_data = bytearray()
     for index, pose in enumerate(frame_vertices):
         frame_data.extend(struct.pack('<6f16s', 1, 1, 1, *origin,
                                       ('test%03d' % index).encode('ascii')))
-        for vertex in pose:
-            frame_data.extend(struct.pack('<4B', *(vertex[i] - origin[i] for i in range(3)), 5))
+        for corner, normal in zip(corner_indices, normal_indices):
+            vertex = pose[corner]
+            frame_data.extend(struct.pack('<4B', *(vertex[i] - origin[i] for i in range(3)), normal))
     commands = bytearray()
     for xyz, uv in triangles:
         commands.extend(struct.pack('<i', 3))
@@ -178,7 +196,7 @@ def block_model(boxes, frames, poses=None):
     ofs_commands = ofs_frames + len(frame_data)
     end = ofs_commands + len(commands)
     header = struct.pack('<17I', int.from_bytes(b'IDP2', 'little'), 8,
-                         64, 64, frame_size, 1, len(vertices), 4, len(triangles),
+                         64, 64, frame_size, 1, len(corner_indices), 4, len(triangles),
                          len(commands) // 4, frames, ofs_skin, ofs_st,
                          ofs_tris, ofs_frames, ofs_commands, end)
     return header + skin + texcoords + tris + frame_data + commands
