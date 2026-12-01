@@ -195,3 +195,11 @@ obstruction remain separate in those static cases. Camera visibility did not
 remove the pillar from the character path. These checks do not establish attack
 reach, damage, moving/latency behavior, target locking or every camera setting.
 No repeat of this accepted baseline is required for later melee-only testing.
+
+## Follow-up: dummy-only melee
+
+The [melee test](melee-test.md) now reuses the camera-intent query for bounded,
+character-origin collision samples and real damage against training fixtures
+only. `cameraaimcheck` stays non-firing and retains its accepted report. The new
+attack has its own host gate/cooldown and does not convert stock weapons or infer
+melee acceptance from these camera screenshots.

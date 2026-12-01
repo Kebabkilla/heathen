@@ -2660,8 +2660,8 @@ void cl_timeout_changed(cvar_t *self)
     self->integer = 1000 * Cvar_ClampValue(self, 0, 24 * 24 * 60 * 60);
 }
 
-// One-shot diagnostic preference snapshot, never a camera position or hit claim.
-static void CL_CameraAimCheck_f(void)
+// Manual preference snapshot, never a camera position, hit or damage claim.
+static void CL_SendCameraSettings(const char *name)
 {
     float mode = cl_thirdperson->value;
     float range = cl_thirdperson_range->value;
@@ -2671,22 +2671,32 @@ static void CL_CameraAimCheck_f(void)
     char command[160];
 
     if (Cmd_Argc() != 1) {
-        Com_Printf("Usage: cameraaimcheck (uses applied camera settings)\n");
+        Com_Printf("Usage: %s (uses applied camera settings)\n", name);
         return;
     }
     if (cls.state != ca_active || cls.demo.playback) {
-        Com_Printf("Camera aim check requires a live active connection, not a demo.\n");
+        Com_Printf("%s requires a live active connection, not a demo.\n", name);
         return;
     }
     if (!isfinite(mode) || !isfinite(range) || !isfinite(height) ||
         !isfinite(side) || !isfinite(angle)) {
-        Com_Printf("Camera aim check requires finite camera settings.\n");
+        Com_Printf("%s requires finite camera settings.\n", name);
         return;
     }
-    Q_snprintf(command, sizeof(command), "cameraaimcheck %d %.4f %.4f %.4f %.4f",
-               mode != 0, Q_clipf(range, 40, 160), Q_clipf(height, 0, 64),
+    Q_snprintf(command, sizeof(command), "%s %d %.4f %.4f %.4f %.4f",
+               name, mode != 0, Q_clipf(range, 40, 160), Q_clipf(height, 0, 64),
                Q_clipf(side, -64, 64), remainderf(angle, 360));
     CL_ClientCommand(command);
+}
+
+static void CL_CameraAimCheck_f(void)
+{
+    CL_SendCameraSettings("cameraaimcheck");
+}
+
+static void CL_MeleeTest_f(void)
+{
+    CL_SendCameraSettings("meleetest");
 }
 
 // Local convenience only: never negotiate the remote pose channel here.
@@ -2744,6 +2754,7 @@ static void CL_PoseFollow_f(void)
 static const cmdreg_t c_client[] = {
     { "cmd", CL_ForwardToServer_f },
     { "cameraaimcheck", CL_CameraAimCheck_f },
+    { "meleetest", CL_MeleeTest_f },
     { "bodypreview", CL_BodyPreview_f },
     { "posefollow", CL_PoseFollow_f },
     { "pause", CL_Pause_f },

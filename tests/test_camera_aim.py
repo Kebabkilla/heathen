@@ -30,12 +30,13 @@ class CameraAimTests(unittest.TestCase):
         self.assertIn('gi.cvar("g_cameraaimcheck", "0", 0)', game)
         commands = (ROOT / 'src/game/g_cmds.c').read_text()
         command = extract_function(commands, 'static void Cmd_CameraAimCheck_f(')
-        self.assertIn('ent->s.origin', command)
-        self.assertIn('ent->viewheight', command)
+        query = extract_function(commands, 'static bool CameraAim_Query(')
+        self.assertIn('ent->s.origin', query)
+        self.assertIn('ent->viewheight', query)
         self.assertIn('client->v_angle', command)
-        self.assertEqual(command.count('gi.trace('), 3)
-        self.assertIn('ent, CONTENTS_SOLID)', command)
-        self.assertEqual(command.count('ent, MASK_SHOT)'), 2)
+        self.assertEqual(query.count('gi.trace('), 3)
+        self.assertIn('ent, CONTENTS_SOLID)', query)
+        self.assertEqual(query.count('ent, MASK_SHOT)'), 2)
         self.assertIn('BASE_FRAMERATE', command)
         self.assertIn('gi.argc() != 6', command)
         for forbidden in ('T_Damage(', 'fire_', 'Weapon_', 'G_Spawn(', 'Cvar_Set',
@@ -46,7 +47,7 @@ class CameraAimTests(unittest.TestCase):
                         dispatch.index('Cmd_CameraAimCheck_f(ent);'))
         main = (ROOT / 'src/client/main.c').read_text()
         self.assertIn('{ "cameraaimcheck", CL_CameraAimCheck_f }', main)
-        helper = extract_function(main, 'static void CL_CameraAimCheck_f(')
+        helper = extract_function(main, 'static void CL_SendCameraSettings(')
         self.assertIn('cls.state != ca_active || cls.demo.playback', helper)
         for forbidden in ('UI_CameraValue', 'cl.refdef', 'cl.aimDebugPoint', 'Cvar_Set', 'Cbuf_'):
             self.assertNotIn(forbidden, helper)
@@ -66,6 +67,10 @@ class CameraAimTests(unittest.TestCase):
             '../src/client/client.h', str(ROOT / 'src/client/client.h'))
         helper = extract_function((ROOT / 'src/client/main.c').read_text(),
                                   'static void CL_CameraAimCheck_f(')
+        source = source.replace('/* SEND_SETTINGS */', extract_function(
+            (ROOT / 'src/client/main.c').read_text(), 'static void CL_SendCameraSettings('))
+        source = source.replace('/* MELEE_COMMAND */', extract_function(
+            (ROOT / 'src/client/main.c').read_text(), 'static void CL_MeleeTest_f('))
         self.compile_run(source.replace('/* COMMAND */', helper), client=True)
 
     @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
@@ -77,6 +82,7 @@ class CameraAimTests(unittest.TestCase):
                 ('CLIENT_CAMERA', 'src/client/entities.c', 'static void CL_SetupThirdPersionView('),
                 ('TRACE_KIND', 'src/game/g_cmds.c', 'static const char *AimCheck_TraceKind('),
                 ('READ_SETTING', 'src/game/g_cmds.c', 'static bool CameraAim_ReadSetting('),
+                ('CAMERA_QUERY', 'src/game/g_cmds.c', 'static bool CameraAim_Query('),
                 ('CAMERA_COMMAND', 'src/game/g_cmds.c', 'static void Cmd_CameraAimCheck_f(')):
             source = source.replace('/* ' + marker + ' */', extract_function((ROOT / filename).read_text(), signature))
         self.compile_run(source)

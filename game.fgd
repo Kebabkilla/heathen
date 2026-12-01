@@ -34,3 +34,9 @@
     light(integer) : "Brightness" : 300
     _color(string) : "RGB color (each component 0 to 1)" : "1 1 1"
 ]
+
+// Fixed-HP, original-placeholder melee fixture; runtime placement also exists.
+@PointClass size(-16 -16 -24, 16 16 32) color(255 160 0) = misc_heathen_dummy : "Melee training dummy (100 HP)"
+[
+    angle(integer) : "Facing yaw (degrees)" : 0
+]

@@ -218,6 +218,7 @@ static const spawn_func_t spawn_funcs[] = {
     { "path_corner", SP_path_corner },
     { "point_combat", SP_point_combat },
 
+    { "misc_heathen_dummy", SP_misc_heathen_dummy },
     { "misc_explobox", SP_misc_explobox },
     { "misc_banner", SP_misc_banner },
     { "misc_satellite_dish", SP_misc_satellite_dish },
@@ -655,6 +656,8 @@ void SpawnEntities(const char *mapname, const char *entities, const char *spawnp
         game.clients[i].pose_reported = false;
         game.clients[i].cameraaim_reported = false;
         game.clients[i].cameraaim_report_frame = 0;
+        game.clients[i].melee_swung = false;
+        game.clients[i].melee_swing_frame = 0;
     }
 
     ent = NULL;

@@ -45,6 +45,7 @@ static void CL_LerpedTrace(trace_t *tr, const vec3_t start, const vec3_t end,
 /* CLIENT_CAMERA */
 /* TRACE_KIND */
 /* READ_SETTING */
+/* CAMERA_QUERY */
 /* CAMERA_COMMAND */
 
 static int mock_argc(void) { return arguments; }

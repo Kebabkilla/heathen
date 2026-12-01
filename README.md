@@ -158,3 +158,12 @@ Windows close-target and pillar-obstruction checks passed: the camera can see an
 entity while the separate character path remains blocked by the pillar. This
 does not yet establish damage or melee reach; accepted pose checks need not be
 repeated.
+
+The next [dummy-only melee test](doc/melee-test.md) adds host `g_meleetest 1`,
+`cmd meleetarget` for bounded runtime fixture placement, and updated-client
+`meleetest` for a short character-origin sampled swing toward camera intent.
+Fixed 25 damage / 0.6-second cooldown, once per dummy per swing, through the game
+DLL's existing damage path. Players/monsters/props are ineligible; walls and
+players still block samples. No map edit, shipped attack binding, weapon art,
+melee animation, XP or final combat balance is included. Windows damage/reach/
+replication acceptance is pending; the earlier targeting check remains accepted.
