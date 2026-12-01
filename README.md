@@ -113,4 +113,6 @@ With `cl_bodyturnpreview 1` and `cl_splitbodypreview 1`, the local generated
 placeholder's torso follows aim while legs use the accepted turn controller.
 This is a disposable MD2 draw adapter, not the required format for final custom
 characters. Turn logic is reusable; final rigs/animation mapping still need
-asset-specific authoring and a production animation path. Windows checks pending.
+asset-specific authoring and a production animation path. The user accepted the
+local preview on Windows; remote synchronization and production rig support
+remain outside this prototype.

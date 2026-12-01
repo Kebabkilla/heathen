@@ -76,7 +76,7 @@ Foot planting, directional strides, articulated knees and attached combat art
 remain future work. Bright-light saturation is unchanged. The one-shot lighting
 report matches the full default body only; turn split off to use that report.
 
-## Windows check (pending)
+## Windows check (local preview accepted)
 
 Close the game; update and compile the new client in the usual build prompt:
 
@@ -123,8 +123,12 @@ cl_splitbodypreview 1
    whole-body-turn preview. `cl_bodyturnpreview 0` also disables the split effect.
 7. Reenable both after a level reload or renderer restart: no stale model handles.
 
-Send a short clip or confirm standing/crouching/moving behavior. No further light
-reports required for this milestone. Remote synchronized split pose is not claimed.
+The user subsequently supplied bright/shadow screenshots with both preview
+toggles enabled and confirmed "it's all good" in response to the local test.
+This accepts the local split-body prototype. The still images alone do not
+establish every animation transition, renderer restart or co-op result; no
+separate detailed fade/restart report was supplied. No further repeat captures
+are requested for this baseline. Remote synchronized split pose is not claimed.
 
 ## Verification
 
@@ -134,5 +138,6 @@ Actual extracted C helper tests mock registration/draw submission and verify
 local-only guards, exact transform/alpha/scale/frame copies, two draws on success,
 caller immutability, cached registration, missing-model/frame/special-effect fallback
 and default-off registration. Source checks confirm refresh reset and replacement
-only after existing camera-alpha processing. Automated checks don't replace the
-pending Windows animation/fade/renderer-restart visual checks.
+only after existing camera-alpha processing. Local Windows acceptance is recorded
+above; detailed renderer-restart/fade and remote co-op checks are not inferred
+from still images or automated tests.
