@@ -912,6 +912,7 @@ void ReadGame(const char *filename)
         game.clients[i].pose_report_frame = 0;
         game.clients[i].cameraaim_reported = false;
         game.clients[i].cameraaim_report_frame = 0;
+        memset(&game.clients[i].melee_attack, 0, sizeof(game.clients[i].melee_attack));
         game.clients[i].melee_swung = false;
         game.clients[i].melee_swing_frame = 0;
     }
@@ -1044,6 +1045,7 @@ void ReadLevel(const char *filename)
         ent->client->pose_report_frame = 0;
         ent->client->cameraaim_reported = false;
         ent->client->cameraaim_report_frame = 0;
+        memset(&ent->client->melee_attack, 0, sizeof(ent->client->melee_attack));
         ent->client->melee_swung = false;
         ent->client->melee_swing_frame = 0;
         ent->client->pers.connected = false;

@@ -170,3 +170,10 @@ basic Windows dummy test: initial misses, 75 HP after an in-range hit, visible
 impact particles and disappearance after further hits. Full latency/save-load/
 production-combat coverage is not inferred; the earlier targeting check remains
 accepted.
+
+After merged PR #9, [timed melee mode 2](doc/timed-melee-test.md) adds server-tick
+windup/active/recovery and whole-swing deduplication while preserving the accepted
+mode-1 test. It commits camera-converged direction at request time, traces from
+the current character eye on each active tick, and cancels on discontinuities.
+Host `g_meleetest 2` is explicitly experimental; no movement lock or final weapon
+animation is added.

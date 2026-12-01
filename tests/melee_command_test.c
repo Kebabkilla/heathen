@@ -9,6 +9,10 @@ int G_MeleeTestStrike(edict_t *ent,const vec3_t eye,const vec3_t direction) {
     VectorCopy(eye,strike_eye);VectorCopy(direction,strike_direction);return 1;
 }
 void G_MeleeTestTarget(edict_t *ent,bool clear) {assert(ent==&edicts[1]);placements++;cleared=clear;}
+static int timed_starts;
+bool G_StartMeleeTest(edict_t *ent,const vec3_t direction) {
+    assert(ent==&edicts[1]);timed_starts++;client.melee_attack.active=true;return true;
+}
 /* MELEE_COMMAND */
 /* TARGET_COMMAND */
 int main(void) {
@@ -42,5 +46,9 @@ int main(void) {
     Cmd_MeleeTarget_f(&edicts[1]);assert(placements==1); // Same per-player cooldown as swing.
     arguments=2;args[1]="clear";level.framenum=6;Cmd_MeleeTarget_f(&edicts[1]);assert(placements==2 && cleared);
     reset();arguments=1;edicts[1].health=0;Cmd_MeleeTarget_f(&edicts[1]);assert(placements==2);
+    reset();enabled.value=2;Cmd_MeleeTest_f(&edicts[1]);
+    assert(timed_starts==1 && strikes==4 && client.melee_attack.active);
+    Cmd_MeleeTest_f(&edicts[1]);assert(timed_starts==1);
+    arguments=1;level.framenum=10;Cmd_MeleeTarget_f(&edicts[1]);assert(placements==2);
     return 0;
 }

@@ -193,3 +193,10 @@ not a hit confirmation, but no longer says `NO DAMAGE` while the separately
 enabled melee prototype can apply damage. This text-only clarification does not
 change aim, collision, rendering geometry or damage and needs no repeated live
 melee test. The non-firing `cameraaimcheck` report still correctly says no damage.
+
+## Follow-up: timed mode
+
+Host `g_meleetest 1` retains the accepted instantaneous test. The separate
+[timed mode-2 test](timed-melee-test.md) adds windup/active/recovery using game
+ticks and a whole-swing hit set. Its timing/steering behavior is opt-in and not
+inferred from the accepted mode-1 screenshots.

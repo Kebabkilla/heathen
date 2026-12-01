@@ -331,6 +331,7 @@ static void ClientEndServerFrames(void)
         if (!ent->inuse || !ent->client)
             continue;
         ClientEndServerFrame(ent);
+        G_UpdateMeleeTest(ent);
     }
     G_SendPlayerPoses();
 }

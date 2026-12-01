@@ -16,7 +16,8 @@ static bool MeleeTest_IsDummy(const edict_t *ent)
            !strcmp(ent->classname, "misc_heathen_dummy");
 }
 
-int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward)
+static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward,
+                            int first, int samples, int *hit_numbers, int *hit_count)
 {
     static const vec3_t mins = { -2, -2, -2 };
     static const vec3_t maxs = {  2,  2,  2 };
@@ -36,8 +37,8 @@ int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward)
             return 0;
 
     // Collect before applying damage: killing the first blocker must not open
-    // later samples onto another target during this same instantaneous swing.
-    for (int i = 0; i < MELEE_SAMPLES; i++) {
+    // later samples onto another target during this same sample group.
+    for (int i = first; i < first + samples; i++) {
         float angle = DEG2RAD(-45.0f + i * (90.0f / (MELEE_SAMPLES - 1)));
         float c = cosf(angle), s = sinf(angle);
         vec3_t direction, end;
@@ -52,11 +53,12 @@ int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward)
             !MeleeTest_IsDummy(trace.ent) || trace.ent->health <= 0 ||
             !trace.ent->takedamage)
             continue;
-        for (j = 0; j < count; j++)
-            if (hits[j].target == trace.ent)
+        for (j = 0; j < *hit_count; j++)
+            if (hit_numbers[j] == trace.ent - g_edicts)
                 break;
-        if (j < count)
+        if (j < *hit_count || *hit_count >= MELEE_SAMPLES)
             continue;
+        hit_numbers[(*hit_count)++] = trace.ent - g_edicts;
         hits[count].target = trace.ent;
         hits[count].trace = trace;
         VectorCopy(direction, hits[count].direction);
@@ -72,6 +74,91 @@ int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward)
                    target->inuse ? target->health : 0);
     }
     return count;
+}
+
+// Keep the accepted mode-1 instantaneous query as a regression baseline.
+int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward)
+{
+    int hit_numbers[MELEE_SAMPLES], hit_count = 0;
+
+    return MeleeTest_Sample(ent, eye, forward, 0, MELEE_SAMPLES, hit_numbers, &hit_count);
+}
+
+void G_CancelMeleeTest(edict_t *ent)
+{
+    if (ent->client)
+        memset(&ent->client->melee_attack, 0, sizeof(ent->client->melee_attack));
+}
+
+static bool MeleeTest_ActivePlayer(const edict_t *ent)
+{
+    if (!ent->inuse || !ent->client || !ent->client->pers.connected || ent->health <= 0 ||
+        ent->deadflag || ent->client->resp.spectator ||
+        ent->client->ps.pmove.pm_type != PM_NORMAL || level.intermission_framenum)
+        return false;
+    for (int i = 0; i < 3; i++)
+        if (!isfinite(ent->s.origin[i]) || !isfinite(ent->client->v_angle[i]))
+            return false;
+    return true;
+}
+
+bool G_StartMeleeTest(edict_t *ent, const vec3_t forward)
+{
+    melee_test_attack_t *attack;
+    float length = VectorLength(forward);
+
+    if (g_meleetest->value != 2 || !MeleeTest_ActivePlayer(ent) ||
+        !isfinite(length) || fabsf(length - 1) > 0.001f || ent->client->melee_attack.active)
+        return false;
+    attack = &ent->client->melee_attack;
+    memset(attack, 0, sizeof(*attack));
+    attack->active = true;
+    attack->start_frame = attack->last_frame = level.framenum;
+    attack->spawn_frame = ent->client->respawn_framenum;
+    VectorCopy(forward, attack->direction);
+    VectorCopy(ent->s.origin, attack->origin);
+    return true;
+}
+
+void G_UpdateMeleeTest(edict_t *ent)
+{
+    melee_test_attack_t *attack;
+    vec3_t delta, eye;
+    int age;
+
+    if (!ent->client || !ent->client->melee_attack.active)
+        return;
+    attack = &ent->client->melee_attack;
+    VectorSubtract(ent->s.origin, attack->origin, delta);
+    // Never replay skipped active ticks or strike from an old spawn/teleport.
+    if (g_meleetest->value != 2 || !MeleeTest_ActivePlayer(ent) ||
+        level.framenum < attack->last_frame || level.framenum - attack->last_frame > 1 ||
+        attack->spawn_frame != ent->client->respawn_framenum ||
+        VectorLengthSquared(delta) > 128 * 128 ||
+        ent->s.event == EV_PLAYER_TELEPORT || ent->s.event == EV_OTHER_TELEPORT ||
+        (ent->client->ps.pmove.pm_flags & PMF_TIME_TELEPORT)) {
+        G_CancelMeleeTest(ent);
+        return;
+    }
+    if (level.framenum == attack->last_frame)
+        return;
+    attack->last_frame = level.framenum;
+    VectorCopy(ent->s.origin, attack->origin);
+    age = level.framenum - attack->start_frame;
+    if (age >= 8) {
+        gi.cprintf(ent, PRINT_HIGH, "MELEE timed complete: dummy hits=%d (players untouched).\n",
+                   attack->hit_count);
+        G_CancelMeleeTest(ent);
+        return;
+    }
+    if (age >= 2 && age < 5) {
+        // Aim is committed at request time, but reach follows the current
+        // server eye. Ordinary movement never leaves a damaging ghost behind.
+        VectorCopy(ent->s.origin, eye);
+        eye[2] += ent->viewheight;
+        MeleeTest_Sample(ent, eye, attack->direction, (age - 2) * 3, 3,
+                         attack->hit_numbers, &attack->hit_count);
+    }
 }
 
 /*QUAKED misc_heathen_dummy (1 .6 0) (-16 -16 -24) (16 16 32)

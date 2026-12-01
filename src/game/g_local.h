@@ -539,6 +539,9 @@ extern  cvar_t  *g_meleetest;
 
 int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward);
 void G_MeleeTestTarget(edict_t *ent, bool clear);
+bool G_StartMeleeTest(edict_t *ent, const vec3_t forward);
+void G_UpdateMeleeTest(edict_t *ent);
+void G_CancelMeleeTest(edict_t *ent);
 void SP_misc_heathen_dummy(edict_t *ent);
 extern  cvar_t  *g_posecheck;
 extern  cvar_t  *g_posebroadcast;
@@ -896,6 +899,19 @@ typedef struct {
     vec3_t      origin;
 } server_pose_t;
 
+// Private server-tick training attack. Slot IDs are conservative per-swing
+// deduplication: even a replacement dummy in the same slot is not hit twice.
+typedef struct {
+    bool        active;
+    int         start_frame;
+    int         last_frame;
+    int         spawn_frame;
+    vec3_t      direction;
+    vec3_t      origin;
+    int         hit_numbers[9];
+    int         hit_count;
+} melee_test_attack_t;
+
 struct gclient_s {
     // known to server
     player_state_t  ps;             // communicated by server to clients
@@ -980,6 +996,7 @@ struct gclient_s {
     edict_t     *chase_target;      // player we are chasing
     bool        update_chase;       // need to update chase info?
 
+    melee_test_attack_t melee_attack;
     bool        melee_swung; // Temporary dummy-only test cooldown, never saved.
     int         melee_swing_frame;
     bool        cameraaim_reported; // Diagnostic cooldown only, never saved.

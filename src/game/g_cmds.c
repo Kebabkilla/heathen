@@ -1000,6 +1000,8 @@ static void Cmd_MeleeTest_f(edict_t *ent)
     for (int i = 0; i < 3; i++)
         if (!isfinite(ent->s.origin[i]) || !isfinite(client->v_angle[i]))
             return;
+    if (client->melee_attack.active)
+        return;
     if (client->melee_swung && level.framenum >= client->melee_swing_frame &&
         level.framenum - client->melee_swing_frame < (BASE_FRAMERATE * 3 / 5))
         return;
@@ -1008,6 +1010,11 @@ static void Cmd_MeleeTest_f(edict_t *ent)
 
     if (!CameraAim_Query(ent, thirdperson, range, height, side, orbit, false, eye, direction)) {
         gi.cprintf(ent, PRINT_HIGH, "MELEE no usable camera target/character origin.\n");
+        return;
+    }
+    if (g_meleetest->value == 2) {
+        if (G_StartMeleeTest(ent, direction))
+            gi.cprintf(ent, PRINT_HIGH, "MELEE timed: windup 0.2s / active 0.3s / recovery 0.3s.\n");
         return;
     }
     gi.cprintf(ent, PRINT_HIGH, "MELEE swing: dummy hits=%d (25 damage each; players untouched).\n",
@@ -1034,6 +1041,8 @@ static void Cmd_MeleeTarget_f(edict_t *ent)
     for (int i = 0; i < 3; i++)
         if (!isfinite(ent->s.origin[i]) || !isfinite(client->v_angle[i]))
             return;
+    if (client->melee_attack.active)
+        return;
     if (client->melee_swung && level.framenum >= client->melee_swing_frame &&
         level.framenum - client->melee_swing_frame < (BASE_FRAMERATE * 3 / 5))
         return;
