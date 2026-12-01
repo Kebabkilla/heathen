@@ -394,6 +394,9 @@ void CL_PrepRefresh(void)
         CL_LoadClientinfo(&cl.clientinfo[i], name);
     }
 
+    // Lazy split-preview registrations belong to this renderer registration.
+    cl.splitBodyRegistered = false;
+    cl.splitBodyBase = cl.splitBodyUpper = cl.splitBodyLower = 0;
     CL_LoadClientinfo(&cl.baseclientinfo, "unnamed\\male/grunt");
 
     // set sky textures and speed

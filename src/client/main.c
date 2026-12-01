@@ -58,6 +58,7 @@ cvar_t  *cl_player_stepframes;
 cvar_t  *cl_aimdebug;
 cvar_t  *cl_orientdebug;
 cvar_t  *cl_bodyturnpreview;
+cvar_t  *cl_splitbodypreview;
 
 cvar_t  *cl_disable_particles;
 cvar_t  *cl_disable_explosions;
@@ -2785,6 +2786,7 @@ static void CL_InitLocal(void)
     cl_aimdebug = Cvar_Get("cl_aimdebug", "0", 0);
     cl_orientdebug = Cvar_Get("cl_orientdebug", "0", 0);
     cl_bodyturnpreview = Cvar_Get("cl_bodyturnpreview", "0", 0);
+    cl_splitbodypreview = Cvar_Get("cl_splitbodypreview", "0", 0);
 
     cl_disable_particles = Cvar_Get("cl_disable_particles", "0", 0);
     cl_disable_explosions = Cvar_Get("cl_disable_explosions", "0", 0);

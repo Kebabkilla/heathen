@@ -560,6 +560,42 @@ static void CL_UpdateBodyTurnPreview(void)
     VectorCopy(cl.playerEntityOrigin, cl.bodyTurnOrigin);
 }
 
+// Development-only replacement of a local default body. Copy the completed
+// render entity so alpha, frame stepping, interpolation and origin stay intact.
+// No server entity, hitbox, player aim or caller transform is modified.
+static bool CL_AddSplitBodyPreview(const entity_t *ent, int number, int modelindex, unsigned effects)
+{
+    entity_t part;
+
+    if (!cl_splitbodypreview->integer || !cl.bodyTurnValid ||
+        !cl.thirdPersonView || number != cl.frame.clientNum + 1 ||
+        modelindex != MODELINDEX_PLAYER || effects ||
+        (ent->flags & (RF_BEAM | RF_USE_DISGUISE | RF_SHELL_MASK)))
+        return false;
+
+    if (!cl.splitBodyRegistered) {
+        cl.splitBodyRegistered = true;
+        cl.splitBodyBase = R_RegisterModel("players/male/tris.md2");
+        cl.splitBodyUpper = R_RegisterModel("players/heathen_preview/upper.md2");
+        cl.splitBodyLower = R_RegisterModel("players/heathen_preview/lower.md2");
+    }
+    if (!cl.splitBodyBase || ent->model != cl.splitBodyBase ||
+        !cl.splitBodyUpper || !cl.splitBodyLower ||
+        ent->frame < 0 || ent->frame >= 198 || ent->oldframe < 0 || ent->oldframe >= 198)
+        return false;
+
+    part = *ent;
+    // Both parts are yaw-only at the same root; no pitch seam at the waist.
+    part.angles[PITCH] = part.angles[ROLL] = 0;
+    part.model = cl.splitBodyLower;
+    part.angles[YAW] = cl.bodyTurnYaw;
+    V_AddEntity(&part);
+    part.model = cl.splitBodyUpper;
+    part.angles[YAW] = cl.playerEntityAngles[YAW];
+    V_AddEntity(&part);
+    return true;
+}
+
 /*
 ===============
 CL_AddPacketEntities
@@ -930,8 +966,9 @@ static void CL_AddPacketEntities(void)
 
         ent.scale = s1->scale;
 
-        // add to refresh list
-        V_AddEntity(&ent);
+        // Optional split replaces only the main draw, never linked effects.
+        if (!CL_AddSplitBodyPreview(&ent, s1->number, s1->modelindex, effects))
+            V_AddEntity(&ent);
 
         // color shells generate a separate entity for the main model
         if (effects & EF_COLOR_SHELL) {

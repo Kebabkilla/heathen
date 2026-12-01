@@ -232,7 +232,7 @@ class RuntimeAssetTests(unittest.TestCase):
     def test_md2_all_offsets_indices_frames_and_commands(self):
         with tempfile.TemporaryDirectory() as directory:
             files = generate_runtime.generate_runtime_assets(directory)
-            self.assertEqual(len(files), 7)
+            self.assertEqual(len(files), 9)
             for filename, frames in [('tris.md2', 198), ('weapon.md2', 1)]:
                 data = (Path(directory) / 'players/male' / filename).read_bytes()
                 h = struct.unpack_from('<17I', data)

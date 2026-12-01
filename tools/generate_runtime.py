@@ -256,6 +256,13 @@ def generate_runtime_assets(game_dir):
         'pics/ch1.pcx': pcx(8, 8, bytes(254 if x == 3 or y == 3 else 255
                                       for y in range(8) for x in range(8))),
         'players/male/tris.md2': block_model(figure, 198, poses),
+        # Optional local split preview: same player-root coordinates and frames.
+        # No separate origin/pivot offset is needed for yaw around the Z axis.
+        'players/heathen_preview/upper.md2': block_model(
+            [figure[i] for i in (0, 1, 4, 5)], 198,
+            [[pose[i] for i in (0, 1, 4, 5)] for pose in poses]),
+        'players/heathen_preview/lower.md2': block_model(
+            figure[2:4], 198, [pose[2:4] for pose in poses]),
         # The default linked weapon is still rendered with cl_vwep 0. Keep
         # this required, nonfunctional compatibility model inside BOTH torso
         # poses, not at z 0..8 where it protrudes above the crouched head.

@@ -107,3 +107,10 @@ applied. Windows bright/shadow reports were received. The resulting
 all-up vertex normals without changing skin albedo or global lighting. The user
 confirmed correct face shading on Windows; bright-room saturation remains visible
 and is not claimed fixed.
+
+Next opt-in visual prototype: [yaw-only split body](doc/split-body-preview.md).
+With `cl_bodyturnpreview 1` and `cl_splitbodypreview 1`, the local generated
+placeholder's torso follows aim while legs use the accepted turn controller.
+This is a disposable MD2 draw adapter, not the required format for final custom
+characters. Turn logic is reusable; final rigs/animation mapping still need
+asset-specific authoring and a production animation path. Windows checks pending.

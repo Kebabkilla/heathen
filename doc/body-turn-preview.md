@@ -114,3 +114,11 @@ view-update order and unsaved default-off registration. These are not a substitu
 for live animation/camera/co-op checks.
 
 No game DLL/entity/map behavior changes; `game.fgd` is unchanged in this milestone.
+
+## Follow-up: optional split draw adapter
+
+The [split-body prototype](split-body-preview.md) reuses this controller for
+lower-body yaw and submits separate generated upper/lower meshes. It requires
+both preview toggles. It does not replace this whole-body fallback or implement
+a general skeletal rig system, directional leg animation or synchronized remote
+poses. Final models need a compatible rig/animation pipeline, not these box files.
