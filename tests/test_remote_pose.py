@@ -82,6 +82,20 @@ class RemotePoseTests(unittest.TestCase):
         self.compile_run(harness, client=True)
 
     @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
+    def test_receiver_fault_sequences_and_clock_wrap(self):
+        harness = (ROOT / 'tests/remote_pose_client_test.c').read_text()
+        harness = harness[:harness.index('int main(void)')]
+        harness += (ROOT / 'tests/remote_pose_fault_test.c').read_text()
+        harness = harness.replace('../src/client/client.h',
+                                  (ROOT / 'src/client/client.h').as_posix())
+        for marker, filename, signature in (
+                ('POSE_PARSE', 'src/client/parse.c', 'static void CL_ParseRemotePoses('),
+                ('POSE_FRAMES', 'src/client/entities.c', 'static void CL_ApplyLegMotionFrames('),
+                ('POSE_DRAW', 'src/client/entities.c', 'static bool CL_AddRemoteBodyPreview(')):
+            harness = harness.replace('/* ' + marker + ' */', extract_function((ROOT / filename).read_text(), signature))
+        self.compile_run(harness, client=True)
+
+    @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
     def test_codec_validation_and_exact_layout(self):
         code = '#include "shared/pose_wire.h"\n#include "common/protocol.h"\n#include <assert.h>\n' + '''
 int main(void) {
