@@ -71,16 +71,19 @@ class SplitBodyTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
     def test_actual_helper_copies_render_state_and_falls_back(self):
         source = (ROOT / 'src/client/entities.c').read_text()
-        function = extract_function(source, 'static bool CL_AddSplitBodyPreview(')
+        function = extract_function(source, 'static void CL_ApplyLegMotionFrames(') + '\n' + extract_function(source, 'static bool CL_AddSplitBodyPreview(')
         harness = '#include "' + (ROOT / 'src/client/client.h').as_posix() + '"\n#include <assert.h>\n' + '''
 client_state_t cl;
 static cvar_t enabled;
 cvar_t *cl_splitbodypreview = &enabled;
+static cvar_t legmotion;
+cvar_t *cl_legmotionpreview = &legmotion;
 static entity_t draws[2];
 static int registrations, drawcount;
-static bool missing;
+static bool missing, missingdirectional;
 qhandle_t R_RegisterModel(const char *name) {
  registrations++;
+ if (!strcmp(name,"players/heathen_preview/legs4.md2")) return missingdirectional ? 0 : 14;
  if (!strcmp(name,"players/male/tris.md2")) return 11;
  if (!strcmp(name,"players/heathen_preview/upper.md2")) return 12;
  assert(!strcmp(name,"players/heathen_preview/lower.md2"));
@@ -136,6 +139,21 @@ int main(void) {
  assert(!CL_AddSplitBodyPreview(&ent,1,MODELINDEX_PLAYER,0));
  assert(registrations==calls && drawcount==0); // no per-frame missing registrations
  enabled.integer=0; assert(!CL_AddSplitBodyPreview(&ent,1,MODELINDEX_PLAYER,0));
+ // Directional lower frames must never contaminate upper animation.
+ enabled.integer=legmotion.integer=1; missing=false;
+ memset(&cl,0,sizeof(cl)); cl.bodyTurnValid=cl.thirdPersonView=true;
+ cl.legMotionActive=true; cl.legMotionBank=3;
+ ent=before; drawcount=0;
+ assert(CL_AddSplitBodyPreview(&ent,1,MODELINDEX_PLAYER,0));
+ assert(draws[0].model==14 && draws[0].frame==42+594 && draws[0].oldframe==41+594);
+ assert(draws[1].model==12 && draws[1].frame==42 && draws[1].oldframe==41);
+ assert(draws[0].alpha==ent.alpha && draws[0].backlerp==ent.backlerp);
+ cl.legMotionActive=false; drawcount=0;
+ assert(CL_AddSplitBodyPreview(&ent,1,MODELINDEX_PLAYER,0));
+ assert(draws[0].frame==0 && draws[0].oldframe==0 && draws[1].frame==42);
+ cl.legMotionRegistered=false; missingdirectional=true; drawcount=0;
+ assert(CL_AddSplitBodyPreview(&ent,1,MODELINDEX_PLAYER,0));
+ assert(draws[0].model==13 && draws[0].frame==42); // original split fallback
  return 0;
 }
 '''

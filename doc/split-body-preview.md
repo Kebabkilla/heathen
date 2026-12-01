@@ -141,3 +141,10 @@ and default-off registration. Source checks confirm refresh reset and replacemen
 only after existing camera-alpha processing. Local Windows acceptance is recorded
 above; detailed renderer-restart/fade and remote co-op checks are not inferred
 from still images or automated tests.
+
+## Follow-up: directional lower-body planning
+
+The separate [leg-motion preview](leg-motion-preview.md) adds a third default-off
+toggle, four directional lower pose banks and grounded snapshot-based planning.
+With that toggle off, this accepted two-toggle behavior remains unchanged.
+It is still a local box-art adapter, not the final character rig/animation format.

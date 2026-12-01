@@ -2393,6 +2393,13 @@ static void SCR_DrawOrientationDebug(void)
     else
         Q_strlcpy(text, "SNAP MOVE: stationary (<5 horizontal units/sec) or invalid", sizeof(text));
     R_DrawString(8, 62, 0, MAX_STRING_CHARS, text, scr.font_pic);
+    if (cl_legmotionpreview->integer && cl_splitbodypreview->integer && cl_bodyturnpreview->integer) {
+        static const char *const names[] = { "FORWARD", "BACKWARD", "LEFT", "RIGHT" };
+        int bank = cl.legMotionBank;
+        Q_snprintf(text, sizeof(text), "LEG PLAN: %s (SNAPSHOT / PREVIEW ONLY)",
+                   cl.legMotionActive && bank >= 0 && bank < 4 ? names[bank] : "IDLE/AIR");
+        R_DrawString(8, 72, 0, MAX_STRING_CHARS, text, scr.font_pic);
+    }
 }
 
 static void SCR_DrawActive(void)

@@ -220,6 +220,35 @@ def walking_pose(boxes, phase, crouched=False):
     return posed
 
 
+def directional_leg_poses(poses):
+    """Four 198-slot banks: forward, backward, +Y left, -Y right.
+
+    Only locomotion deltas change; base box sizes/normals and foot lifts stay.
+    This is a prototype gait, not foot planting or a skeletal animation rig.
+    """
+    banks = []
+    for direction in range(4):
+        for frame, pose in enumerate(poses):
+            first = 40 if 40 <= frame <= 45 else 154 if 154 <= frame <= 159 else None
+            if first is None:
+                banks.append(pose[2:4])
+                continue
+            neutral = poses[0 if first == 40 else 135]
+            legs = []
+            for index in (2, 3):
+                box, base = pose[index], neutral[index]
+                dx = box[0] - base[0]
+                x = dx if direction == 0 else -dx if direction == 1 else 0
+                # Wide block legs have only a two-unit gap. Limit the side
+                # swing to one unit so opposing phases never cross/overlap.
+                side = max(-1, min(1, dx))
+                y = side if direction == 2 else -side if direction == 3 else 0
+                legs.append((base[0] + x, base[1] + y, box[2],
+                             base[3] + x, base[4] + y, box[5]))
+            banks.append(legs)
+    return banks
+
+
 def generate_runtime_assets(game_dir):
     game_dir = Path(game_dir)
     # Q2 alias-model axes: +X forward, Y lateral, +Z up. Keep paired limbs
@@ -261,6 +290,8 @@ def generate_runtime_assets(game_dir):
         'players/heathen_preview/upper.md2': block_model(
             [figure[i] for i in (0, 1, 4, 5)], 198,
             [[pose[i] for i in (0, 1, 4, 5)] for pose in poses]),
+        'players/heathen_preview/legs4.md2': block_model(
+            figure[2:4], 792, directional_leg_poses(poses)),
         'players/heathen_preview/lower.md2': block_model(
             figure[2:4], 198, [pose[2:4] for pose in poses]),
         # The default linked weapon is still rendered with cl_vwep 0. Keep

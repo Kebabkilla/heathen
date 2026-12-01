@@ -396,6 +396,10 @@ void CL_PrepRefresh(void)
 
     // Lazy split-preview registrations belong to this renderer registration.
     cl.splitBodyRegistered = false;
+    cl.legMotionRegistered = false;
+    cl.splitBodyDirectional = 0;
+    cl.legMotionActive = false;
+    cl.legMotionBank = 0;
     cl.splitBodyBase = cl.splitBodyUpper = cl.splitBodyLower = 0;
     CL_LoadClientinfo(&cl.baseclientinfo, "unnamed\\male/grunt");
 

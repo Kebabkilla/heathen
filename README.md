@@ -116,3 +116,9 @@ characters. Turn logic is reusable; final rigs/animation mapping still need
 asset-specific authoring and a production animation path. The user accepted the
 local preview on Windows; remote synchronization and production rig support
 remain outside this prototype.
+
+The next default-off experiment is [four-way leg motion](doc/leg-motion-preview.md)
+(`cl_legmotionpreview 1`, in addition to both body/split toggles). Grounded snapshot
+velocity selects forward/back/left/right lower pose banks with hysteresis and
+bounded leg-facing adjustment; torso remains aim-facing. No input/prediction or
+remote-pose changes. Windows visual acceptance pending.

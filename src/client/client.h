@@ -264,6 +264,10 @@ typedef struct {
     qhandle_t   splitBodyBase;
     qhandle_t   splitBodyUpper;
     qhandle_t   splitBodyLower;
+    qhandle_t   splitBodyDirectional;
+    bool        legMotionRegistered;
+    bool        legMotionActive;
+    int         legMotionBank;  // forward, backward, left, right (preview only)
 
     // predicted values, used for smooth player entity movement in thirdperson view
     vec3_t      playerEntityOrigin;
@@ -611,6 +615,7 @@ extern cvar_t   *cl_aimdebug;
 extern cvar_t   *cl_orientdebug;
 extern cvar_t   *cl_bodyturnpreview;
 extern cvar_t   *cl_splitbodypreview;
+extern cvar_t   *cl_legmotionpreview;
 
 extern cvar_t   *cl_async;
 
