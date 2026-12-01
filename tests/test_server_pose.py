@@ -59,6 +59,8 @@ level_locals_t level;
 game_locals_t game;
 static cvar_t enabled;
 cvar_t *g_posecheck=&enabled;
+static cvar_t broadcast;
+cvar_t *g_posebroadcast=&broadcast;
 static char output[8192];
 static int argc_value=1;
 static int mock_argc(void) { return argc_value; }

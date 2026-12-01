@@ -1048,6 +1048,7 @@ static void PutClientInServer(edict_t *ent)
     gclient_t   *client;
     int     i;
     client_persistant_t saved;
+    bool        pose_subscribed;
     client_respawn_t    resp;
     vec3_t temp, temp2;
     trace_t tr;
@@ -1089,7 +1090,9 @@ static void PutClientInServer(edict_t *ent)
 
     // clear everything but the persistent data
     saved = client->pers;
+    pose_subscribed = client->pose_subscribed;
     memset(client, 0, sizeof(*client));
+    client->pose_subscribed = pose_subscribed;
     client->pers = saved;
     if (client->pers.health <= 0)
         InitClientPersistant(client);
@@ -1456,6 +1459,7 @@ void ClientDisconnect(edict_t *ent)
     if (!ent->client)
         return;
 
+    ent->client->pose_subscribed = false;
     gi.bprintf(PRINT_HIGH, "%s disconnected\n", ent->client->pers.netname);
 
     // send effect

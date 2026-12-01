@@ -18,6 +18,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #pragma once
 
+#include "shared/pose_wire.h"
+
 //
 // protocol.h -- communications protocols
 //
@@ -159,6 +161,8 @@ typedef enum {
     // Q2PRO specific operations
     svc_configstringstream,
     svc_baselinestream,
+
+    svc_heathen_pose = HEATHEN_POSE_SVC, // Explicit per-client opt-in only.
 
     svc_num_types
 } svc_ops_t;

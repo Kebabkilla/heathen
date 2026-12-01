@@ -19,6 +19,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "shared/shared.h"
 #include "shared/player_pose.h"
+#include "shared/pose_wire.h"
 #include "shared/list.h"
 #include "shared/m_flash.h"
 
@@ -534,6 +535,7 @@ extern  cvar_t  *bob_roll;
 extern  cvar_t  *sv_cheats;
 extern  cvar_t  *g_aimcheck;
 extern  cvar_t  *g_posecheck;
+extern  cvar_t  *g_posebroadcast;
 extern  cvar_t  *maxclients;
 extern  cvar_t  *maxspectators;
 
@@ -972,6 +974,7 @@ struct gclient_s {
     edict_t     *chase_target;      // player we are chasing
     bool        update_chase;       // need to update chase info?
 
+    bool        pose_subscribed; // Private updated-client capability, never saved.
     server_pose_t pose;
     bool        pose_reported;
     int         pose_report_frame;

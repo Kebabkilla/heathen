@@ -907,6 +907,7 @@ void ReadGame(const char *filename)
     for (i = 0; i < game.maxclients; i++) {
         read_fields(f, clientfields, &game.clients[i]);
         memset(&game.clients[i].pose, 0, sizeof(game.clients[i].pose));
+        game.clients[i].pose_subscribed = false;
         game.clients[i].pose_reported = false;
         game.clients[i].pose_report_frame = 0;
     }
@@ -1034,6 +1035,7 @@ void ReadLevel(const char *filename)
         ent = &g_edicts[i + 1];
         ent->client = game.clients + i;
         memset(&ent->client->pose, 0, sizeof(ent->client->pose));
+        ent->client->pose_subscribed = false;
         ent->client->pose_reported = false;
         ent->client->pose_report_frame = 0;
         ent->client->pers.connected = false;

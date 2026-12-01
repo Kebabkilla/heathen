@@ -903,6 +903,24 @@ static void Cmd_AimCheck_f(edict_t *ent)
                Distance(path.endpos, intent.endpos));
 }
 
+// Explicit capability request from updated clients; no pose values accepted.
+static void Cmd_PoseCap_f(edict_t *ent)
+{
+    if (gi.argc() != 2 || (strcmp(gi.argv(1), "0") && strcmp(gi.argv(1), "1"))) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: posecap 0|1 (private Heathen pose version).\n");
+        return;
+    }
+    ent->client->pose_subscribed = false;
+    if (!strcmp(gi.argv(1), "0"))
+        return;
+    if (!g_posebroadcast->value || !ent->inuse || !ent->client->pers.connected) {
+        gi.cprintf(ent, PRINT_HIGH, "Pose broadcast disabled; host must set g_posebroadcast 1.\n");
+        return;
+    }
+    ent->client->pose_subscribed = true;
+    gi.cprintf(ent, PRINT_HIGH, "Heathen pose v1 subscription accepted.\n");
+}
+
 // Read-only, requester-only dump of host-computed plans for connected players.
 static void Cmd_PoseCheck_f(edict_t *ent)
 {
@@ -982,7 +1000,9 @@ void ClientCommand(edict_t *ent)
     if (level.intermission_framenum)
         return;
 
-    if (Q_stricmp(cmd, "posecheck") == 0)
+    if (Q_stricmp(cmd, "posecap") == 0)
+        Cmd_PoseCap_f(ent);
+    else if (Q_stricmp(cmd, "posecheck") == 0)
         Cmd_PoseCheck_f(ent);
     else if (Q_stricmp(cmd, "aimcheck") == 0)
         Cmd_AimCheck_f(ent);

@@ -1192,6 +1192,10 @@ void SV_MvdUnicast(const edict_t *ent, int clientNum, bool reliable)
     mvd_ops_t   op;
     sizebuf_t   *buf;
 
+    // Private opt-in poses are not part of the standard MVD stream.
+    if (msg_write.cursize && msg_write.data[0] == svc_heathen_pose)
+        return;
+
     // do nothing if not active
     if (!mvd.active) {
         return;

@@ -132,3 +132,10 @@ preserves the accepted client preview. This does **not** transmit/render remote
 split poses yet, and does not repurpose aim-facing network angles. Windows host/
 guest reports confirm separate slots and moving-player isolation; pose transport
 and remote visuals remain future work.
+
+The next opt-in step is [live remote split rendering](doc/remote-pose-preview.md):
+host `g_posebroadcast 1`, updated observer `posefollow 1`. A versioned, bounded,
+unreliable private side-channel supplies server leg yaw/bank; ordinary entity
+angles remain aim-facing. No traffic to unsubscribed clients, no movement changes.
+This is generated-placeholder/live-only (not standard demo/MVD support or a final
+character protocol). Windows two-observer rendering acceptance pending.

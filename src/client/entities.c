@@ -633,6 +633,52 @@ static bool CL_AddSplitBodyPreview(const entity_t *ent, int number, int modelind
     return true;
 }
 
+// Observer-only split draw. Never extrapolate remote movement or replace aim.
+static bool CL_AddRemoteBodyPreview(const entity_t *ent, int number, int modelindex, unsigned effects)
+{
+    const remote_pose_t *pose;
+    entity_t part;
+    unsigned elapsed;
+
+    if (!cl.poseFollow || cls.demo.playback || number < 1 || number > MAX_CLIENTS ||
+        number == cl.frame.clientNum + 1 || modelindex != MODELINDEX_PLAYER || effects ||
+        (ent->flags & (RF_BEAM | RF_USE_DISGUISE | RF_SHELL_MASK)) ||
+        ent->frame < 0 || ent->frame >= 173 || ent->oldframe < 0 || ent->oldframe >= 173)
+        return false;
+    if (cl_entities[number].current.event == EV_PLAYER_TELEPORT ||
+        cl_entities[number].current.event == EV_OTHER_TELEPORT)
+        return false; // Do not blend an old leg pose across an entity teleport.
+    pose = &cl.remotePoses[number - 1];
+    elapsed = cls.realtime - pose->received;
+    if (!pose->valid || elapsed > HEATHEN_POSE_TTL)
+        return false;
+    if (!cl.splitBodyRegistered) {
+        cl.splitBodyRegistered = true;
+        cl.splitBodyBase = R_RegisterModel("players/male/tris.md2");
+        cl.splitBodyUpper = R_RegisterModel("players/heathen_preview/upper.md2");
+        cl.splitBodyLower = R_RegisterModel("players/heathen_preview/lower.md2");
+    }
+    if (!cl.legMotionRegistered) {
+        cl.legMotionRegistered = true;
+        cl.splitBodyDirectional = R_RegisterModel("players/heathen_preview/legs4.md2");
+    }
+    if (!cl.splitBodyBase || ent->model != cl.splitBodyBase ||
+        !cl.splitBodyUpper || !cl.splitBodyDirectional)
+        return false;
+    part = *ent;
+    part.angles[PITCH] = part.angles[ROLL] = 0;
+    part.model = cl.splitBodyDirectional;
+    part.angles[YAW] = PoseWire_Yaw(pose->from_yaw, pose->yaw, elapsed);
+    CL_ApplyLegMotionFrames(&part, pose->flags & 3, (pose->flags & HEATHEN_POSE_MOVING) != 0);
+    V_AddEntity(&part);
+    part = *ent;
+    part.angles[PITCH] = part.angles[ROLL] = 0;
+    part.model = cl.splitBodyUpper;
+    // Interpolated entity yaw is still server aim, not lower-body facing.
+    V_AddEntity(&part);
+    return true;
+}
+
 /*
 ===============
 CL_AddPacketEntities
@@ -1004,7 +1050,8 @@ static void CL_AddPacketEntities(void)
         ent.scale = s1->scale;
 
         // Optional split replaces only the main draw, never linked effects.
-        if (!CL_AddSplitBodyPreview(&ent, s1->number, s1->modelindex, effects))
+        if (!CL_AddSplitBodyPreview(&ent, s1->number, s1->modelindex, effects) &&
+            !CL_AddRemoteBodyPreview(&ent, s1->number, s1->modelindex, effects))
             V_AddEntity(&ent);
 
         // color shells generate a separate entity for the main model

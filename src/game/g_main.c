@@ -66,6 +66,7 @@ cvar_t  *bob_roll;
 cvar_t  *sv_cheats;
 cvar_t  *g_aimcheck;
 cvar_t  *g_posecheck;
+cvar_t  *g_posebroadcast;
 
 cvar_t  *flood_msgs;
 cvar_t  *flood_persecond;
@@ -142,6 +143,7 @@ static void InitGame(void)
     aimfix = gi.cvar("aimfix", "0", 0);
     g_aimcheck = gi.cvar("g_aimcheck", "0", 0);
     g_posecheck = gi.cvar("g_posecheck", "0", 0);
+    g_posebroadcast = gi.cvar("g_posebroadcast", "0", 0);
 
     g_select_empty = gi.cvar("g_select_empty", "0", CVAR_ARCHIVE);
     g_protocol_extensions = gi.cvar("g_protocol_extensions", "0", CVAR_LATCH);
@@ -263,6 +265,51 @@ void Com_Error(error_type_t type, const char *fmt, ...)
 
 //======================================================================
 
+// Small complete unreliable batches; never enqueue poses as reliable history.
+static void G_SendPlayerPoses(void)
+{
+    int i, j;
+    if (!g_posebroadcast->value || level.intermission_framenum)
+        return;
+    for (i = 0; i < game.maxclients && i < MAX_CLIENTS; i++) {
+        edict_t *viewer = &g_edicts[i + 1];
+        pose_wire_batch_t batch = { 0 };
+        byte bytes[HEATHEN_POSE_BYTES];
+        unsigned length, n;
+
+        if (!viewer->inuse || !viewer->client || !viewer->client->pers.connected ||
+            !viewer->client->pose_subscribed)
+            continue;
+        batch.tick = level.framenum;
+        for (j = 0; j < game.maxclients && j < MAX_CLIENTS && batch.count < HEATHEN_POSE_LIMIT; j++) {
+            const edict_t *player = &g_edicts[j + 1];
+            const server_pose_t *pose;
+            pose_wire_entry_t *entry;
+            if (j == i || !player->inuse || !player->client ||
+                !player->client->pers.connected || (player->svflags & SVF_NOCLIENT))
+                continue;
+            pose = &player->client->pose;
+            if (!pose->valid || pose->frame != level.framenum ||
+                !gi.inPVS(viewer->s.origin, player->s.origin))
+                continue;
+            entry = &batch.entries[batch.count++];
+            entry->number = j + 1;
+            entry->yaw = ANGLE2SHORT(pose->lower_yaw);
+            entry->generation = pose->spawn_frame;
+            entry->flags = pose->bank | (pose->moving ? HEATHEN_POSE_MOVING : 0) |
+                           (pose->grounded ? HEATHEN_POSE_GROUND : 0) |
+                           (pose->crouched ? HEATHEN_POSE_CROUCH : 0);
+        }
+        length = PoseWire_Encode(bytes, &batch);
+        if (!length)
+            continue;
+        gi.WriteByte(HEATHEN_POSE_SVC);
+        for (n = 0; n < length; n++)
+            gi.WriteByte(bytes[n]);
+        gi.unicast(viewer, false);
+    }
+}
+
 /*
 =================
 ClientEndServerFrames
@@ -281,6 +328,7 @@ static void ClientEndServerFrames(void)
             continue;
         ClientEndServerFrame(ent);
     }
+    G_SendPlayerPoses();
 }
 
 /*

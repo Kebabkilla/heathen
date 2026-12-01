@@ -146,3 +146,11 @@ now execute the shared math. Save reset/scope/dispatch ordering are source-check
 Normal and UI-disabled/variable-FPS builds compile. The Windows co-op report
 baseline is accepted as recorded above. Save/load smoke and future pose transport/
 remote visuals remain separate checks.
+
+## Follow-up: opt-in transport/observer prototype
+
+The [remote pose preview](remote-pose-preview.md) now adds a separate host gate,
+explicit updated-client capability and versioned private side-channel. This
+baseline's report/aim fields retain their meaning; the new work isn't silently
+enabled by g_posecheck and is not an atomic entity-snapshot extension. Remote
+rendering still requires its own live Windows acceptance.
