@@ -16,6 +16,19 @@ static bool MeleeTest_IsDummy(const edict_t *ent)
            !strcmp(ent->classname, "misc_heathen_dummy");
 }
 
+// Reuse the standard 100ms asset-free beam effect only as collision geometry.
+// It is not a projectile, damage message, hit confirmation or a final weapon.
+static void MeleeTest_DebugLine(const vec3_t start, const vec3_t end)
+{
+    if (!g_meleearcdebug->value)
+        return;
+    gi.WriteByte(svc_temp_entity);
+    gi.WriteByte(TE_BFG_LASER);
+    gi.WritePosition(start);
+    gi.WritePosition(end);
+    gi.multicast(start, MULTICAST_PVS);
+}
+
 static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward,
                             int first, int samples, int *hit_numbers, int *hit_count)
 {
@@ -49,6 +62,8 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
                   forward[0] * s + forward[1] * c, forward[2]);
         VectorMA(eye, MELEE_LENGTH, direction, end);
         trace = gi.trace(eye, mins, maxs, end, ent, MASK_SHOT);
+        if (!trace.startsolid && !trace.allsolid)
+            MeleeTest_DebugLine(eye, trace.fraction < 1 ? trace.endpos : end);
         if (trace.startsolid || trace.allsolid || trace.fraction >= 1 ||
             !MeleeTest_IsDummy(trace.ent) || trace.ent->health <= 0 ||
             !trace.ent->takedamage)

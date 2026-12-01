@@ -177,3 +177,8 @@ mode-1 test. It commits camera-converged direction at request time, traces from
 the current character eye on each active tick, and cancels on discontinuities.
 Host `g_meleetest 2` is explicitly experimental; no movement lock or final weapon
 animation is added.
+
+For the timed test, host `g_meleearcdebug 1` optionally draws short-lived,
+server-clipped sample centerlines using the engine's existing asset-free beam
+effect. Default off; geometry only, not weapon art or hit confirmation. Mode-2
+Windows timing/visualization acceptance is pending; mode 1 remains accepted.

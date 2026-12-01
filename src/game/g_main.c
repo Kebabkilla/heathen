@@ -67,6 +67,7 @@ cvar_t  *sv_cheats;
 cvar_t  *g_aimcheck;
 cvar_t  *g_cameraaimcheck;
 cvar_t  *g_meleetest;
+cvar_t  *g_meleearcdebug;
 cvar_t  *g_posecheck;
 cvar_t  *g_posebroadcast;
 
@@ -146,6 +147,7 @@ static void InitGame(void)
     g_aimcheck = gi.cvar("g_aimcheck", "0", 0);
     g_cameraaimcheck = gi.cvar("g_cameraaimcheck", "0", 0);
     g_meleetest = gi.cvar("g_meleetest", "0", 0);
+    g_meleearcdebug = gi.cvar("g_meleearcdebug", "0", 0);
     g_posecheck = gi.cvar("g_posecheck", "0", 0);
     g_posebroadcast = gi.cvar("g_posebroadcast", "0", 0);
 

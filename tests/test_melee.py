@@ -151,3 +151,26 @@ int main(void) {
         harness = harness.replace('/* MELEE_MODULE */',
                                   (ROOT / 'src/game/g_melee.c').read_text().replace('#include "g_local.h"', ''))
         self.compile_run(harness)
+
+    @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
+    def test_optional_arc_wire_geometry_no_extra_damage_or_out_of_window_effects(self):
+        main = (ROOT / 'src/game/g_main.c').read_text()
+        self.assertIn('gi.cvar("g_meleearcdebug", "0", 0)', main)
+        for path in (ROOT / 'mygame').glob('*.cfg'):
+            self.assertNotIn('g_meleearcdebug', path.read_text())
+        tents = (ROOT / 'src/client/tent.c').read_text()
+        laser = extract_function(tents, 'static void CL_ParseLaser(')
+        self.assertIn('l->lifetime = 100;', laser)
+        self.assertNotIn('R_Register', laser)
+        harness = (ROOT / 'tests/melee_test.c').read_text().split('int main(void)')[0]
+        harness += (ROOT / 'tests/melee_arc_debug_test.c').read_text()
+        harness = harness.replace('../src/game/g_local.h', str(ROOT / 'src/game/g_local.h'))
+        harness = harness.replace('/* ANGLES */', extract_function(
+            (ROOT / 'src/shared/shared.c').read_text(), 'void AngleVectors('))
+        harness = harness.replace('/* FREE_DIE */', extract_function(
+            (ROOT / 'src/game/g_misc.c').read_text(), 'void debris_die('))
+        harness = harness.replace('/* FREE_EDICT */', extract_function(
+            (ROOT / 'src/game/g_utils.c').read_text(), 'void G_FreeEdict('))
+        harness = harness.replace('/* MELEE_MODULE */',
+                                  (ROOT / 'src/game/g_melee.c').read_text().replace('#include "g_local.h"', ''))
+        self.compile_run(harness)

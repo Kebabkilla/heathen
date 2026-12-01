@@ -12,6 +12,10 @@ game_export_t globals;
 level_locals_t level;
 static cvar_t gate;
 cvar_t *g_meleetest=&gate;
+static cvar_t debug_gate;
+cvar_t *g_meleearcdebug=&debug_gate;
+static int net_stage, messages;
+static vec3_t net_positions[9][2];
 static int expected_samples=9;
 static edict_t *requester=&edicts[1];
 static int queries, damages, links, allocations, frees, prints;
@@ -67,10 +71,24 @@ static trace_t q_gameabi trace(const vec3_t start,const vec3_t mins,const vec3_t
     VectorCopy(start,starts[queries]);VectorCopy(end,ends[queries]);
     return results[queries++];
 }
+static void write_byte(int value) {
+    assert(value==(net_stage==0 ? svc_temp_entity : TE_BFG_LASER));
+    assert(net_stage<2);net_stage++;
+}
+static void write_position(const vec3_t position) {
+    assert(net_stage>=2 && net_stage<4 && messages<9);
+    VectorCopy(position,net_positions[messages][net_stage-2]);net_stage++;
+}
+static void multicast(const vec3_t origin,multicast_t to) {
+    assert(net_stage==4 && to==MULTICAST_PVS);
+    assert(VectorCompare(origin,net_positions[messages][0]));messages++;net_stage=0;
+}
 static void reset(void) {
     memset(edicts,0,sizeof(edicts));memset(clients,0,sizeof(clients));memset(output,0,sizeof(output));
     queries=damages=links=allocations=frees=prints=0;placement=false;
     memset(&level,0,sizeof(level));gate.value=1;expected_samples=9;requester=&edicts[1];
+    debug_gate.value=0;net_stage=messages=0;
+    gi.WriteByte=write_byte;gi.WritePosition=write_position;gi.multicast=multicast;
     game.maxclients=2;globals.num_edicts=20;
     edicts[1].inuse=true;edicts[1].client=&clients[0];edicts[1].health=100;
     edicts[2].inuse=true;edicts[2].client=&clients[1];edicts[2].health=100;

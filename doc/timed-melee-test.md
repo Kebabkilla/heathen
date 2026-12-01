@@ -70,7 +70,7 @@ a unique eligible contact/damage attempt, not guaranteed HP loss through godmode
 
 ## Verification and remaining scope
 
-114 tests pass. The actual mode-1 sampler and its real damage/death-path tests
+115 tests pass. The actual mode-1 sampler and its real damage/death-path tests
 remain enabled. New compiled tests exercise windup/active/recovery boundaries,
 left-to-right sample groups, once-per-swing contacts, duplicate update suppression,
 new-swing reset, entity-slot reuse, current-eye origins with committed direction,
@@ -81,5 +81,93 @@ and placement while pending. Normal and UI-disabled/variable-FPS builds compile.
 
 This is not animation/weapon-socket alignment, combat against players/enemies,
 parry/block/stamina/XP, latency compensation or continuous collision. Windows
-mode-2 timing acceptance is pending; accepted mode-1 damage tests need not be
-repeated solely to validate this backend milestone.
+mode-2 timing/arc-visualization acceptance is pending; accepted mode-1 damage
+tests need not be repeated.
+
+## Optional sample-line visualization
+
+Host `set g_meleearcdebug 1` enables debug lines for either test mode. Default 0,
+unarchived, not forced by configs. It sends an existing standard temp-entity
+beam (`TE_BFG_LASER`) per nonembedded sample to the origin's PVS, using unreliable
+multicast. This reuses a built-in **100 ms, asset-free** beam renderer, not a BFG
+weapon/model/sound or a new protocol message. No hit claims or phase state are
+sent back from clients. New retail assets and client renderer changes: none.
+
+Lines show each collision box's **centerline**, ending at the trace endpoint
+when blocked, or at the short range endpoint on a miss. They do not display the
+whole box volume and are not hit confirmations. Blocked/ineligible contacts can
+also have lines; embedded traces do not. They can be seen by nearby observers,
+not just the requester, and use the current palette's beam color.
+
+Mode 2 emits three lines on each active tick, at most nine per completed swing;
+windup/recovery/cancelled/missed ticks create no lines. Mode 1 emits at most nine
+at once. Extra payload is two opcode bytes and two positions per line, with
+normal protocol coordinate encoding/network overhead. The normal/default-off
+path emits no debug messages. Effects can be lost with unreliable traffic or
+suppressed by finite client beam capacity; they are never authoritative combat
+state. Turning debug on cannot alter trace count, eligibility or damage.
+
+The writer harness verifies opcode/order, two positions, PVS/unreliable choice,
+clipped/miss/embedded endpoints, default-off silence, no duplicate/out-of-window
+beams, nine-line whole-swing limit and unchanged once-per-target damage. It does
+not prove the actual effect's in-game visibility. The engine renderer uses a
+100 ms effect rather than the long-lived particle debug trail, avoiding a
+multi-second buildup under repeated tests.
+
+## Windows checkpoint (only the new timing/visualization)
+
+Close games, update and build in the usual prompt:
+
+```bat
+cd /d "C:\game projects\heathen" && git pull --ff-only && ninja -C build
+python tools\stage_runtime.py --map tpp_sandbox --name build-runtime-meleetime-host
+python tools\stage_runtime.py --map tpp_sandbox --name build-runtime-meleetime-guest
+```
+
+Stop on failure; no map edits or manual Meson reconfiguration. If staging reports
+a map source/BSP receipt mismatch, use the usual saved-map compile before
+staging. Use new suffixes if names exist. Launch successful snapshots host first:
+
+```bat
+start "" "C:\game projects\heathen\build-runtime-meleetime-host\launch-test.cmd"
+start "" "C:\game projects\heathen\build-runtime-meleetime-guest\launch-join.cmd"
+```
+
+Host console:
+
+```text
+set g_meleetest 2
+set g_meleearcdebug 1
+```
+
+Attacking window, on open static floor:
+
+```text
+set cl_cameraaimdebug 1
+cmd meleetarget
+bind F10 "meleetest"
+```
+
+Use F10 only if you can temporarily replace its binding. Wait a second after
+placing the dummy; approach/aim as in the accepted test. Close the console,
+press F10 **once**, let the swing finish, then inspect the console.
+
+Expect a start line `MELEE timed: windup ...`, no immediate damage during the
+brief windup, then short sample lines progressing across the arc. A stationary
+in-range dummy should still show exactly **one HP update to 75**, even if several
+samples touch it, followed by `MELEE timed complete: dummy hits=1`.
+
+Pressing again during the attack/recovery must not queue a second strike or
+reset the active window. Looking away after the press does not redirect this
+committed swing; moving normally carries its origin with the character. Don't
+hold a stuck movement bind or try to screenshot the 100 ms line effect. A console
+capture showing 75 and one completed hit, plus a short confirmation that you saw
+the brief arc, is enough. No need to repeat four-hit destruction or prior camera/
+pose acceptance. If lines are not visible, report that rather than treating the
+console message as visual acceptance. A nearby guest can observe the same lines.
+
+For a comparison, host `set g_meleetest 1` returns to the accepted instantaneous
+baseline. Turn `g_meleearcdebug 0` off when finished; it does not change damage.
+Clear runtime fixtures after the attack finishes, restore the temporary F10
+binding, and set `g_meleetest 0` when no longer testing. No final weapon or swing
+animation is included by these collision lines.

@@ -536,6 +536,7 @@ extern  cvar_t  *sv_cheats;
 extern  cvar_t  *g_aimcheck;
 extern  cvar_t  *g_cameraaimcheck;
 extern  cvar_t  *g_meleetest;
+extern  cvar_t  *g_meleearcdebug;
 
 int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward);
 void G_MeleeTestTarget(edict_t *ent, bool clear);
