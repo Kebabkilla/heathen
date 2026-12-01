@@ -130,4 +130,5 @@ Host `g_posecheck 1` enables private per-player pose planning from actual server
 inputs; `cmd posecheck` reports connected slots to the requester. Shared turn math
 preserves the accepted client preview. This does **not** transmit/render remote
 split poses yet, and does not repurpose aim-facing network angles. Windows host/
-guest report verification is pending.
+guest reports confirm separate slots and moving-player isolation; pose transport
+and remote visuals remain future work.

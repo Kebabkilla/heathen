@@ -75,7 +75,7 @@ enabling, spawning or loading before expecting a valid state. Disabling the host
 toggle stops planning and reports; existing client-local preview toggles are
 independent and still default off.
 
-## Windows host/guest check (pending)
+## Windows host/guest check (report baseline accepted)
 
 Close games and rebuild (the game DLL and client headers changed):
 
@@ -125,8 +125,15 @@ cmd posecheck
    but **do not expect the other player's split mesh yet**.
 6. `set g_posecheck 0` on the host disables the diagnostic. No saved preference.
 
-Send one two-slot report, plus confirmation that only the moving player's state
-changes as expected. This is a short server-state checkpoint, not another art test.
+Windows screenshots first showed two valid stationary slots from host and guest.
+A subsequent live moving report shows tick 2506 with slot 1 MOVING=1, bank=3,
+and tick 2546 with slot 1 MOVING=1, bank=2. Slot 2 remains MOVING=0 at speed 0
+in both samples. This accepts the report/independent per-player motion baseline;
+no repeat screenshot is required for this check. A nonzero aim/leg yaw difference
+for a stationary slot is permitted by the idle cone, including across 0/360.
+
+These console reports establish server planning, not remote split rendering,
+transport reliability, all lifecycle cases or final animation quality.
 
 ## Verification
 
@@ -136,5 +143,6 @@ banks, idle/diagonal turning, fixed tick/duplicate guard, invalidation/reset cas
 read-only entity/player state, default-off/argument guard, requester-only output,
 throttle and stale-state handling. Existing client direction/wrap/hysteresis tests
 now execute the shared math. Save reset/scope/dispatch ordering are source-checked.
-Normal and UI-disabled/variable-FPS builds compile. Real co-op report acceptance,
-save/load smoke and future pose transport/remote visuals remain separate checks.
+Normal and UI-disabled/variable-FPS builds compile. The Windows co-op report
+baseline is accepted as recorded above. Save/load smoke and future pose transport/
+remote visuals remain separate checks.
