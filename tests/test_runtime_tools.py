@@ -62,7 +62,9 @@ class RuntimeAssetTests(unittest.TestCase):
             data = (Path(directory) / 'players/male/grunt.pcx').read_bytes()
         width, height, pixels = decode_pcx(data)
         self.assertEqual((width, height), (64, 64))
-        self.assertEqual(set(pixels), {144})
+        self.assertEqual(pixels[0], 0)  # Disable paletted-skin background flood fill.
+        self.assertEqual(set(pixels[1:]), {144})
+        self.assertNotIn(255, pixels)  # Guard is opaque, not a hole.
         self.assertEqual(data[-768:], generate_runtime.palette_pcx()[-768:])
 
     def test_glyph_definitions_cover_printable_ascii(self):

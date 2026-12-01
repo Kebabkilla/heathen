@@ -9,11 +9,11 @@
   Model lighting stays enabled; there are no fullbright/renderer fixes or model
   geometry changes. The user subsequently reported the updated map/materials
   working, but the player appeared completely black, with a screenshot of both
-  player silhouettes. That is an **open rendering/lighting issue**, not accepted
-  final appearance and not proven to be caused by the skin. It doesn't block
-  collision/camera/server-aim diagnostics; don't hide it with a fullbright hack.
-  The local sandbox/BSP and renderer state are not available here to establish
-  its cause. No rendering fix is claimed by the next server-aim milestone.
+  player silhouettes. A subsequent investigation reproduced the cause using the
+  actual renderer's skin flood fill: it replaces the uniform skin with black.
+  The [skin fix](player-skin-fix.md) adds one opaque index-0 corner guard so the
+  remaining gray survives unchanged. No renderer/fullbright changes; Windows
+  visual acceptance of the asset fix is pending.
 - The red/black stairs look like a missing-texture fallback. The exact material
   name cannot be read from the screenshot, and the user's edited map is not in
   this checkout. Inspect the selected stair face's texture name in TrenchBroom.

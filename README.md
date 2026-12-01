@@ -53,7 +53,11 @@ An [original starter texture set](doc/starter-textures.md) adds eight generated
 and preparing pixel-style photo/generated art. Fresh snapshots use a plain
 player skin instead of the checker placeholder; Camera Escape/Cancel now returns
 directly to gameplay, discarding unapplied edits. The user reports the updated
-map/materials working but fully black players remain an open visual issue.
+map/materials working. The black player was traced to the renderer's paletted-skin
+background flood fill: a [minimal generated-skin fix](doc/player-skin-fix.md)
+now preserves gray through the actual cleanup function; Windows visual acceptance
+is pending. [Sky art recommendations](doc/sky-art.md) describe a six-face color
+skybox and the separate staging/FGD work needed before opening sky views.
 The next [server aim check](doc/server-aim-check.md) is host-gated and non-firing:
 it reports authoritative eye intent and fixed sample-muzzle clearance without
 changing weapons, damage or prediction. User screenshots confirm the basic

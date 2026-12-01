@@ -225,9 +225,11 @@ def generate_runtime_assets(game_dir):
     for phase in range(6):
         poses[40 + phase] = walking_pose(figure, phase)
         poses[154 + phase] = walking_pose(crouched, phase, crouched=True)
-    # Plain mid-gray placeholder: checker texels looked like a grating in
-    # shadow and vanished under bright lighting. Keep normal model shading.
-    skin = bytes([144]) * (64 * 64)
+    # Q2PRO's paletted-skin loader flood-fills the top-left color as
+    # background. Uniform gray is consequently replaced by black. Index 0
+    # at the corner makes that legacy cleanup return without touching the
+    # gray skin. This opaque one-texel guard is not a lighting/fullbright hack.
+    skin = bytes([0]) + bytes([144]) * (64 * 64 - 1)
     icon = bytes(208 if 8 <= x < 24 and 4 <= y < 28 else 48
                  for y in range(32) for x in range(32))
     files = {
