@@ -27,7 +27,7 @@ marker. Numeric text avoids hiding diagnostics behind a wall or suggesting a
 world ray is an attack. It appears near top-left; console/menu can cover it.
 No per-frame messages, traces, allocations, network sends or cvar writes.
 
-## Live checks (pending Windows)
+## Live checks (baseline accepted on Windows)
 
 Build the latest client (`git pull --ff-only`, then `ninja -C build`), stage a
 fresh snapshot and launch it. No Meson reconfiguration. If you also modify sky
@@ -54,13 +54,17 @@ cl_orientdebug 1
    the tool does not force a model to be drawn.
 9. Guest enable/disable is independent of host; motion/gameplay must stay unchanged.
 
-Disable with `cl_orientdebug 0`. No preference is saved. Send one stationary and
-one strafing screenshot before the next actual body/leg-turning milestone.
+Disable with `cl_orientdebug 0`. No preference is saved. Windows screenshots
+confirmed matching stationary yaw and the user confirmed movement values change
+as expected. That accepts the baseline, not networked pose/independent legs.
+The [body-turn preview](body-turn-preview.md) is the next opt-in visual experiment;
+with it enabled, BODY-AIM can intentionally be nonzero.
 
 ## Verification
 
 Actual C math is extracted and run with cardinal directions, speed threshold,
 vertical-only/nonfinite inputs and angle wrap cases. Source checks cover default,
 HUD lifecycle, capture ordering/local player selection, reset and no camera-yaw
-substitution. Actual rendering/input/network validation remains a Windows check.
+substitution. Local baseline rendering/movement readout is user-confirmed;
+remote co-op/network behavior and subsequent body-turn preview remain separate checks.
 FGD/map additions in this batch are for the separate sky study, not orientation.

@@ -499,6 +499,67 @@ static void CL_ApplyPlayerFrameStyle(entity_t *ent)
         ent->oldframe = ent->frame;
 }
 
+// Soft idle cone: small aim changes leave the mesh facing still. Outside
+// the cone it catches up at a bounded speed; moving aligns the mesh to aim.
+static float CL_BodyTurnStep(float body, float aim, bool moving, float seconds)
+{
+    float delta, step;
+
+    delta = aim - body;
+    delta -= 360.0f * floorf((delta + 180) / 360.0f);
+    if (!moving) {
+        if (fabsf(delta) <= 45)
+            return body;
+        delta -= copysignf(45, delta);
+    }
+    step = (moving ? 360 : 180) * seconds;
+    delta = max(-step, min(step, delta));
+    body += delta;
+    return body - 360.0f * floorf(body / 360.0f);
+}
+
+static void CL_UpdateBodyTurnPreview(void)
+{
+    vec3_t offset;
+    float aim, vx, vy;
+    int elapsed;
+    bool reset;
+
+    if (!cl_bodyturnpreview->integer || !cl.frame.valid || !cl.bsp ||
+        !cl.thirdPersonView || cls.demo.playback ||
+        cl.frame.ps.pmove.pm_type != PM_NORMAL || cl.frame.ps.stats[STAT_HEALTH] <= 0) {
+        cl.bodyTurnValid = false;
+        return;
+    }
+    aim = cl.playerEntityAngles[YAW];
+    if (!isfinite(aim)) {
+        cl.bodyTurnValid = false;
+        return;
+    }
+    // No wall-clock advancement on paused/repeated views. Rewind/gaps/POV
+    // changes and teleport discontinuities start aligned rather than dragging.
+    elapsed = cl.time - cl.bodyTurnTime;
+    VectorSubtract(cl.playerEntityOrigin, cl.bodyTurnOrigin, offset);
+    reset = !cl.bodyTurnValid || !cl.oldframe.valid || elapsed < 0 || elapsed > 250 ||
+            cl.bodyTurnClientNum != cl.frame.clientNum || VectorLengthSquared(offset) > 128 * 128 ||
+            ((cl.oldframe.ps.pmove.pm_flags ^ cl.frame.ps.pmove.pm_flags) & PMF_TELEPORT_BIT) ||
+            ((cl.oldframe.ps.rdflags ^ cl.frame.ps.rdflags) & RDF_TELEPORT_BIT);
+    if (reset) {
+        cl.bodyTurnYaw = aim - 360.0f * floorf(aim / 360.0f);
+    } else {
+        // Explicit snapshot velocity, matching the orientation diagnostic.
+        vx = cl.frame.ps.pmove.velocity[0] * 0.125f;
+        vy = cl.frame.ps.pmove.velocity[1] * 0.125f;
+        cl.bodyTurnYaw = CL_BodyTurnStep(cl.bodyTurnYaw, aim,
+                                         vx * vx + vy * vy >= 25,
+                                         min(elapsed, 100) * 0.001f);
+    }
+    cl.bodyTurnValid = true;
+    cl.bodyTurnTime = cl.time;
+    cl.bodyTurnClientNum = cl.frame.clientNum;
+    VectorCopy(cl.playerEntityOrigin, cl.bodyTurnOrigin);
+}
+
 /*
 ===============
 CL_AddPacketEntities
@@ -766,6 +827,11 @@ static void CL_AddPacketEntities(void)
             if (s1->modelindex == MODELINDEX_PLAYER && cl_rollhack->integer)
                 ent.angles[ROLL] = -ent.angles[ROLL];
         }
+
+        // Local mesh transform only: retain the pre-camera player aim angles.
+        if (cl.bodyTurnValid && s1->modelindex == MODELINDEX_PLAYER &&
+            s1->number == cl.frame.clientNum + 1)
+            ent.angles[YAW] = cl.bodyTurnYaw;
 
         if (cl_orientdebug->integer && s1->modelindex == MODELINDEX_PLAYER &&
             s1->number == cl.frame.clientNum + 1) {
@@ -1559,6 +1625,7 @@ void CL_AddEntities(void)
     CL_UpdateAimDebug();
     CL_FinishViewValues();
     CL_CheckAimDebugVisibility();
+    CL_UpdateBodyTurnPreview();
     CL_AddPacketEntities();
     CL_AddTEnts();
     CL_AddParticles();

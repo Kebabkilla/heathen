@@ -252,6 +252,13 @@ typedef struct {
     bool        orientBodyValid;
     float       orientBodyYaw;
 
+    // Opt-in local mesh yaw only; never aim, prediction or network state.
+    bool        bodyTurnValid;
+    float       bodyTurnYaw;
+    int         bodyTurnTime;
+    int         bodyTurnClientNum;
+    vec3_t      bodyTurnOrigin;
+
     // predicted values, used for smooth player entity movement in thirdperson view
     vec3_t      playerEntityOrigin;
     vec3_t      playerEntityAngles;
@@ -596,6 +603,7 @@ extern cvar_t   *cl_thirdperson_height;
 extern cvar_t   *cl_player_stepframes;
 extern cvar_t   *cl_aimdebug;
 extern cvar_t   *cl_orientdebug;
+extern cvar_t   *cl_bodyturnpreview;
 
 extern cvar_t   *cl_async;
 

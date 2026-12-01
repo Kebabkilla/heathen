@@ -87,4 +87,10 @@ Next development diagnostic: [orientation readout](doc/orientation-debug.md)
 horizontal snapshot movement without altering turning or prediction. The
 [sky-study test](doc/sky-study-test.md) adds explicit six-identical-face registration,
 validated staging, FGD sky keys and a sky marker; seams are expected, final sky
-art is not claimed. Both await Windows visual checks.
+art is not claimed. Windows screenshots confirm sky loading and stationary
+orientation; the user also confirmed the movement readout responds as expected.
+
+Next opt-in experiment: [local body-turn preview](doc/body-turn-preview.md)
+(`cl_bodyturnpreview 1`) adds a soft idle yaw cone and bounded catch-up turn
+without changing aim, camera, physics or remote-player poses. Default remains
+off; whole placeholder mesh only, not split torso/legs. Windows acceptance pending.
