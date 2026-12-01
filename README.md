@@ -96,3 +96,31 @@ without changing aim, camera, physics or remote-player poses. Default remains
 off; whole placeholder mesh only, not split torso/legs. The user confirmed the
 local turn behavior and debug values work on Windows. Remote synchronized pose
 and final player lighting are not claimed.
+
+For the remaining bright-player investigation, use the
+[one-shot player lighting report](doc/player-light-debug.md)
+(`gl_playerlightdebug 1`) in a solo third-person test: capture shadow and bright
+positions without changing lighting settings. It reports existing sampled/base
+RGB, selected skin and relevant settings; no lighting fix or global tuning is
+applied. Windows bright/shadow reports were received. The resulting
+[placeholder hard-edge normal correction](doc/placeholder-normals.md) fixes
+all-up vertex normals without changing skin albedo or global lighting. The user
+confirmed correct face shading on Windows; bright-room saturation remains visible
+and is not claimed fixed.
+
+Next opt-in visual prototype: [yaw-only split body](doc/split-body-preview.md).
+With `cl_bodyturnpreview 1` and `cl_splitbodypreview 1`, the local generated
+placeholder's torso follows aim while legs use the accepted turn controller.
+This is a disposable MD2 draw adapter, not the required format for final custom
+characters. Turn logic is reusable; final rigs/animation mapping still need
+asset-specific authoring and a production animation path. The user accepted the
+local preview on Windows; remote synchronization and production rig support
+remain outside this prototype.
+
+The next default-off experiment is [four-way leg motion](doc/leg-motion-preview.md)
+(`cl_legmotionpreview 1`, in addition to both body/split toggles). Grounded snapshot
+velocity selects forward/back/left/right lower pose banks with hysteresis and
+bounded leg-facing adjustment; torso remains aim-facing. No input/prediction or
+remote-pose changes. The user confirmed the requested local movement checks
+are correct on Windows; remote synchronization and production animation quality
+are not inferred from that acceptance.

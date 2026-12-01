@@ -518,13 +518,41 @@ static float CL_BodyTurnStep(float body, float aim, bool moving, float seconds)
     return body - 360.0f * floorf(body / 360.0f);
 }
 
+// Four-way plan relative to aim. Keep the previous sector until 55 degrees
+// from its center, avoiding rapid bank flips around the 45-degree boundaries.
+static float CL_LegMotionTarget(float aim, float vx, float vy, int *bank)
+{
+    static const float centers[] = { 0, 180, 90, -90 };
+    float movement = RAD2DEG(atan2f(vy, vx));
+    float relative = movement - aim;
+    float distance, target;
+
+    relative -= 360.0f * floorf((relative + 180) / 360.0f);
+    if (*bank < 0 || *bank > 3)
+        *bank = 0;
+    distance = relative - centers[*bank];
+    distance -= 360.0f * floorf((distance + 180) / 360.0f);
+    if (fabsf(distance) > 55) {
+        if (fabsf(relative) <= 45)
+            *bank = 0;
+        else if (fabsf(relative) >= 135)
+            *bank = 1;
+        else
+            *bank = relative > 0 ? 2 : 3;
+    }
+    target = relative - centers[*bank];
+    target -= 360.0f * floorf((target + 180) / 360.0f);
+    return aim + max(-45.0f, min(45.0f, target));
+}
+
 static void CL_UpdateBodyTurnPreview(void)
 {
     vec3_t offset;
-    float aim, vx, vy;
+    float aim, target, vx, vy;
     int elapsed;
     bool reset;
 
+    cl.legMotionActive = false;
     if (!cl_bodyturnpreview->integer || !cl.frame.valid || !cl.bsp ||
         !cl.thirdPersonView || cls.demo.playback ||
         cl.frame.ps.pmove.pm_type != PM_NORMAL || cl.frame.ps.stats[STAT_HEALTH] <= 0) {
@@ -544,13 +572,23 @@ static void CL_UpdateBodyTurnPreview(void)
             cl.bodyTurnClientNum != cl.frame.clientNum || VectorLengthSquared(offset) > 128 * 128 ||
             ((cl.oldframe.ps.pmove.pm_flags ^ cl.frame.ps.pmove.pm_flags) & PMF_TELEPORT_BIT) ||
             ((cl.oldframe.ps.rdflags ^ cl.frame.ps.rdflags) & RDF_TELEPORT_BIT);
+    if (reset)
+        cl.legMotionBank = 0;
+    vx = cl.frame.ps.pmove.velocity[0] * 0.125f;
+    vy = cl.frame.ps.pmove.velocity[1] * 0.125f;
+    target = aim;
+    if (cl_legmotionpreview->integer && cl_splitbodypreview->integer &&
+        (cl.frame.ps.pmove.pm_flags & PMF_ON_GROUND) && vx * vx + vy * vy >= 25) {
+        target = CL_LegMotionTarget(aim, vx, vy, &cl.legMotionBank);
+        cl.legMotionActive = true;
+    } else {
+        cl.legMotionBank = 0;
+    }
     if (reset) {
         cl.bodyTurnYaw = aim - 360.0f * floorf(aim / 360.0f);
     } else {
         // Explicit snapshot velocity, matching the orientation diagnostic.
-        vx = cl.frame.ps.pmove.velocity[0] * 0.125f;
-        vy = cl.frame.ps.pmove.velocity[1] * 0.125f;
-        cl.bodyTurnYaw = CL_BodyTurnStep(cl.bodyTurnYaw, aim,
+        cl.bodyTurnYaw = CL_BodyTurnStep(cl.bodyTurnYaw, target,
                                          vx * vx + vy * vy >= 25,
                                          min(elapsed, 100) * 0.001f);
     }
@@ -558,6 +596,75 @@ static void CL_UpdateBodyTurnPreview(void)
     cl.bodyTurnTime = cl.time;
     cl.bodyTurnClientNum = cl.frame.clientNum;
     VectorCopy(cl.playerEntityOrigin, cl.bodyTurnOrigin);
+}
+
+// Only remap locomotion slots. Idle, attack, pain and death remain unchanged.
+static void CL_ApplyLegMotionFrames(entity_t *part, int bank, bool moving)
+{
+    int first;
+
+    if (part->frame >= 40 && part->frame <= 45)
+        first = 40;
+    else if (part->frame >= 154 && part->frame <= 159)
+        first = 154;
+    else
+        return;
+    if (!moving) {
+        part->frame = part->oldframe = first == 40 ? 0 : 135;
+        return;
+    }
+    if (part->oldframe < first || part->oldframe > first + 5)
+        part->oldframe = part->frame;
+    part->frame += bank * 198;
+    part->oldframe += bank * 198;
+}
+
+// Development-only replacement of a local default body. Copy the completed
+// render entity so alpha, frame stepping, interpolation and origin stay intact.
+// No server entity, hitbox, player aim or caller transform is modified.
+static bool CL_AddSplitBodyPreview(const entity_t *ent, int number, int modelindex, unsigned effects)
+{
+    entity_t part;
+
+    if (!cl_splitbodypreview->integer || !cl.bodyTurnValid ||
+        !cl.thirdPersonView || number != cl.frame.clientNum + 1 ||
+        modelindex != MODELINDEX_PLAYER || effects ||
+        (ent->flags & (RF_BEAM | RF_USE_DISGUISE | RF_SHELL_MASK)))
+        return false;
+
+    if (!cl.splitBodyRegistered) {
+        cl.splitBodyRegistered = true;
+        cl.splitBodyBase = R_RegisterModel("players/male/tris.md2");
+        cl.splitBodyUpper = R_RegisterModel("players/heathen_preview/upper.md2");
+        cl.splitBodyLower = R_RegisterModel("players/heathen_preview/lower.md2");
+    }
+    if (!cl.splitBodyBase || ent->model != cl.splitBodyBase ||
+        !cl.splitBodyUpper || !cl.splitBodyLower ||
+        ent->frame < 0 || ent->frame >= 198 || ent->oldframe < 0 || ent->oldframe >= 198)
+        return false;
+
+    part = *ent;
+    // Both parts are yaw-only at the same root; no pitch seam at the waist.
+    part.angles[PITCH] = part.angles[ROLL] = 0;
+    part.model = cl.splitBodyLower;
+    part.angles[YAW] = cl.bodyTurnYaw;
+    if (cl_legmotionpreview->integer) {
+        if (!cl.legMotionRegistered) {
+            cl.legMotionRegistered = true;
+            cl.splitBodyDirectional = R_RegisterModel("players/heathen_preview/legs4.md2");
+        }
+        if (cl.splitBodyDirectional) {
+            part.model = cl.splitBodyDirectional;
+            CL_ApplyLegMotionFrames(&part, cl.legMotionBank, cl.legMotionActive);
+        }
+    }
+    V_AddEntity(&part);
+    part = *ent;  // Upper frames must never inherit a lower-body bank offset.
+    part.angles[PITCH] = part.angles[ROLL] = 0;
+    part.model = cl.splitBodyUpper;
+    part.angles[YAW] = cl.playerEntityAngles[YAW];
+    V_AddEntity(&part);
+    return true;
 }
 
 /*
@@ -930,8 +1037,9 @@ static void CL_AddPacketEntities(void)
 
         ent.scale = s1->scale;
 
-        // add to refresh list
-        V_AddEntity(&ent);
+        // Optional split replaces only the main draw, never linked effects.
+        if (!CL_AddSplitBodyPreview(&ent, s1->number, s1->modelindex, effects))
+            V_AddEntity(&ent);
 
         // color shells generate a separate entity for the main model
         if (effects & EF_COLOR_SHELL) {

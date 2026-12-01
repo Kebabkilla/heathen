@@ -132,6 +132,19 @@ def box_vertices(boxes):
     return vertices
 
 
+# Box corners are returned by box_vertices. Separate vertices per face retain
+# hard edges in MD2 (one normal index per vertex). Axis indices are from the
+# bundled engine's bytedirs table in src/common/math.c, not an external asset.
+BOX_FACES = (
+    ((0, 3, 2, 1), 84),   # -Z
+    ((4, 5, 6, 7), 5),    # +Z
+    ((0, 4, 7, 3), 143),  # -X
+    ((1, 2, 6, 5), 52),   # +X
+    ((0, 1, 5, 4), 104),  # -Y
+    ((3, 7, 6, 2), 32),   # +Y
+)
+
+
 def block_model(boxes, frames, poses=None):
     """Build MD2 v8 with original cuboid poses and shared triangle topology.
 
@@ -144,26 +157,31 @@ def block_model(boxes, frames, poses=None):
     frame_vertices = [vertices] * frames if poses is None else [box_vertices(pose) for pose in poses]
     if len(frame_vertices) != frames or any(len(pose) != len(vertices) for pose in frame_vertices):
         raise ValueError('Model poses must match frame count and vertex topology')
+    # Preserve source geometry/poses; only duplicate corner storage for normals.
+    corner_indices = []
+    normal_indices = []
     triangles = []
     for index in range(len(boxes)):
-        offset = index * 8
-        for face in ((0,3,2,1), (4,5,6,7), (0,4,7,3),
-                     (1,2,6,5), (0,1,5,4), (3,7,6,2)):
+        for face, normal in BOX_FACES:
+            offset = len(corner_indices)
+            corner_indices.extend(index * 8 + corner for corner in face)
+            normal_indices.extend([normal] * 4)
             # MD2 front faces use clockwise winding in this renderer.
-            for tri in ((0,2,1), (0,3,2)):
-                triangles.append((tuple(offset + face[i] for i in tri), tri))
+            for tri in ((0, 2, 1), (0, 3, 2)):
+                triangles.append((tuple(offset + i for i in tri), tri))
     origin = tuple(min(v[i] for pose in frame_vertices for v in pose) for i in range(3))
     skin = b'players/male/grunt.pcx'.ljust(64, b'\0')
     st = ((0,0), (63,0), (63,63), (0,63))
     texcoords = b''.join(struct.pack('<2h', *uv) for uv in st)
     tris = b''.join(struct.pack('<6H', *(xyz + uv)) for xyz, uv in triangles)
-    frame_size = 40 + len(vertices) * 4
+    frame_size = 40 + len(corner_indices) * 4
     frame_data = bytearray()
     for index, pose in enumerate(frame_vertices):
         frame_data.extend(struct.pack('<6f16s', 1, 1, 1, *origin,
                                       ('test%03d' % index).encode('ascii')))
-        for vertex in pose:
-            frame_data.extend(struct.pack('<4B', *(vertex[i] - origin[i] for i in range(3)), 5))
+        for corner, normal in zip(corner_indices, normal_indices):
+            vertex = pose[corner]
+            frame_data.extend(struct.pack('<4B', *(vertex[i] - origin[i] for i in range(3)), normal))
     commands = bytearray()
     for xyz, uv in triangles:
         commands.extend(struct.pack('<i', 3))
@@ -178,7 +196,7 @@ def block_model(boxes, frames, poses=None):
     ofs_commands = ofs_frames + len(frame_data)
     end = ofs_commands + len(commands)
     header = struct.pack('<17I', int.from_bytes(b'IDP2', 'little'), 8,
-                         64, 64, frame_size, 1, len(vertices), 4, len(triangles),
+                         64, 64, frame_size, 1, len(corner_indices), 4, len(triangles),
                          len(commands) // 4, frames, ofs_skin, ofs_st,
                          ofs_tris, ofs_frames, ofs_commands, end)
     return header + skin + texcoords + tris + frame_data + commands
@@ -200,6 +218,35 @@ def walking_pose(boxes, phase, crouched=False):
         posed[leg] = shift(boxes[leg], dx, lift[step])
         posed[arm] = shift(boxes[arm], -int(dx / 2))
     return posed
+
+
+def directional_leg_poses(poses):
+    """Four 198-slot banks: forward, backward, +Y left, -Y right.
+
+    Only locomotion deltas change; base box sizes/normals and foot lifts stay.
+    This is a prototype gait, not foot planting or a skeletal animation rig.
+    """
+    banks = []
+    for direction in range(4):
+        for frame, pose in enumerate(poses):
+            first = 40 if 40 <= frame <= 45 else 154 if 154 <= frame <= 159 else None
+            if first is None:
+                banks.append(pose[2:4])
+                continue
+            neutral = poses[0 if first == 40 else 135]
+            legs = []
+            for index in (2, 3):
+                box, base = pose[index], neutral[index]
+                dx = box[0] - base[0]
+                x = dx if direction == 0 else -dx if direction == 1 else 0
+                # Wide block legs have only a two-unit gap. Limit the side
+                # swing to one unit so opposing phases never cross/overlap.
+                side = max(-1, min(1, dx))
+                y = side if direction == 2 else -side if direction == 3 else 0
+                legs.append((base[0] + x, base[1] + y, box[2],
+                             base[3] + x, base[4] + y, box[5]))
+            banks.append(legs)
+    return banks
 
 
 def generate_runtime_assets(game_dir):
@@ -238,6 +285,15 @@ def generate_runtime_assets(game_dir):
         'pics/ch1.pcx': pcx(8, 8, bytes(254 if x == 3 or y == 3 else 255
                                       for y in range(8) for x in range(8))),
         'players/male/tris.md2': block_model(figure, 198, poses),
+        # Optional local split preview: same player-root coordinates and frames.
+        # No separate origin/pivot offset is needed for yaw around the Z axis.
+        'players/heathen_preview/upper.md2': block_model(
+            [figure[i] for i in (0, 1, 4, 5)], 198,
+            [[pose[i] for i in (0, 1, 4, 5)] for pose in poses]),
+        'players/heathen_preview/legs4.md2': block_model(
+            figure[2:4], 792, directional_leg_poses(poses)),
+        'players/heathen_preview/lower.md2': block_model(
+            figure[2:4], 198, [pose[2:4] for pose in poses]),
         # The default linked weapon is still rendered with cl_vwep 0. Keep
         # this required, nonfunctional compatibility model inside BOTH torso
         # poses, not at z 0..8 where it protrudes above the crouched head.

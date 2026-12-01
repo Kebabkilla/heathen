@@ -35,13 +35,15 @@ class BodyTurnTests(unittest.TestCase):
     def test_actual_math_and_state_lifecycle(self):
         source = (ROOT / 'src/client/entities.c').read_text()
         functions = '\n'.join(extract_function(source, signature) for signature in
-                              ('static float CL_BodyTurnStep(', 'static void CL_UpdateBodyTurnPreview('))
+                              ('static float CL_BodyTurnStep(', 'static float CL_LegMotionTarget(', 'static void CL_UpdateBodyTurnPreview('))
         header = (ROOT / 'src/client/client.h').as_posix()
         harness = '#include "' + header + '"\n#include <assert.h>\n' + '''
 client_state_t cl;
 client_static_t cls;
 static cvar_t enabled;
 cvar_t *cl_bodyturnpreview = &enabled;
+static cvar_t split, legmotion;
+cvar_t *cl_splitbodypreview = &split, *cl_legmotionpreview = &legmotion;
 static bsp_t bsp;
 ''' + functions + '''
 static void near(float a, float b) { assert(fabsf(a-b) < 0.01f); }
@@ -98,6 +100,24 @@ int main(void) {
  reset(); cl.frame.valid=false; CL_UpdateBodyTurnPreview(); assert(!cl.bodyTurnValid);
  reset(); cl.bsp=NULL; CL_UpdateBodyTurnPreview(); assert(!cl.bodyTurnValid);
  reset(); cl.playerEntityAngles[YAW]=NAN; CL_UpdateBodyTurnPreview(); assert(!cl.bodyTurnValid);
+ // New leg plan is gated by all preview flags, ground contact and speed.
+ reset(); cl.playerEntityAngles[YAW]=0; cl.bodyTurnYaw=0;
+ split.integer=legmotion.integer=1;
+ cl.frame.ps.pmove.pm_flags=PMF_ON_GROUND;
+ cl.frame.ps.pmove.velocity[0]=800; cl.frame.ps.pmove.velocity[1]=800;
+ cl.time=100; CL_UpdateBodyTurnPreview();
+ assert(cl.legMotionActive && cl.legMotionBank==0); near(cl.bodyTurnYaw,36);
+ near(cl.playerEntityAngles[YAW],0);
+ cl.frame.ps.pmove.velocity[0]=0; cl.time+=100;
+ CL_UpdateBodyTurnPreview(); assert(cl.legMotionBank==2); near(cl.bodyTurnYaw,0);
+ cl.frame.ps.pmove.pm_flags=0; cl.time+=100;
+ CL_UpdateBodyTurnPreview(); assert(!cl.legMotionActive && cl.legMotionBank==0);
+ cl.frame.ps.pmove.pm_flags=PMF_ON_GROUND; cl.frame.ps.pmove.velocity[1]=0;
+ cl.time+=100; CL_UpdateBodyTurnPreview(); assert(!cl.legMotionActive);
+ cl.frame.ps.pmove.velocity[1]=800; legmotion.integer=0;
+ cl.time+=100; CL_UpdateBodyTurnPreview(); assert(!cl.legMotionActive);
+ legmotion.integer=1; split.integer=0;
+ cl.time+=100; CL_UpdateBodyTurnPreview(); assert(!cl.legMotionActive);
  return 0;
 }
 '''

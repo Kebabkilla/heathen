@@ -34,6 +34,9 @@ static vec3_t           newscale;
 static vec3_t           translate;
 static vec_t            shellscale;
 static vec4_t           color;
+// Diagnostic snapshot of the existing sample, never an additional light query.
+static vec3_t           playerlight_sample;
+static bool             playerlight_sample_valid;
 static glStateBits_t    meshbits;
 static GLuint           buffer;
 
@@ -361,6 +364,7 @@ static void setup_color(void)
     float f, m;
     int i;
 
+    playerlight_sample_valid = false;
     memset(&glr.lightpoint, 0, sizeof(glr.lightpoint));
 
     if (flags & RF_SHELL_MASK) {
@@ -387,6 +391,10 @@ static void setup_color(void)
         VectorClear(color);
     } else {
         GL_LightPoint(origin, color);
+        if (gl_playerlightdebug->integer) {
+            VectorCopy(color, playerlight_sample);
+            playerlight_sample_valid = true;
+        }
 
         if (flags & RF_MINLIGHT) {
             f = VectorLength(color);
@@ -623,6 +631,45 @@ static const image_t *skin_for_mesh(image_t **skins, int num_skins)
         return skins[0];
 
     return skins[ent->skinnum];
+}
+
+// One-shot request: capture the first visible default player body, not a
+// weapon/shadow pass. It can be a remote body; the printed origin identifies it.
+static void GL_ReportPlayerLight(const model_t *model)
+{
+    const image_t *skin;
+    const maliasmesh_t *mesh;
+
+    if (!gl_playerlightdebug->integer || drawshadow == SHADOW_ONLY ||
+        (glr.ent->flags & RF_WEAPONMODEL) ||
+        strcmp(model->name, "players/male/tris.md2") || model->nummeshes < 1)
+        return;
+
+    mesh = &model->meshes[0];
+    skin = skin_for_mesh(mesh->skins, mesh->numskins);
+    // Clear before printing: no per-frame spam, even with several bodies.
+    Cvar_Set("gl_playerlightdebug", "0");
+    Com_Printf("PLAYER LIGHT DEBUG - READ ONLY / first visible default body\n");
+    Com_Printf("model %s origin %.1f %.1f %.1f yaw %.1f flags 0x%" PRIx64 "\n",
+               model->name, origin[0], origin[1], origin[2],
+               glr.ent->angles[YAW], glr.ent->flags);
+    if (playerlight_sample_valid)
+        Com_Printf("sample RGB %.3f %.3f %.3f (before minlight/glow/clamp)\n",
+                   playerlight_sample[0], playerlight_sample[1], playerlight_sample[2]);
+    else
+        Com_Printf("sample RGB unavailable: special render-flags lighting branch\n");
+    Com_Printf("base RGB %.3f %.3f %.3f alpha %.3f dotshading %d\n",
+               color[0], color[1], color[2], color[3], dotshading);
+    Com_Printf("skin %s source %ux%u upload %ux%u\n", skin->name,
+               skin->width, skin->height, skin->upload_width, skin->upload_height);
+    Com_Printf("gl_fullbright %d gl_modulate %.3f gl_modulate_entities %.3f "
+               "gl_doublelight_entities %d\n", gl_fullbright->integer,
+               gl_modulate->value, gl_modulate_entities->value, gl_doublelight_entities->integer);
+    Com_Printf("intensity %s vid_gamma %s (current settings; not measured skin texels)\n",
+               Cvar_VariableString("intensity"), Cvar_VariableString("vid_gamma"));
+    Com_Printf("shaders %d gpu_lerp %d\n", gl_static.use_shaders, gl_static.use_gpu_lerp);
+    Com_Printf("Not final pixel RGB: texture processing, normals/dotshading, "
+               "blending and display processing still apply.\n");
 }
 
 static void bind_alias_arrays(const maliasmesh_t *mesh)
@@ -988,6 +1035,7 @@ void GL_DrawAliasModel(const model_t *model)
         setup_color();
     setup_celshading();
     setup_dotshading();
+    GL_ReportPlayerLight(model);
     setup_shadow();
 
     // setup scale and translate vectors

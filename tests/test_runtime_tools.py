@@ -104,7 +104,7 @@ class RuntimeAssetTests(unittest.TestCase):
             generate_runtime.generate_runtime_assets(directory)
             data = (Path(directory) / 'players/male/tris.md2').read_bytes()
         header = struct.unpack_from('<17I', data)
-        self.assertEqual(header[6], 48)  # torso, head, two legs, two arms
+        self.assertEqual(header[6], 144)  # torso, head, two legs, two arms
         for frame in range(header[10]):
             offset = header[14] + frame * header[4]
             transform = struct.unpack_from('<6f', data, offset)
@@ -113,9 +113,9 @@ class RuntimeAssetTests(unittest.TestCase):
                 packed = struct.unpack_from('<4B', data, offset + 40 + index * 4)
                 vertices.append(tuple(packed[axis] * transform[axis] + transform[axis + 3]
                                       for axis in range(3)))
-            boxes = [(tuple(min(v[axis] for v in vertices[start:start + 8]) for axis in range(3)),
-                      tuple(max(v[axis] for v in vertices[start:start + 8]) for axis in range(3)))
-                     for start in range(0, len(vertices), 8)]
+            boxes = [(tuple(min(v[axis] for v in vertices[start:start + 24]) for axis in range(3)),
+                      tuple(max(v[axis] for v in vertices[start:start + 24]) for axis in range(3)))
+                     for start in range(0, len(vertices), 24)]
             expected = [
                 ((-7, -10, -10), (7, 10, 20)),
                 ((-6, -6, 20), (6, 6, 32)),
@@ -184,16 +184,16 @@ class RuntimeAssetTests(unittest.TestCase):
             self.assertEqual(vertices(first - 1), base)
             self.assertEqual(vertices(first + 6), base)
             for pose in poses:
-                self.assertEqual(pose[:16], base[:16])  # torso and head never bob/translate
+                self.assertEqual(pose[:48], base[:48])  # torso and head never bob/translate
                 self.assertEqual([v[1] for v in pose], [v[1] for v in base])
-                feet = [min(v[2] for v in pose[16:24]), min(v[2] for v in pose[24:32])]
+                feet = [min(v[2] for v in pose[48:72]), min(v[2] for v in pose[72:96])]
                 self.assertEqual(min(feet), -24)  # at least one planted foot
                 self.assertTrue(all(-24 <= z <= -24 + max_lift for z in feet))
-            self.assertGreater(poses[2][16][0], base[16][0])
-            self.assertLess(poses[2][24][0], base[24][0])
-            self.assertLess(poses[2][32][0], base[32][0])  # same-side arm opposes leg
-            self.assertGreater(poses[2][40][0], base[40][0])
-            self.assertLess(poses[5][16][0], base[16][0])
+            self.assertGreater(poses[2][48][0], base[48][0])
+            self.assertLess(poses[2][72][0], base[72][0])
+            self.assertLess(poses[2][96][0], base[96][0])  # same-side arm opposes leg
+            self.assertGreater(poses[2][120][0], base[120][0])
+            self.assertLess(poses[5][48][0], base[48][0])
 
     def test_compatibility_weapon_stays_inside_every_player_torso_pose(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -208,11 +208,11 @@ class RuntimeAssetTests(unittest.TestCase):
                           + transform[axis + 3] for axis in range(3))
                     for index in range(count)]
         weapon_header = struct.unpack_from('<17I', weapon)
-        self.assertEqual((weapon_header[6], weapon_header[10]), (8, 1))
+        self.assertEqual((weapon_header[6], weapon_header[10]), (24, 1))
         attachment = vertices(weapon, 0, weapon_header[6])
         player_header = struct.unpack_from('<17I', player)
         for frame in range(player_header[10]):
-            torso = vertices(player, frame, 8)  # first box is always the torso
+            torso = vertices(player, frame, 24)  # first box is always the torso
             for axis in range(3):
                 self.assertGreater(min(v[axis] for v in attachment),
                                    min(v[axis] for v in torso))
@@ -232,7 +232,7 @@ class RuntimeAssetTests(unittest.TestCase):
     def test_md2_all_offsets_indices_frames_and_commands(self):
         with tempfile.TemporaryDirectory() as directory:
             files = generate_runtime.generate_runtime_assets(directory)
-            self.assertEqual(len(files), 7)
+            self.assertEqual(len(files), 10)
             for filename, frames in [('tris.md2', 198), ('weapon.md2', 1)]:
                 data = (Path(directory) / 'players/male' / filename).read_bytes()
                 h = struct.unpack_from('<17I', data)

@@ -238,6 +238,7 @@ extern cvar_t *gl_partstyle;
 extern cvar_t *gl_beamstyle;
 extern cvar_t *gl_celshading;
 extern cvar_t *gl_dotshading;
+extern cvar_t *gl_playerlightdebug;
 extern cvar_t *gl_shadows;
 extern cvar_t *gl_modulate;
 extern cvar_t *gl_modulate_world;

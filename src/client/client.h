@@ -259,6 +259,16 @@ typedef struct {
     int         bodyTurnClientNum;
     vec3_t      bodyTurnOrigin;
 
+    // Development assets only; invalidated by CL_PrepRefresh/level clear.
+    bool        splitBodyRegistered;
+    qhandle_t   splitBodyBase;
+    qhandle_t   splitBodyUpper;
+    qhandle_t   splitBodyLower;
+    qhandle_t   splitBodyDirectional;
+    bool        legMotionRegistered;
+    bool        legMotionActive;
+    int         legMotionBank;  // forward, backward, left, right (preview only)
+
     // predicted values, used for smooth player entity movement in thirdperson view
     vec3_t      playerEntityOrigin;
     vec3_t      playerEntityAngles;
@@ -604,6 +614,8 @@ extern cvar_t   *cl_player_stepframes;
 extern cvar_t   *cl_aimdebug;
 extern cvar_t   *cl_orientdebug;
 extern cvar_t   *cl_bodyturnpreview;
+extern cvar_t   *cl_splitbodypreview;
+extern cvar_t   *cl_legmotionpreview;
 
 extern cvar_t   *cl_async;
 
