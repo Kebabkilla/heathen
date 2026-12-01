@@ -55,6 +55,9 @@ cvar_t  *cl_thirdperson_range;
 cvar_t  *cl_thirdperson_side;
 cvar_t  *cl_thirdperson_height;
 cvar_t  *cl_player_stepframes;
+cvar_t  *cl_aimdebug;
+cvar_t  *cl_orientdebug;
+cvar_t  *cl_bodyturnpreview;
 
 cvar_t  *cl_disable_particles;
 cvar_t  *cl_disable_explosions;
@@ -2778,6 +2781,10 @@ static void CL_InitLocal(void)
     cl_thirdperson_side = Cvar_Get("cl_thirdperson_side", "20", CVAR_ARCHIVE);
     cl_thirdperson_height = Cvar_Get("cl_thirdperson_height", "16", CVAR_ARCHIVE);
     cl_player_stepframes = Cvar_Get("cl_player_stepframes", "1", CVAR_ARCHIVE);
+    // Diagnostic only: never saved, networked, or used for weapon authority.
+    cl_aimdebug = Cvar_Get("cl_aimdebug", "0", 0);
+    cl_orientdebug = Cvar_Get("cl_orientdebug", "0", 0);
+    cl_bodyturnpreview = Cvar_Get("cl_bodyturnpreview", "0", 0);
 
     cl_disable_particles = Cvar_Get("cl_disable_particles", "0", 0);
     cl_disable_explosions = Cvar_Get("cl_disable_explosions", "0", 0);

@@ -41,8 +41,58 @@ camera behavior. New runtime snapshots also include an
 The crouch/pole correction and locomotion cycles passed Windows checks. The next
 [stepped player-animation preference](doc/player-animation.md) passed the Windows
 visual comparison: pose smoothness changes, while travel speed/motion stay the
-same. It does not disable network movement interpolation. Combat clips and final character art remain future work.
-Next, use the [two-client co-op smoke test](doc/coop-smoke-test.md) to check a
+same. It does not disable network movement interpolation. The next
+[eye-ray aiming diagnostic](doc/aim-debug.md) is opt-in, client-only and non-firing;
+it distinguishes player-eye direction from camera framing. The user confirmed
+basic Windows world/perspective response; detailed obstruction/local-toggle
+checks remain. Combat clips and final character art remain future work.
+To author your own test area, follow the [sandbox map workflow](doc/sandbox-map.md):
+Save As a separate map and compile/stage it with `--map`, preserving the baseline.
+An [original starter texture set](doc/starter-textures.md) adds eight generated
+64x64 grayscale materials, plus instructions for fixing missing stair materials
+and preparing pixel-style photo/generated art. Fresh snapshots use a plain
+player skin instead of the checker placeholder; Camera Escape/Cancel now returns
+directly to gameplay, discarding unapplied edits. The user reports the updated
+map/materials working. The black player was traced to the renderer's paletted-skin
+background flood fill: a [minimal generated-skin fix](doc/player-skin-fix.md)
+preserves gray through the actual cleanup function; the user confirmed the black
+silhouette is fixed on Windows (final shading remains unfinished).
+The [Material Maker sky guide](doc/sky-art.md) focuses on a cloud/noise/color graph,
+starting with a 128x128 art study, then panorama/cube export and the separate
+staging/FGD work needed before opening sky views.
+The next [server aim check](doc/server-aim-check.md) is host-gated and non-firing:
+it reports authoritative eye intent and fixed sample-muzzle clearance without
+changing weapons, damage or prediction. User screenshots confirm the basic
+Windows clear and near-wall blocked cases; remaining live checks are documented.
+A [PNG texture importer](doc/custom-textures.md) now produces low-resolution
+WAL/color-TGA pairs and receipt-validated staging without changing the shared
+palette or source image. The user confirmed the first square import's in-game
+color (grayscale editor preview is expected). The importer now also preserves
+1:2/1:4 tall or wide aspect ratios: `--size` selects the short edge, e.g. 64x256
+for a 1:4 cliff. The supplied mossy square and packed-square cliff art were
+exported at 128x128 / 128x512 respectively; the latter uses the new explicit
+`--aspect 1:4` override. Default imports never change source aspect. These new
+materials still need Windows visual acceptance; existing imports remain usable.
+The newer native-128 mossy source is also exported separately as
+`imported/mossy_stone_native128`; its color TGA preserves every source RGB pixel.
+The guide includes the pending side-by-side test and explains silent filtering
+assignments versus querying `gl_texturemode`.
+Use the [two-client co-op smoke test](doc/coop-smoke-test.md) to check a
 local host and join-only guest with separate saved camera settings. Optional
 [FPS/ping diagnostics](doc/performance-diagnostics.md) help separate two-window
 rendering load from remote-movement/snapshot behavior without changing netcode.
+
+Next development diagnostic: [orientation readout](doc/orientation-debug.md)
+(`cl_orientdebug 1`) compares pre-camera client aim, captured body yaw and
+horizontal snapshot movement without altering turning or prediction. The
+[sky-study test](doc/sky-study-test.md) adds explicit six-identical-face registration,
+validated staging, FGD sky keys and a sky marker; seams are expected, final sky
+art is not claimed. Windows screenshots confirm sky loading and stationary
+orientation; the user also confirmed the movement readout responds as expected.
+
+Next opt-in experiment: [local body-turn preview](doc/body-turn-preview.md)
+(`cl_bodyturnpreview 1`) adds a soft idle yaw cone and bounded catch-up turn
+without changing aim, camera, physics or remote-player poses. Default remains
+off; whole placeholder mesh only, not split torso/legs. The user confirmed the
+local turn behavior and debug values work on Windows. Remote synchronized pose
+and final player lighting are not claimed.

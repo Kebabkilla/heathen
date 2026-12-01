@@ -1,5 +1,10 @@
 # TrenchBroom: first editor checkpoint (Windows)
 
+**Current authoring workflow:** TrenchBroom, the original assets and standalone
+runtime are already working in the user's setup. Skip installation/first-launch
+history below if configured. Use [Your own sandbox map](sandbox-map.md) for safe
+Save As, `--map` compilation and co-op staging without changing `tpp_test.map`.
+
 This step opens an original blockout in the editor. It does **not** yet produce
 an asset-independent playable game. No Quake II PAKs are needed for this editor
 checkpoint. No engine/game C code or Meson options change, so there is no need

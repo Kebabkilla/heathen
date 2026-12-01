@@ -58,13 +58,51 @@ class AssetTests(unittest.TestCase):
             root = Path(directory)
             sentinel = root / "keep.txt"
             sentinel.write_text("untouched")
+            custom = root / 'textures/heathen/custom.wal'
+            custom.parent.mkdir(parents=True)
+            custom.write_bytes(b'user-authored material, never overwritten')
             paths = generate_blockout.generate_assets(root)
             first = [(p.read_bytes(), p.stat().st_mtime_ns) for p in paths]
             self.assertEqual(generate_blockout.generate_assets(root), paths)
             self.assertEqual(first, [(p.read_bytes(), p.stat().st_mtime_ns) for p in paths])
             self.assertEqual(sentinel.read_text(), "untouched")
+            self.assertEqual(custom.read_bytes(), b'user-authored material, never overwritten')
             self.assertEqual(set(p.relative_to(root).as_posix() for p in paths),
-                             {"pics/colormap.pcx", "textures/heathen/blockout.wal"})
+                             {"pics/colormap.pcx", "textures/heathen/blockout.wal", "textures/heathen/sky.wal"} |
+                             {'textures/heathen/' + name + '.wal'
+                              for name in generate_blockout.MATERIALS})
+
+    def test_original_material_headers_mips_and_periodic_sampling(self):
+        self.assertEqual(len(generate_blockout.MATERIALS), 8)
+        outputs = set()
+        for name in generate_blockout.MATERIALS:
+            with self.subTest(name=name):
+                data = generate_blockout.material_wal(name)
+                self.assertEqual(data, generate_blockout.material_wal(name))
+                outputs.add(data[100:])
+                header = struct.unpack_from('<32s6I32s3I', data)
+                self.assertEqual(header[0].rstrip(b'\0'), ('heathen/' + name).encode('ascii'))
+                self.assertEqual(header[1:3], (64, 64))
+                self.assertEqual(header[3:7], (100, 4196, 5220, 5476))
+                self.assertEqual(header[7:], (bytes(32), 0, 1, 0))
+                self.assertEqual(len(data), 5540)
+                self.assertNotIn(255, data[100:])
+                self.assertGreater(len(set(data[100:4196])), 8)
+                for level in range(3):
+                    width = 64 >> level
+                    mip = data[header[3 + level]:header[4 + level]]
+                    half = width // 2
+                    expected = bytes(sum(mip[(y * 2 + dy) * width + x * 2 + dx]
+                                         for dy in range(2) for dx in range(2)) // 4
+                                     for y in range(half) for x in range(half))
+                    start = header[4 + level]
+                    self.assertEqual(data[start:start + half * half], expected)
+                for x, y in ((0, 0), (63, 63), (16, 32), (-1, -1)):
+                    sample = generate_blockout.material_pixel(name, x, y)
+                    self.assertEqual(sample, generate_blockout.material_pixel(name, x + 64, y - 64))
+        self.assertEqual(len(outputs), len(generate_blockout.MATERIALS))
+        with self.assertRaises(ValueError):
+            generate_blockout.material_wal('../unknown')
 
 
 class BuildTests(unittest.TestCase):
@@ -120,6 +158,54 @@ class BuildTests(unittest.TestCase):
         for name in ("qbsp", "vis", "light"):
             self.assertEqual((self.bsp.parent / (name + ".log")).read_bytes(),
                              b"mock compiler output\n")
+
+    def test_selected_map_build_preserves_original_source_and_receipt(self):
+        baseline = self.source.read_bytes()
+        default_bsp = self.bsp
+        default_bsp.parent.mkdir(parents=True)
+        default_bsp.write_bytes(b'keep default bsp')
+        default_receipt = default_bsp.parent / 'build-success.json'
+        default_receipt.write_bytes(b'keep default receipt')
+        source = self.source.with_name('tpp_sandbox.map')
+        source.write_text('// original user sandbox, never rewritten\n')
+        before = source.read_bytes()
+        self.bsp = self.root / 'build-maps/tpp_sandbox/tpp_sandbox.bsp'
+        with patch.object(build_test_map.subprocess, 'run', side_effect=self.compiler_success) as run:
+            output = build_test_map.build_map(self.tools, self.root, 'tpp_sandbox')
+        self.assertEqual(output, self.bsp)
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual(source.read_bytes(), before)
+        self.assertEqual(self.source.read_bytes(), baseline)
+        self.assertEqual(default_bsp.read_bytes(), b'keep default bsp')
+        self.assertEqual(default_receipt.read_bytes(), b'keep default receipt')
+        receipt = json.loads((self.bsp.parent / 'build-success.json').read_text())
+        self.assertEqual(receipt['map_sha256'], hashlib.sha256(before).hexdigest())
+        self.assertEqual(self.bsp.with_suffix('.map').read_bytes(), before)
+        with patch.object(build_test_map.subprocess, 'run',
+                          return_value=subprocess.CompletedProcess([], 7)):
+            with self.assertRaisesRegex(RuntimeError, 'exit 7'):
+                build_test_map.build_map(self.tools, self.root, 'tpp_sandbox')
+        self.assertFalse((self.bsp.parent / 'build-success.json').exists())
+        self.assertEqual(default_receipt.read_bytes(), b'keep default receipt')
+        self.assertEqual(default_bsp.read_bytes(), b'keep default bsp')
+        self.assertEqual(source.read_bytes(), before)
+
+    def test_map_names_are_portable_basenames_not_paths_or_commands(self):
+        for name in ('tpp_test', 'tpp_sandbox', 'start_01', 'a' * 32):
+            self.assertEqual(build_test_map.validate_map_name(name), name)
+        for name in ('', '../other', 'maps/test', 'test.map', 'Test', 'two words',
+                     'map;quit', 'map\nquit', 'a' * 33, '1map', 'con', 'nul', 'com1',
+                     'lpt9', 'C:\\maps', '-map', 'é'):
+            with self.subTest(name=name), self.assertRaises(RuntimeError):
+                build_test_map.build_map(self.tools, self.root, name)
+        self.assertFalse((self.root / 'build-maps').exists())
+        self.assertFalse((self.root / 'mygame/pics').exists())
+
+    def test_missing_selected_source_fails_without_outputs(self):
+        with self.assertRaisesRegex(RuntimeError, 'Map source not found'):
+            build_test_map.build_map(self.tools, self.root, 'tpp_sandbox')
+        self.assertFalse((self.root / 'build-maps').exists())
+        self.assertFalse((self.root / 'mygame/pics').exists())
 
     def test_failure_at_each_stage_stops_the_pipeline(self):
         for stage in range(3):

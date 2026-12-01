@@ -499,6 +499,67 @@ static void CL_ApplyPlayerFrameStyle(entity_t *ent)
         ent->oldframe = ent->frame;
 }
 
+// Soft idle cone: small aim changes leave the mesh facing still. Outside
+// the cone it catches up at a bounded speed; moving aligns the mesh to aim.
+static float CL_BodyTurnStep(float body, float aim, bool moving, float seconds)
+{
+    float delta, step;
+
+    delta = aim - body;
+    delta -= 360.0f * floorf((delta + 180) / 360.0f);
+    if (!moving) {
+        if (fabsf(delta) <= 45)
+            return body;
+        delta -= copysignf(45, delta);
+    }
+    step = (moving ? 360 : 180) * seconds;
+    delta = max(-step, min(step, delta));
+    body += delta;
+    return body - 360.0f * floorf(body / 360.0f);
+}
+
+static void CL_UpdateBodyTurnPreview(void)
+{
+    vec3_t offset;
+    float aim, vx, vy;
+    int elapsed;
+    bool reset;
+
+    if (!cl_bodyturnpreview->integer || !cl.frame.valid || !cl.bsp ||
+        !cl.thirdPersonView || cls.demo.playback ||
+        cl.frame.ps.pmove.pm_type != PM_NORMAL || cl.frame.ps.stats[STAT_HEALTH] <= 0) {
+        cl.bodyTurnValid = false;
+        return;
+    }
+    aim = cl.playerEntityAngles[YAW];
+    if (!isfinite(aim)) {
+        cl.bodyTurnValid = false;
+        return;
+    }
+    // No wall-clock advancement on paused/repeated views. Rewind/gaps/POV
+    // changes and teleport discontinuities start aligned rather than dragging.
+    elapsed = cl.time - cl.bodyTurnTime;
+    VectorSubtract(cl.playerEntityOrigin, cl.bodyTurnOrigin, offset);
+    reset = !cl.bodyTurnValid || !cl.oldframe.valid || elapsed < 0 || elapsed > 250 ||
+            cl.bodyTurnClientNum != cl.frame.clientNum || VectorLengthSquared(offset) > 128 * 128 ||
+            ((cl.oldframe.ps.pmove.pm_flags ^ cl.frame.ps.pmove.pm_flags) & PMF_TELEPORT_BIT) ||
+            ((cl.oldframe.ps.rdflags ^ cl.frame.ps.rdflags) & RDF_TELEPORT_BIT);
+    if (reset) {
+        cl.bodyTurnYaw = aim - 360.0f * floorf(aim / 360.0f);
+    } else {
+        // Explicit snapshot velocity, matching the orientation diagnostic.
+        vx = cl.frame.ps.pmove.velocity[0] * 0.125f;
+        vy = cl.frame.ps.pmove.velocity[1] * 0.125f;
+        cl.bodyTurnYaw = CL_BodyTurnStep(cl.bodyTurnYaw, aim,
+                                         vx * vx + vy * vy >= 25,
+                                         min(elapsed, 100) * 0.001f);
+    }
+    cl.bodyTurnValid = true;
+    cl.bodyTurnTime = cl.time;
+    cl.bodyTurnClientNum = cl.frame.clientNum;
+    VectorCopy(cl.playerEntityOrigin, cl.bodyTurnOrigin);
+}
+
 /*
 ===============
 CL_AddPacketEntities
@@ -765,6 +826,17 @@ static void CL_AddPacketEntities(void)
             // mimic original ref_gl "leaning" bug (uuugly!)
             if (s1->modelindex == MODELINDEX_PLAYER && cl_rollhack->integer)
                 ent.angles[ROLL] = -ent.angles[ROLL];
+        }
+
+        // Local mesh transform only: retain the pre-camera player aim angles.
+        if (cl.bodyTurnValid && s1->modelindex == MODELINDEX_PLAYER &&
+            s1->number == cl.frame.clientNum + 1)
+            ent.angles[YAW] = cl.bodyTurnYaw;
+
+        if (cl_orientdebug->integer && s1->modelindex == MODELINDEX_PLAYER &&
+            s1->number == cl.frame.clientNum + 1) {
+            cl.orientBodyYaw = ent.angles[YAW];
+            cl.orientBodyValid = true;
         }
 
         if (s1->morefx & EFX_FLASHLIGHT) {
@@ -1289,6 +1361,43 @@ static void CL_LerpedTrace(trace_t *tr, const vec3_t start, const vec3_t end,
     }
 }
 
+// World/brush-only eye ray, captured before shoulder-camera transformation.
+// This is NOT a server hit test: no actors, muzzle clearance or damage logic.
+static void CL_UpdateAimDebug(void)
+{
+    vec3_t end;
+    trace_t trace;
+
+    cl.aimDebugValid = false;
+    if (!cl_aimdebug->integer || !cl.frame.valid || !cl.bsp ||
+        cl.frame.ps.pmove.pm_type != PM_NORMAL || cl.frame.ps.stats[STAT_HEALTH] <= 0)
+        return;
+
+    VectorMA(cl.refdef.vieworg, 8192, cl.v_forward, end);
+    CL_LerpedTrace(&trace, cl.refdef.vieworg, end, vec3_origin, vec3_origin,
+                   CONTENTS_SOLID | CONTENTS_WINDOW);
+    if (trace.startsolid || trace.allsolid || trace.fraction >= 1)
+        return;
+
+    // Display just off the surface so the camera visibility query does not
+    // mistake the target surface itself for a foreground occluder.
+    VectorMA(trace.endpos, 0.25f, trace.plane.normal, cl.aimDebugPoint);
+    cl.aimDebugValid = true;
+}
+
+static void CL_CheckAimDebugVisibility(void)
+{
+    trace_t trace;
+
+    if (!cl.aimDebugValid)
+        return;
+
+    CL_LerpedTrace(&trace, cl.refdef.vieworg, cl.aimDebugPoint,
+                   vec3_origin, vec3_origin, CONTENTS_SOLID | CONTENTS_WINDOW);
+    if (trace.startsolid || trace.allsolid || trace.fraction < 1)
+        cl.aimDebugValid = false;
+}
+
 /*
 ===============
 CL_SetupThirdPersionView
@@ -1511,8 +1620,12 @@ Emits all entities, particles, and lights to the refresh
 */
 void CL_AddEntities(void)
 {
+    cl.orientBodyValid = false;
     CL_CalcViewValues();
+    CL_UpdateAimDebug();
     CL_FinishViewValues();
+    CL_CheckAimDebugVisibility();
+    CL_UpdateBodyTurnPreview();
     CL_AddPacketEntities();
     CL_AddTEnts();
     CL_AddParticles();

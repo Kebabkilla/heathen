@@ -67,9 +67,14 @@ Run those commands separately so the host is ready first. The guest must use
   It doesn't change orbit angle, and doesn't commit until Apply/Done.
 - **Apply:** accepts current drafts and stays open.
 - **Done:** accepts and returns directly to gameplay.
-- **Cancel / Escape / right click:** discards edits since entry or last Apply.
-  Escape/right click returns to the previous menu; F6 entry has no parent, so
-  cancel returns directly to the game. Resume/Close also returns to gameplay.
+- **Cancel / Escape:** discards edits since entry or last Apply and closes the
+  entire menu stack, returning directly to gameplay, even after entry through
+  Options. Escape is handled explicitly by the camera menu; no binding needed.
+- **Right click:** discards the draft and returns to the parent menu, if any;
+  direct F6 entry has no parent, so it returns to gameplay.
+- **Resume/Close** also returns to gameplay. The explicit Escape/Cancel change
+  has C-harness coverage for direct and nested entry; its Windows input/capture
+  acceptance is pending a freshly compiled/staged runtime.
 - Accepted settings save through the normal archived-cvar path on normal exit.
   Preview doesn't touch archived cvars: even a config write while previewing
   must not save unaccepted drafts. Apply itself does not force a disk write.

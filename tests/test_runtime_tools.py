@@ -12,8 +12,11 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+import generate_blockout
 import generate_runtime
 import stage_runtime
+import import_texture
+from test_import_texture import png
 
 
 def decode_pcx(data):
@@ -53,6 +56,17 @@ def fake_pe(dll=False):
 
 
 class RuntimeAssetTests(unittest.TestCase):
+    def test_placeholder_skin_is_plain_opaque_midgray_not_checkerboard(self):
+        with tempfile.TemporaryDirectory() as directory:
+            generate_runtime.generate_runtime_assets(directory)
+            data = (Path(directory) / 'players/male/grunt.pcx').read_bytes()
+        width, height, pixels = decode_pcx(data)
+        self.assertEqual((width, height), (64, 64))
+        self.assertEqual(pixels[0], 0)  # Disable paletted-skin background flood fill.
+        self.assertEqual(set(pixels[1:]), {144})
+        self.assertNotIn(255, pixels)  # Guard is opaque, not a hole.
+        self.assertEqual(data[-768:], generate_runtime.palette_pcx()[-768:])
+
     def test_glyph_definitions_cover_printable_ascii(self):
         for code in range(33, 127):
             rows = generate_runtime.ROWS[chr(code).upper()].split('/')
@@ -302,6 +316,46 @@ class StagingTests(unittest.TestCase):
             'map_sha256': hashlib.sha256((game / 'maps/tpp_test.map').read_bytes()).hexdigest(),
         }))
 
+    def test_registered_color_imports_are_copied_without_source_or_arbitrary_assets(self):
+        source = self.root / 'mygame/textures/custom/test-brick.png'
+        source.parent.mkdir(parents=True)
+        source.write_bytes(png())
+        import_texture.import_texture(source, 'test_brick', source_note='User-generated test texture', root=self.root)
+        cliff = source.with_name('cliff.png')
+        cliff.write_bytes(png(128, 512, 3))
+        import_texture.import_texture(cliff, 'cliff', source_note='Own tall cliff fixture', root=self.root)
+        collection = self.root / 'mygame/textures/imported'
+        (collection / 'unregistered.wal').write_bytes(b'do not copy')
+        (collection / 'source.png').write_bytes(b'do not copy')
+        (collection / 'unrelated.pak').write_bytes(b'do not copy')
+        before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+        output = stage_runtime.stage_runtime(self.root)
+        for relative, data in before.items():
+            self.assertEqual((self.root / relative).read_bytes(), data)
+        staged = output / 'mygame/textures/imported'
+        self.assertEqual({p.name for p in staged.iterdir()},
+                         {name + suffix for name in ('test_brick', 'cliff')
+                          for suffix in ('.wal', '.tga', '.texture.json')})
+        for path in staged.iterdir():
+            self.assertEqual(path.read_bytes(), (collection / path.name).read_bytes())
+        self.assertFalse(list(output.rglob('*.png')))
+        self.assertFalse(list(output.rglob('*.pak')))
+        manifest = json.loads((output / 'manifest.json').read_text())
+        imported = {receipt['material']: receipt for receipt in manifest['imported_textures']}
+        self.assertEqual(imported['imported/test_brick']['source_note'], 'User-generated test texture')
+        self.assertEqual(imported['imported/test_brick']['schema'], 1)
+        self.assertEqual(imported['imported/cliff']['dimensions'], [64, 256])
+        self.assertEqual(imported['imported/cliff']['schema'], 2)
+        self.assertEqual(struct.unpack_from('<HH', (staged / 'cliff.tga').read_bytes(), 12), (64, 256))
+        for filename, digest in manifest['files'].items():
+            self.assertEqual(hashlib.sha256((output / filename).read_bytes()).hexdigest(), digest)
+        # Don't silently fall back to grayscale when a registered TGA goes missing.
+        (collection / 'test_brick.tga').unlink()
+        with self.assertRaises((OSError, RuntimeError)):
+            stage_runtime.stage_runtime(self.root, 'build-runtime-broken-import')
+        self.assertFalse((self.root / 'build-runtime-broken-import').exists())
+        self.assertFalse(list(self.root.glob('build-runtime-stage-*')))
+
     def test_staging_manifest_isolation_and_original_inputs(self):
         before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
         output = stage_runtime.stage_runtime(self.root)
@@ -400,6 +454,73 @@ class StagingTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'Required input'):
             stage_runtime.stage_runtime(self.root)
         self.assertFalse((self.root / 'build-runtime').exists())
+
+    def test_selected_map_staging_uses_its_receipt_and_only_changes_staged_host(self):
+        source = self.root / 'mygame/maps/tpp_sandbox.map'
+        source.write_bytes(b'// local authored sandbox\n')
+        bsp = self.root / 'build-maps/tpp_sandbox/tpp_sandbox.bsp'
+        bsp.parent.mkdir(parents=True)
+        bsp.write_bytes(self.bsp.read_bytes() + b'sandbox')
+        receipt = bsp.parent / 'build-success.json'
+        receipt.write_text(json.dumps({
+            'schema': 1,
+            'map_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
+            'bsp_sha256': hashlib.sha256(bsp.read_bytes()).hexdigest(),
+        }))
+        before = {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
+        output = stage_runtime.stage_runtime(self.root, 'build-runtime-sandbox', 'tpp_sandbox')
+        for path, data in before.items():
+            self.assertEqual((self.root / path).read_bytes(), data)
+        self.assertEqual((output / 'mygame/maps/tpp_sandbox.bsp').read_bytes(), bsp.read_bytes())
+        self.assertFalse((output / 'mygame/maps/tpp_test.bsp').exists())
+        host = (output / 'mygame/heathen-test.cfg').read_bytes()
+        self.assertIn(b'map tpp_sandbox\n', host)
+        self.assertNotIn(b'map tpp_test', host)
+        self.assertEqual((output / 'mygame/heathen-join-test.cfg').read_bytes(),
+                         (self.root / 'mygame/heathen-join-test.cfg').read_bytes())
+        for name in generate_blockout.MATERIALS:
+            path = output / 'mygame/textures/heathen' / (name + '.wal')
+            self.assertTrue(path.is_file())
+            self.assertEqual(path.read_bytes(), generate_blockout.material_wal(name))
+        manifest = json.loads((output / 'manifest.json').read_text())
+        self.assertEqual(manifest['map'], 'tpp_sandbox')
+        for path, digest in manifest['files'].items():
+            self.assertEqual(hashlib.sha256((output / path).read_bytes()).hexdigest(), digest)
+        source.write_bytes(b'// a newer unsaved-to-build revision\n')
+        with self.assertRaisesRegex(RuntimeError, 'differs from successful build receipt'):
+            stage_runtime.stage_runtime(self.root, 'build-runtime-stale-sandbox', 'tpp_sandbox')
+        self.assertFalse((self.root / 'build-runtime-stale-sandbox').exists())
+        receipt.unlink()
+        with self.assertRaisesRegex(RuntimeError, 'Missing successful map-build receipt'):
+            stage_runtime.stage_runtime(self.root, 'build-runtime-no-sandbox-receipt', 'tpp_sandbox')
+        self.assertFalse((self.root / 'build-runtime-no-sandbox-receipt').exists())
+
+    def test_map_selection_cannot_escape_or_fall_back_to_default(self):
+        for name in ('../tpp_test', 'tpp_test.map', 'test;quit', 'C:/maps', 'con'):
+            with self.subTest(name=name), self.assertRaises(RuntimeError):
+                stage_runtime.stage_runtime(self.root, map_name=name)
+        with self.assertRaisesRegex(RuntimeError, 'Required input'):
+            stage_runtime.stage_runtime(self.root, map_name='tpp_sandbox')
+        self.assertFalse((self.root / 'build-runtime').exists())
+        self.assertFalse(list(self.root.glob('build-runtime-stage-*')))
+
+    def test_selected_host_config_rewrite_is_exact_and_preserves_crlf(self):
+        for newline in (b'\n', b'\r\n'):
+            config = newline.join((b'// map tpp_test', b'exec common.cfg', b'map tpp_test', b''))
+            expected = newline.join((b'// map tpp_test', b'exec common.cfg', b'map tpp_sandbox', b''))
+            self.assertEqual(stage_runtime.host_config_for_map(config, 'tpp_sandbox'), expected)
+            self.assertEqual(stage_runtime.host_config_for_map(config, 'tpp_test'), config)
+        for config in (b'// no startup\n', b'map tpp_test\nmap tpp_test\n',
+                       b'map tpp_test; quit\n'):
+            with self.assertRaisesRegex(RuntimeError, 'exactly one'):
+                stage_runtime.host_config_for_map(config, 'tpp_sandbox')
+
+    def test_invalid_host_startup_fails_before_staging(self):
+        (self.root / 'mygame/heathen-test.cfg').write_text('// missing startup command\n')
+        with self.assertRaisesRegex(RuntimeError, 'exactly one'):
+            stage_runtime.stage_runtime(self.root)
+        self.assertFalse((self.root / 'build-runtime').exists())
+        self.assertFalse(list(self.root.glob('build-runtime-stage-*')))
 
     def test_generation_failure_cleans_partial_stage_only(self):
         with patch.object(stage_runtime, 'generate_runtime_assets', side_effect=OSError('test failure')):

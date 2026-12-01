@@ -100,9 +100,9 @@ No preference/default change was requested. Per-viewer setting isolation and
 save/relaunch of this particular cvar remain separate acceptance checks; do not
 infer those from the visual comparison.
 
-PR checkpoint reached for the tested pose/collision/frame-style work, with the
-remaining checks and final-art limitations documented. No automatic PR creation
-or merge is performed here.
+The tested pose/collision/frame-style work was merged as PR #5 with the
+remaining checks and final-art limitations documented. The next
+[eye-ray diagnostic](aim-debug.md) is a separate non-firing client milestone.
 
 ## Automated verification
 

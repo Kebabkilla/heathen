@@ -64,6 +64,7 @@ cvar_t  *bob_pitch;
 cvar_t  *bob_roll;
 
 cvar_t  *sv_cheats;
+cvar_t  *g_aimcheck;
 
 cvar_t  *flood_msgs;
 cvar_t  *flood_persecond;
@@ -138,6 +139,7 @@ static void InitGame(void)
     needpass = gi.cvar("needpass", "0", CVAR_SERVERINFO);
     filterban = gi.cvar("filterban", "1", 0);
     aimfix = gi.cvar("aimfix", "0", 0);
+    g_aimcheck = gi.cvar("g_aimcheck", "0", 0);
 
     g_select_empty = gi.cvar("g_select_empty", "0", CVAR_ARCHIVE);
     g_protocol_extensions = gi.cvar("g_protocol_extensions", "0", CVAR_LATCH);

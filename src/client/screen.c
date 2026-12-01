@@ -2293,6 +2293,108 @@ static void SCR_Draw2D(void)
     R_SetScale(1.0f);
 }
 
+// Project a world point using the FINAL rendered camera, not player aim axes.
+static bool SCR_ProjectAimPoint(const refdef_t *view, const vec3_t point, int *x, int *y)
+{
+    vec3_t forward, right, up, delta;
+    float depth, nx, ny;
+
+    if (view->width < 8 || view->height < 8 ||
+        !(view->fov_x > 0 && view->fov_x < 180) ||
+        !(view->fov_y > 0 && view->fov_y < 180))
+        return false;
+
+    AngleVectors(view->viewangles, forward, right, up);
+    VectorSubtract(point, view->vieworg, delta);
+    depth = DotProduct(delta, forward);
+    if (!(depth > 0.01f))
+        return false;
+
+    nx = DotProduct(delta, right) / (depth * tanf(DEG2RAD(view->fov_x) * 0.5f));
+    ny = DotProduct(delta, up) / (depth * tanf(DEG2RAD(view->fov_y) * 0.5f));
+    if (!(nx >= -1 && nx <= 1 && ny >= -1 && ny <= 1))
+        return false;
+
+    *x = view->x + Q_rint((1 + nx) * view->width * 0.5f);
+    *y = view->y + Q_rint((1 - ny) * view->height * 0.5f);
+    return *x >= view->x + 4 && *x < view->x + view->width - 4 &&
+           *y >= view->y + 4 && *y < view->y + view->height - 4;
+}
+
+static void SCR_DrawAimDebug(void)
+{
+    int x, y;
+
+    if (!cl_aimdebug->integer || !cl.frame.valid)
+        return;
+
+    // Deliberately separate from crosshair/HUD toggles used by smoke tests.
+    R_SetScale(1);
+    R_ClearColor();
+    R_DrawString(8, r_config.height - 16, 0, MAX_STRING_CHARS,
+                 "EYE RAY DEBUG - WORLD ONLY / NO DAMAGE", scr.font_pic);
+    if (cl.aimDebugValid && SCR_ProjectAimPoint(&cl.refdef, cl.aimDebugPoint, &x, &y)) {
+        R_DrawFill32(x - 3, y - 3, 7, 7, MakeColor(0, 0, 0, 255));
+        R_DrawFill32(x - 1, y - 1, 3, 3, MakeColor(255, 220, 0, 255));
+    }
+}
+
+// Read-only planar diagnostic math. Signed deltas are in [-180, 180).
+static float SCR_OrientationYaw(float yaw)
+{
+    return yaw - 360.0f * floorf(yaw / 360.0f);
+}
+
+static bool SCR_OrientationMotion(const vec3_t velocity, float aim,
+                                  float *speed, float *yaw, float *delta)
+{
+    *speed = sqrtf(velocity[0] * velocity[0] + velocity[1] * velocity[1]);
+    *yaw = *delta = 0;
+    if (!isfinite(*speed) || !isfinite(aim) || *speed < 5)
+        return false;
+    *yaw = SCR_OrientationYaw(RAD2DEG(atan2f(velocity[1], velocity[0])));
+    *delta = SCR_OrientationYaw(*yaw - aim + 180) - 180;
+    return true;
+}
+
+static void SCR_DrawOrientationDebug(void)
+{
+    vec3_t velocity;
+    float aim, speed, move, delta;
+    char text[128];
+    bool moving;
+
+    if (!cl_orientdebug->integer || !cl.frame.valid || !cl.bsp ||
+        cl.frame.ps.pmove.pm_type != PM_NORMAL || cl.frame.ps.stats[STAT_HEALTH] <= 0)
+        return;
+    // Same pre-shoulder yaw used for the local player; never final camera yaw.
+    aim = cl.playerEntityAngles[YAW];
+    if (!isfinite(aim))
+        return;
+    // Explicit snapshot velocity, not keys/intent or a claim of predicted motion.
+    VectorScale(cl.frame.ps.pmove.velocity, 0.125f, velocity);
+    moving = SCR_OrientationMotion(velocity, aim, &speed, &move, &delta);
+    R_SetScale(1);
+    R_ClearColor();
+    R_DrawString(8, 32, 0, MAX_STRING_CHARS,
+                 "ORIENTATION DEBUG - READ ONLY / NO DAMAGE", scr.font_pic);
+    Q_snprintf(text, sizeof(text), "CLIENT AIM YAW %.1f", SCR_OrientationYaw(aim));
+    R_DrawString(8, 42, 0, MAX_STRING_CHARS, text, scr.font_pic);
+    if (cl.orientBodyValid && isfinite(cl.orientBodyYaw))
+        Q_snprintf(text, sizeof(text), "DRAW BODY YAW %.1f  BODY-AIM %+.1f",
+                   SCR_OrientationYaw(cl.orientBodyYaw),
+                   SCR_OrientationYaw(cl.orientBodyYaw - aim + 180) - 180);
+    else
+        Q_strlcpy(text, "DRAW BODY: unavailable in this view", sizeof(text));
+    R_DrawString(8, 52, 0, MAX_STRING_CHARS, text, scr.font_pic);
+    if (moving)
+        Q_snprintf(text, sizeof(text), "SNAP MOVE %.1f  SPEED %.1f  MOVE-AIM %+.1f",
+                   move, speed, delta);
+    else
+        Q_strlcpy(text, "SNAP MOVE: stationary (<5 horizontal units/sec) or invalid", sizeof(text));
+    R_DrawString(8, 62, 0, MAX_STRING_CHARS, text, scr.font_pic);
+}
+
 static void SCR_DrawActive(void)
 {
     // if full screen menu is up, do nothing at all
@@ -2326,6 +2428,8 @@ static void SCR_DrawActive(void)
 
     // draw all 2D elements
     SCR_Draw2D();
+    SCR_DrawAimDebug();
+    SCR_DrawOrientationDebug();
 }
 
 //=======================================================
