@@ -180,7 +180,18 @@ across 32 shoulder/orbit/crouch/pitch/pull-in combinations. Marker tests check
 viewport-center coordinates, active-player guards and independence from hidden
 HUD/crosshair toggles. Existing eye diagnostics and pose tests remain enabled.
 
-Normal and UI-disabled/variable-FPS builds pass. **Windows camera-first targeting
-acceptance is pending.** Mocked traces do not prove live BSP collision, server/
+Normal and UI-disabled/variable-FPS builds pass. **Basic Windows camera-first targeting
+and corner-obstruction acceptance passed.** Mocked traces do not prove live BSP collision, server/
 client timing or weapon correctness. FGD gains a command-only comment, no new
 entities or map keys. No generated binaries or assets are committed.
+
+## Accepted Windows checkpoint (screenshots 89/90)
+
+The user aimed at the stationary other player up close: camera `hit=entity`,
+`eye-distance=108.2`, character `path=range`, `target-gap=0.00`.
+Then from behind a pillar: camera `hit=entity`, `eye-distance=293.6`, character
+`path=world`, `target-gap=275.36`. This confirms camera intent and character
+obstruction remain separate in those static cases. Camera visibility did not
+remove the pillar from the character path. These checks do not establish attack
+reach, damage, moving/latency behavior, target locking or every camera setting.
+No repeat of this accepted baseline is required for later melee-only testing.

@@ -154,5 +154,7 @@ host-gated, non-firing `cameraaimcheck` and an optional `cl_cameraaimdebug 1` cy
 center marker. The server reconstructs the camera from bounded preferences and
 current authoritative state; clients do not submit camera positions/hits/targets.
 This is not playable melee yet and does not change existing stock weapons.
-Windows targeting/obstruction acceptance is pending; accepted pose checks need
-not be repeated.
+Windows close-target and pillar-obstruction checks passed: the camera can see an
+entity while the separate character path remains blocked by the pillar. This
+does not yet establish damage or melee reach; accepted pose checks need not be
+repeated.
