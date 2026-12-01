@@ -47,3 +47,8 @@
 
 # Local Python bytecode from developer tools/tests.
 __pycache__/
+
+# Registered sky-study outputs are regenerable local art.
+/mygame/env/*.sky-study.json
+/mygame/env/heathen_cloud_study*.tga
+/mygame/textures/heathen/sky.wal

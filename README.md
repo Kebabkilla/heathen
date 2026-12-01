@@ -81,3 +81,10 @@ Use the [two-client co-op smoke test](doc/coop-smoke-test.md) to check a
 local host and join-only guest with separate saved camera settings. Optional
 [FPS/ping diagnostics](doc/performance-diagnostics.md) help separate two-window
 rendering load from remote-movement/snapshot behavior without changing netcode.
+
+Next development diagnostic: [orientation readout](doc/orientation-debug.md)
+(`cl_orientdebug 1`) compares pre-camera client aim, captured body yaw and
+horizontal snapshot movement without altering turning or prediction. The
+[sky-study test](doc/sky-study-test.md) adds explicit six-identical-face registration,
+validated staging, FGD sky keys and a sky marker; seams are expected, final sky
+art is not claimed. Both await Windows visual checks.

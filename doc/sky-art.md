@@ -1,5 +1,9 @@
 # Make a retro sky in Material Maker 1.8
 
+The user has completed the first 128x128 study and supplied its graph/PNG.
+For a deliberately repeated six-face **test** in the game, follow
+[Sky study integration](sky-study-test.md). It is not a seamless finished sky.
+
 Start with the beginner walkthrough below. The later sections are optional
 background and the eventual skybox pipeline—not extra steps to do immediately.
 
@@ -359,13 +363,12 @@ sky face will use SURF_SKY while the outer brush shell continues sealing the map
 The worldspawn `sky` value selects the environment basename. Visible art does
 not automatically supply correct compiled sunlight or ambient illumination.
 
-Our current stager does **not** copy arbitrary `env` folders, the minimal FGD
-doesn't expose the planned sky setup, and the wall-texture importer is not a
-skybox importer. A separate small milestone must add validated sky staging,
-needed FGD fields/sky-marker material and a sealed-map lighting test. This guide
-makes no entity/FGD/map or staging changes. Do not use baseq2 or retail PAKs as a
-workaround.
+The new [sky-study test path](sky-study-test.md) now supplies registered six-face
+study staging, the existing worldspawn sky fields in FGD and a SURF_SKY marker
+material. Arbitrary env folders still are not copied. The wall-texture importer
+is not a skybox importer. Use the study path for the first sealed-map test; final
+projection-correct artwork remains a separate step. Do not use baseq2 or retail
+PAKs as a workaround.
 
-**Next action:** build/export the 128x128 cloud study in Material Maker and send
-its PNG plus graph screenshot. We'll tune that actual graph here, then move to
-a coherent panorama/cube source and finally the engine integration.
+**Current action:** the first cloud study was received. Try the explicitly
+limited sky-study integration, then refine the artwork into a coherent environment.

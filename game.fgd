@@ -6,6 +6,9 @@
 [
     message(string) : "Level title" : "Heathen camera test"
     gravity(integer) : "Gravity" : 800
+    sky(string) : "Sky environment basename (registered six-face env set)"
+    skyrotate(string) : "Sky rotation degrees per second" : "0"
+    skyaxis(string) : "Sky rotation axis" : "0 0 1"
 ]
 
 @BaseClass size(-16 -16 -24, 16 16 32) = PlayerStart

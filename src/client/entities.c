@@ -767,6 +767,12 @@ static void CL_AddPacketEntities(void)
                 ent.angles[ROLL] = -ent.angles[ROLL];
         }
 
+        if (cl_orientdebug->integer && s1->modelindex == MODELINDEX_PLAYER &&
+            s1->number == cl.frame.clientNum + 1) {
+            cl.orientBodyYaw = ent.angles[YAW];
+            cl.orientBodyValid = true;
+        }
+
         if (s1->morefx & EFX_FLASHLIGHT) {
             vec3_t forward, start, end;
             trace_t trace;
@@ -1548,6 +1554,7 @@ Emits all entities, particles, and lights to the refresh
 */
 void CL_AddEntities(void)
 {
+    cl.orientBodyValid = false;
     CL_CalcViewValues();
     CL_UpdateAimDebug();
     CL_FinishViewValues();

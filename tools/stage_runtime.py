@@ -20,6 +20,7 @@ from build_test_map import check_bsp, validate_map_name
 from generate_blockout import generate_assets
 from generate_runtime import generate_runtime_assets
 from import_texture import registered_imports
+from import_sky_study import registered_skies
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_CONFIGS = ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg',
@@ -110,6 +111,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
     # Only validated WAL/TGA/receipt triples in textures/imported are eligible.
     # Source PNGs and unrelated textures/archives are never recursively copied.
     imports = registered_imports(root / 'mygame')
+    skies = registered_skies(root / 'mygame')
 
     # Construct in a temporary sibling. Do not expose a partial runtime after
     # an input/copy/generation failure. TemporaryDirectory removes only its own
@@ -140,6 +142,11 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
             collection.mkdir(parents=True, exist_ok=True)
             for filename, data in imported_files.items():
                 (collection / filename).write_bytes(data)
+        for sky, sky_files in skies:
+            environment = game / 'env'
+            environment.mkdir(parents=True, exist_ok=True)
+            for filename, data in sky_files.items():
+                (environment / filename).write_bytes(data)
         # Make early startup rendering work even before the mod search path is
         # selected. These are identical generated originals, not retail data.
         (base / 'pics').mkdir()
@@ -159,6 +166,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
                     'asset_source': 'Original generated placeholders; GPL-2.0-or-later. '
                                     'Imported materials have separate source notes below.',
                     'imported_textures': [receipt for receipt, _ in imports],
+                    'sky_studies': [receipt for receipt, _ in skies],
                     'files': files}
         (stage / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
         if destination.exists() or destination.is_symlink():
@@ -167,6 +175,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
     print('STAGED:', destination)
     print('Map:', map_name)
     print('Registered imported textures:', len(imports))
+    print('Registered sky studies:', len(skies))
     print('Host / standalone launch:', destination / 'launch-test.cmd')
     print('Join-only launch (use a separate runtime folder):', destination / 'launch-join.cmd')
     print('Verify this snapshot in-game; existing runtimes and map sources are unchanged.')

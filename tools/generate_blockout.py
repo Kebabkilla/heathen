@@ -141,11 +141,20 @@ def material_wal(material):
     return header + b''.join(mips)
 
 
+def sky_marker_wal():
+    """Original editor marker with SURF_SKY (4), retaining solid brush contents."""
+    data = bytearray(blockout_wal())
+    struct.pack_into('<32s', data, 0, b'heathen/sky')
+    struct.pack_into('<I', data, 88, 4)
+    return bytes(data)
+
+
 def generate_assets(game_dir=GAME_DIR):
     """Write only named original assets; leave map sources/other textures intact."""
     outputs = [
         (Path(game_dir) / "pics" / "colormap.pcx", palette_pcx()),
         (Path(game_dir) / "textures" / "heathen" / "blockout.wal", blockout_wal()),
+        (Path(game_dir) / "textures" / "heathen" / "sky.wal", sky_marker_wal()),
     ]
     outputs.extend((Path(game_dir) / 'textures' / 'heathen' / (name + '.wal'),
                     material_wal(name)) for name in MATERIALS)

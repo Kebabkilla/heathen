@@ -68,7 +68,7 @@ class AssetTests(unittest.TestCase):
             self.assertEqual(sentinel.read_text(), "untouched")
             self.assertEqual(custom.read_bytes(), b'user-authored material, never overwritten')
             self.assertEqual(set(p.relative_to(root).as_posix() for p in paths),
-                             {"pics/colormap.pcx", "textures/heathen/blockout.wal"} |
+                             {"pics/colormap.pcx", "textures/heathen/blockout.wal", "textures/heathen/sky.wal"} |
                              {'textures/heathen/' + name + '.wal'
                               for name in generate_blockout.MATERIALS})
 

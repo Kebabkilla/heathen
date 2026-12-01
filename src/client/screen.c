@@ -2339,6 +2339,62 @@ static void SCR_DrawAimDebug(void)
     }
 }
 
+// Read-only planar diagnostic math. Signed deltas are in [-180, 180).
+static float SCR_OrientationYaw(float yaw)
+{
+    return yaw - 360.0f * floorf(yaw / 360.0f);
+}
+
+static bool SCR_OrientationMotion(const vec3_t velocity, float aim,
+                                  float *speed, float *yaw, float *delta)
+{
+    *speed = sqrtf(velocity[0] * velocity[0] + velocity[1] * velocity[1]);
+    *yaw = *delta = 0;
+    if (!isfinite(*speed) || !isfinite(aim) || *speed < 5)
+        return false;
+    *yaw = SCR_OrientationYaw(RAD2DEG(atan2f(velocity[1], velocity[0])));
+    *delta = SCR_OrientationYaw(*yaw - aim + 180) - 180;
+    return true;
+}
+
+static void SCR_DrawOrientationDebug(void)
+{
+    vec3_t velocity;
+    float aim, speed, move, delta;
+    char text[128];
+    bool moving;
+
+    if (!cl_orientdebug->integer || !cl.frame.valid || !cl.bsp ||
+        cl.frame.ps.pmove.pm_type != PM_NORMAL || cl.frame.ps.stats[STAT_HEALTH] <= 0)
+        return;
+    // Same pre-shoulder yaw used for the local player; never final camera yaw.
+    aim = cl.playerEntityAngles[YAW];
+    if (!isfinite(aim))
+        return;
+    // Explicit snapshot velocity, not keys/intent or a claim of predicted motion.
+    VectorScale(cl.frame.ps.pmove.velocity, 0.125f, velocity);
+    moving = SCR_OrientationMotion(velocity, aim, &speed, &move, &delta);
+    R_SetScale(1);
+    R_ClearColor();
+    R_DrawString(8, 32, 0, MAX_STRING_CHARS,
+                 "ORIENTATION DEBUG - READ ONLY / NO DAMAGE", scr.font_pic);
+    Q_snprintf(text, sizeof(text), "CLIENT AIM YAW %.1f", SCR_OrientationYaw(aim));
+    R_DrawString(8, 42, 0, MAX_STRING_CHARS, text, scr.font_pic);
+    if (cl.orientBodyValid && isfinite(cl.orientBodyYaw))
+        Q_snprintf(text, sizeof(text), "DRAW BODY YAW %.1f  BODY-AIM %+.1f",
+                   SCR_OrientationYaw(cl.orientBodyYaw),
+                   SCR_OrientationYaw(cl.orientBodyYaw - aim + 180) - 180);
+    else
+        Q_strlcpy(text, "DRAW BODY: unavailable in this view", sizeof(text));
+    R_DrawString(8, 52, 0, MAX_STRING_CHARS, text, scr.font_pic);
+    if (moving)
+        Q_snprintf(text, sizeof(text), "SNAP MOVE %.1f  SPEED %.1f  MOVE-AIM %+.1f",
+                   move, speed, delta);
+    else
+        Q_strlcpy(text, "SNAP MOVE: stationary (<5 horizontal units/sec) or invalid", sizeof(text));
+    R_DrawString(8, 62, 0, MAX_STRING_CHARS, text, scr.font_pic);
+}
+
 static void SCR_DrawActive(void)
 {
     // if full screen menu is up, do nothing at all
@@ -2373,6 +2429,7 @@ static void SCR_DrawActive(void)
     // draw all 2D elements
     SCR_Draw2D();
     SCR_DrawAimDebug();
+    SCR_DrawOrientationDebug();
 }
 
 //=======================================================
