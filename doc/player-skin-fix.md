@@ -89,3 +89,9 @@ No renderer, palette, light intensity or skin changes are made in response to
 this observation. Keep the original black-skin flood-fill fix separate from
 remaining lighting/art tuning. Actual current cvar values and map light settings
 would be needed to diagnose saturation rather than guessing from screenshots.
+
+The next diagnostic is now implemented as the opt-in
+[one-shot player lighting report](player-light-debug.md). It reuses the existing
+sample and reports skin/settings without changing brightness; the original skin
+flood-fill fix and gray art remain unchanged. Capture shadow and bright reports
+before choosing a fix. Actual Windows reports are still pending.

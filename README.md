@@ -96,3 +96,10 @@ without changing aim, camera, physics or remote-player poses. Default remains
 off; whole placeholder mesh only, not split torso/legs. The user confirmed the
 local turn behavior and debug values work on Windows. Remote synchronized pose
 and final player lighting are not claimed.
+
+For the remaining bright-player investigation, use the
+[one-shot player lighting report](doc/player-light-debug.md)
+(`gl_playerlightdebug 1`) in a solo third-person test: capture shadow and bright
+positions without changing lighting settings. It reports existing sampled/base
+RGB, selected skin and relevant settings; no lighting fix or global tuning is
+applied. Windows capture verification pending.
