@@ -1,5 +1,8 @@
 # Make a retro sky in Material Maker 1.8
 
+Start with the beginner walkthrough below. The later sections are optional
+background and the eventual skybox pipeline—not extra steps to do immediately.
+
 This guide focuses on **authoring the artwork in Material Maker**, using the
 noise, Blend, Colorize and Quantize workflow already used for Heathen textures.
 You don't need to move the artwork creation to Blender. The final environment
@@ -11,6 +14,169 @@ names below follow the user's existing 1.8 workflow; the operations matter more
 than exact port labels. This is a proposed recipe, not a supplied/tested .ptex
 graph. If a node or input differs, send its inspector screenshot rather than
 hunting for an assumed “Export Quake II Sky” button.
+
+## Complete beginner walkthrough: your first cloud image
+
+**Goal:** save an editable Material Maker project and export one opaque 128x128
+cloud PNG. This is an art study, **not yet a sky installed in the game**. No
+terminal commands, map editing, downloads, texture importer or game builds are
+needed for this exercise. Allow roughly 15-25 minutes.
+
+We will use only this chain:
+
+```text
+FBM -> Colorize -> Quantize -> Material: Albedo
+```
+
+A **node** is a processing box; a **port** is a small connector on its edge;
+a **wire** carries an image between nodes. Outputs are on the right, inputs on
+the left. Connecting a different output to an occupied input replaces its wire.
+The image updates automatically: there is no “run graph” step.
+
+### A. Open and save a new material
+
+1. Open Material Maker 1.8.
+2. Choose **File > New material**, not New paint project. A new material contains
+   a Material output node in the central graph. If an empty material already
+   opened automatically, you can use that instead.
+3. Choose **File > Save as**. Save outside generated game-runtime folders, e.g.
+   in your existing art-work folder as **`heathen_sky_cloud_study.ptex`**.
+   The .ptex file is the editable recipe; it is not a game texture.
+4. Identify the central graph, Library panel, 2D preview and 3D preview. We will
+   judge the flat **2D preview**, not reflections/lighting on the 3D sphere.
+5. Set your Static PBR Material output resolution to **128x128** as in your
+   existing texture project. If the exact resolution control isn't visible,
+   don't change unrelated settings: we will also explicitly check export size.
+   No Emboss/buffer nodes are needed for this first graph.
+
+### B. Add the FBM noise node
+
+6. Move the mouse over an empty part of the graph and press **Space**. This opens
+   the node menu. Right-click in empty graph space is another documented route.
+7. Type **FBM** into the menu's filter/search field. Choose the ordinary **2D
+   Noise / FBM** node—not 3D Texture FBM or an SDF node. Alternatively drag FBM
+   from the Library into the graph.
+8. Click the FBM node's title. Its grayscale output should appear in the 2D
+   preview. Drag the title to place the node on the left of your graph.
+9. Set its parameters to these starting values (press Enter to accept typed
+   values):
+
+   | Parameter | Starting value |
+   | --- | --- |
+   | Noise | Perlin, if offered |
+   | X scale | 3 |
+   | Y scale | 3 |
+   | Folds | 0 |
+   | Iterations | 3 |
+   | Persistence (may be labeled Persistance) | 0.5 |
+   | Lacunarity, if exposed | 2 |
+   | Offset | Leave its default |
+
+   Leave any parameters not listed alone. The preview should contain several
+   broad gray cloud-like regions. These are starting settings, not an exact
+   recreation of a screenshot; noise seeds and node variants can differ.
+10. If the image looks like tiny gravel, check that you didn't choose the 3D/SDF
+    node, set X/Y scale near 20, or enable Folds. Don't add detail noise yet.
+
+### C. Create a sky-colored Colorize node
+
+11. We can avoid manually editing gradient handles: Material Maker 1.8 documents
+    a shortcut that creates a Colorize node from pasted HTML colors.
+12. Copy **only this next line**, including the # characters:
+
+    ```text
+    #30394F #515B73 #858D9E #ADB2BE
+    ```
+
+    This is color data to paste into Material Maker, **not a terminal command**.
+13. Click empty graph space (not a number/text entry) and press **Ctrl+V**.
+    A **Colorize** node should appear with those colors in its gradient. Move
+    it to the right of FBM. If it doesn't appear, add Filter / Colorize from the
+    Space menu instead; select its gradient control to edit the endpoint colors.
+    If that editor is unclear, send its screenshot rather than guessing.
+14. Drag from the **right-side FBM output connector** to the **left-side
+    Colorize input connector**. Release on the connector, not on the node title.
+15. Click Colorize's title. The 2D preview should now be blue-gray cloud shapes.
+    Dark noise maps to the gradient's left end, light noise to the right end.
+    If you still see grayscale, check that Colorize—not FBM—is selected.
+
+This deliberately simple gradient colors the open sky and clouds together.
+Separate masks/horizon gradients can come later; don't build them yet.
+
+### D. Add the final color bands
+
+16. In empty graph space, press Space, search **Quantize**, and add the ordinary
+    2D Filter / Quantize node to the right of Colorize.
+17. Connect **Colorize output -> Quantize input**. If the node exposes several
+    image slots, use the first input/output pair.
+18. Set **Steps = 12**. Click Quantize's title to preview its result.
+19. Compare 8, 12 and 16 Steps, then leave the version you prefer. Lower values
+    give stronger banding; they don't change pixel dimensions. This is not a
+    promise of exactly 12 total image colors.
+20. Connect **Quantize output -> Albedo input of the Material node**. Do not
+    connect it to Normal, Roughness, Metallic or Height. The 3D material preview
+    may change, but the selected Quantize output in the 2D view is our reference.
+
+If you connected the wrong port, drag the connected input away into empty space
+and release to disconnect, then reconnect. If something unexpected is created,
+use **Edit > Undo**. To find lost nodes, use **View > Center view**.
+
+### E. Check without adding extra effects
+
+21. Select Quantize again. In Preview2D, keep your **Filter: None** setting.
+    Right-click the 2D preview for its display options; reset zoom/position if
+    needed. A preview post-process is not proof of exported pixel dimensions.
+22. Look for broad clouds and a restrained palette—not moss-like black outlines,
+    bright speckles or fine stone noise. No Emboss, Warp, second noise or Blend
+    node is required to finish this first exercise.
+23. If clouds are too busy, reduce FBM Iterations from 3 to **2**. If too many
+    cloud groups fill the image, reduce X/Y scale from 3 to **2**. Change one
+    setting, reselect Quantize, and inspect before changing something else.
+24. **Ctrl+S** to save the editable graph.
+
+### F. Export the actual final image
+
+25. Click **Quantize's output port** to ensure that exact output is shown in the
+    first 2D preview. Don't export the grayscale FBM output by accident.
+26. Right-click inside the **2D preview**, and choose its image export action.
+    The 1.8 manual documents export of the previewed node here; wording/layout
+    can vary. Use the still-image export, **not Export animation**.
+27. In the export controls, choose **PNG** and **128x128** (or a square size of
+    128 if a single dimension control is used). Save as **`sky_cloud_study.png`**
+    beside the .ptex project, not in a build-runtime folder. If you can't find
+    the size control, send a screenshot of the export dialog before proceeding.
+28. In Windows Explorer, right-click the PNG > **Properties > Details**. Confirm
+    **Width 128 pixels, Height 128 pixels**. An enlarged editor preview is not
+    a substitute for this check. Export opaque color, not transparent clouds.
+29. Send **the PNG and one screenshot showing the whole connected graph**.
+    Keep the .ptex file so edits remain procedural.
+
+**Stop here for the first sky-art checkpoint.** Do not run the wall importer,
+change the map ceiling, generate six unrelated pictures or install this square
+as a skybox. The later sections explain why projection/export is separate. The
+art task need not block continuing game-code milestones.
+
+### Beginner troubleshooting
+
+| What you see | What to check |
+| --- | --- |
+| Gray image | Select Colorize/Quantize, not FBM; check the Colorize input wire |
+| Stripes instead of clouds | Colorize may be showing its default input because FBM isn't connected |
+| Uniform color | Inspect FBM first, then check gradient colors and the selected preview output |
+| Blue-gray clouds in 2D, odd lighting on sphere | Use 2D to judge art; sphere lighting isn't exported sky illumination |
+| New nodes when trying to connect | Release wires on ports, not blank space |
+| 1024x1024 PNG | Correct the image export size; preview zoom didn't set file dimensions |
+| Entire graph is slow | Remove optional effects, inspect resolution-owning nodes, stay at the study size |
+
+### References checked for this walkthrough
+
+Material Maker's **1.8-tag** documentation (not a claimed GUI test):
+
+- [First steps / adding and connecting nodes](https://github.com/RodZill4/material-maker/blob/1.8/material_maker/doc/user_interface_first_steps.rst)
+- [Graph controls](https://github.com/RodZill4/material-maker/blob/1.8/material_maker/doc/user_interface_graph_panel.rst)
+- [Colorize, including paste-colors shortcut](https://github.com/RodZill4/material-maker/blob/1.8/material_maker/doc/node_filter_colorize.rst)
+- [FBM parameters](https://github.com/RodZill4/material-maker/blob/1.8/material_maker/doc/node_noise_fbm.rst)
+- [2D preview and node-image export](https://github.com/RodZill4/material-maker/blob/1.8/material_maker/doc/user_interface_2d_preview_panel.rst)
 
 ## First target: quiet overcast fantasy sky
 
