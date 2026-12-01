@@ -1258,6 +1258,49 @@ static void CL_ParseSetting(void)
     }
 }
 
+// Complete replacement batches, validated before touching cached live poses.
+static void CL_ParseRemotePoses(void)
+{
+    byte bytes[HEATHEN_POSE_BYTES];
+    pose_wire_batch_t batch;
+    bool seen[MAX_CLIENTS] = { false };
+    unsigned i, length;
+
+    for (i = 0; i < HEATHEN_POSE_HEADER; i++)
+        bytes[i] = MSG_ReadByte();
+    if (bytes[5] > HEATHEN_POSE_LIMIT)
+        Com_Error(ERR_DROP, "Oversized Heathen pose batch");
+    length = HEATHEN_POSE_HEADER + bytes[5] * HEATHEN_POSE_RECORD;
+    for (; i < length; i++)
+        bytes[i] = MSG_ReadByte();
+    if (!PoseWire_Decode(&batch, bytes, length))
+        Com_Error(ERR_DROP, "Invalid Heathen pose v1 batch");
+    if (!cl.poseFollow || cls.demo.playback || batch.tick <= cl.remotePoseTick)
+        return;
+    for (i = 0; i < batch.count; i++) {
+        const pose_wire_entry_t *entry = &batch.entries[i];
+        remote_pose_t *pose = &cl.remotePoses[entry->number - 1];
+        unsigned elapsed = cls.realtime - pose->received;
+        float yaw = SHORT2ANGLE(entry->yaw);
+        int event = cl_entities[entry->number].current.event;
+
+        pose->from_yaw = pose->valid && elapsed <= HEATHEN_POSE_TTL &&
+                         pose->generation == entry->generation &&
+                         event != EV_PLAYER_TELEPORT && event != EV_OTHER_TELEPORT ?
+                         PoseWire_Yaw(pose->from_yaw, pose->yaw, elapsed) : yaw;
+        pose->yaw = yaw;
+        pose->received = cls.realtime;
+        pose->generation = entry->generation;
+        pose->flags = entry->flags;
+        pose->valid = true;
+        seen[entry->number - 1] = true;
+    }
+    for (i = 0; i < MAX_CLIENTS; i++)
+        if (!seen[i])
+            cl.remotePoses[i].valid = false;
+    cl.remotePoseTick = batch.tick;
+}
+
 /*
 =====================
 CL_ParseServerMessage
@@ -1304,6 +1347,10 @@ void CL_ParseServerMessage(void)
         badbyte:
             Com_Error(ERR_DROP, "%s: illegible server message: %d", __func__, cmd);
             break;
+
+        case svc_heathen_pose:
+            CL_ParseRemotePoses();
+            continue; // Do not copy the private channel to demos or GTV.
 
         case svc_nop:
             break;
@@ -1469,6 +1516,10 @@ bool CL_SeekDemoMessage(void)
         switch (cmd) {
         default:
             Com_Error(ERR_DROP, "%s: illegible server message: %d", __func__, cmd);
+            break;
+
+        case svc_heathen_pose:
+            CL_ParseRemotePoses();
             break;
 
         case svc_nop:

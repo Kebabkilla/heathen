@@ -124,3 +124,22 @@ bounded leg-facing adjustment; torso remains aim-facing. No input/prediction or
 remote-pose changes. The user confirmed the requested local movement checks
 are correct on Windows; remote synchronization and production animation quality
 are not inferred from that acceptance.
+
+Co-op foundation after merged PR #7: [server-owned pose baseline](doc/server-pose-baseline.md).
+Host `g_posecheck 1` enables private per-player pose planning from actual server
+inputs; `cmd posecheck` reports connected slots to the requester. Shared turn math
+preserves the accepted client preview. This does **not** transmit/render remote
+split poses by itself, and does not repurpose aim-facing network angles. Windows
+host/guest reports confirm separate slots and moving-player isolation. The
+separate transport/remote draw milestone is described below.
+
+The next opt-in step is [live remote split rendering](doc/remote-pose-preview.md):
+host `g_posebroadcast 1`, updated observer `posefollow 1`. A versioned, bounded,
+unreliable private side-channel supplies server leg yaw/bank; ordinary entity
+angles remain aim-facing. No traffic to unsubscribed clients, no movement changes.
+This is generated-placeholder/live-only (not standard demo/MVD support or a final
+character protocol). The user accepted the basic Windows local/remote preview
+behavior after confirming the separate controls. For your own character,
+`bodypreview 1` now enables all three local preview switches together;
+`bodypreview 0` disables them, and `bodypreview` reports individual states. This
+local-only shortcut does not subscribe to remote poses or change the host gate.

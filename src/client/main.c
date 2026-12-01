@@ -2659,8 +2659,62 @@ void cl_timeout_changed(cvar_t *self)
     self->integer = 1000 * Cvar_ClampValue(self, 0, 24 * 24 * 60 * 60);
 }
 
+// Local convenience only: never negotiate the remote pose channel here.
+static void CL_BodyPreview_f(void)
+{
+    const char *value;
+
+    if (Cmd_Argc() == 1) {
+        Com_Printf("Local body preview: turn=%d split=%d gait=%d\n",
+                   cl_bodyturnpreview->integer, cl_splitbodypreview->integer,
+                   cl_legmotionpreview->integer);
+        Com_Printf("Remote players use posefollow separately (updated Heathen host/client only).\n");
+        return;
+    }
+    if (Cmd_Argc() != 2 || (strcmp(Cmd_Argv(1), "0") && strcmp(Cmd_Argv(1), "1"))) {
+        Com_Printf("Usage: bodypreview 0|1 (all three local preview switches)\n");
+        return;
+    }
+    value = Cmd_Argv(1);
+    Cvar_Set("cl_bodyturnpreview", value);
+    Cvar_Set("cl_splitbodypreview", value);
+    Cvar_Set("cl_legmotionpreview", value);
+    Com_Printf("Local body preview %s; remote pose subscription unchanged.\n",
+               cl_bodyturnpreview->integer ? "enabled" : "disabled");
+}
+
+// Manual opt-in, never archived or auto-sent to arbitrary servers.
+static void CL_PoseFollow_f(void)
+{
+    int i, count = 0;
+    if (Cmd_Argc() == 1) {
+        for (i = 0; i < MAX_CLIENTS; i++)
+            if (cl.remotePoses[i].valid && cls.realtime - cl.remotePoses[i].received <= HEATHEN_POSE_TTL)
+                count++;
+        Com_Printf("Pose follow requested=%d tick=%u fresh entries=%d\n",
+                   cl.poseFollow, cl.remotePoseTick, count);
+        return;
+    }
+    if (Cmd_Argc() != 2 || (strcmp(Cmd_Argv(1), "0") && strcmp(Cmd_Argv(1), "1"))) {
+        Com_Printf("Usage: posefollow 0|1 (updated Heathen host/client only)\n");
+        return;
+    }
+    if (cls.state != ca_active || cls.demo.playback) {
+        Com_Printf("Pose follow requires a live active connection, not a demo.\n");
+        return;
+    }
+    cl.poseFollow = !strcmp(Cmd_Argv(1), "1");
+    memset(cl.remotePoses, 0, sizeof(cl.remotePoses));
+    cl.remotePoseTick = 0;
+    CL_ClientCommand(cl.poseFollow ? "posecap 1" : "posecap 0");
+    Com_Printf("Pose follow %s; private v1 requires host g_posebroadcast 1.\n",
+               cl.poseFollow ? "requested" : "disabled");
+}
+
 static const cmdreg_t c_client[] = {
     { "cmd", CL_ForwardToServer_f },
+    { "bodypreview", CL_BodyPreview_f },
+    { "posefollow", CL_PoseFollow_f },
     { "pause", CL_Pause_f },
     { "pingservers", CL_PingServers_f },
     { "skins", CL_Skins_f },

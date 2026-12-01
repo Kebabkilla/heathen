@@ -503,46 +503,12 @@ static void CL_ApplyPlayerFrameStyle(entity_t *ent)
 // the cone it catches up at a bounded speed; moving aligns the mesh to aim.
 static float CL_BodyTurnStep(float body, float aim, bool moving, float seconds)
 {
-    float delta, step;
-
-    delta = aim - body;
-    delta -= 360.0f * floorf((delta + 180) / 360.0f);
-    if (!moving) {
-        if (fabsf(delta) <= 45)
-            return body;
-        delta -= copysignf(45, delta);
-    }
-    step = (moving ? 360 : 180) * seconds;
-    delta = max(-step, min(step, delta));
-    body += delta;
-    return body - 360.0f * floorf(body / 360.0f);
+    return PlayerPose_Turn(body, aim, moving, seconds);
 }
 
-// Four-way plan relative to aim. Keep the previous sector until 55 degrees
-// from its center, avoiding rapid bank flips around the 45-degree boundaries.
 static float CL_LegMotionTarget(float aim, float vx, float vy, int *bank)
 {
-    static const float centers[] = { 0, 180, 90, -90 };
-    float movement = RAD2DEG(atan2f(vy, vx));
-    float relative = movement - aim;
-    float distance, target;
-
-    relative -= 360.0f * floorf((relative + 180) / 360.0f);
-    if (*bank < 0 || *bank > 3)
-        *bank = 0;
-    distance = relative - centers[*bank];
-    distance -= 360.0f * floorf((distance + 180) / 360.0f);
-    if (fabsf(distance) > 55) {
-        if (fabsf(relative) <= 45)
-            *bank = 0;
-        else if (fabsf(relative) >= 135)
-            *bank = 1;
-        else
-            *bank = relative > 0 ? 2 : 3;
-    }
-    target = relative - centers[*bank];
-    target -= 360.0f * floorf((target + 180) / 360.0f);
-    return aim + max(-45.0f, min(45.0f, target));
+    return PlayerPose_LegTarget(aim, vx, vy, bank);
 }
 
 static void CL_UpdateBodyTurnPreview(void)
@@ -663,6 +629,52 @@ static bool CL_AddSplitBodyPreview(const entity_t *ent, int number, int modelind
     part.angles[PITCH] = part.angles[ROLL] = 0;
     part.model = cl.splitBodyUpper;
     part.angles[YAW] = cl.playerEntityAngles[YAW];
+    V_AddEntity(&part);
+    return true;
+}
+
+// Observer-only split draw. Never extrapolate remote movement or replace aim.
+static bool CL_AddRemoteBodyPreview(const entity_t *ent, int number, int modelindex, unsigned effects)
+{
+    const remote_pose_t *pose;
+    entity_t part;
+    unsigned elapsed;
+
+    if (!cl.poseFollow || cls.demo.playback || number < 1 || number > MAX_CLIENTS ||
+        number == cl.frame.clientNum + 1 || modelindex != MODELINDEX_PLAYER || effects ||
+        (ent->flags & (RF_BEAM | RF_USE_DISGUISE | RF_SHELL_MASK)) ||
+        ent->frame < 0 || ent->frame >= 173 || ent->oldframe < 0 || ent->oldframe >= 173)
+        return false;
+    if (cl_entities[number].current.event == EV_PLAYER_TELEPORT ||
+        cl_entities[number].current.event == EV_OTHER_TELEPORT)
+        return false; // Do not blend an old leg pose across an entity teleport.
+    pose = &cl.remotePoses[number - 1];
+    elapsed = cls.realtime - pose->received;
+    if (!pose->valid || elapsed > HEATHEN_POSE_TTL)
+        return false;
+    if (!cl.splitBodyRegistered) {
+        cl.splitBodyRegistered = true;
+        cl.splitBodyBase = R_RegisterModel("players/male/tris.md2");
+        cl.splitBodyUpper = R_RegisterModel("players/heathen_preview/upper.md2");
+        cl.splitBodyLower = R_RegisterModel("players/heathen_preview/lower.md2");
+    }
+    if (!cl.legMotionRegistered) {
+        cl.legMotionRegistered = true;
+        cl.splitBodyDirectional = R_RegisterModel("players/heathen_preview/legs4.md2");
+    }
+    if (!cl.splitBodyBase || ent->model != cl.splitBodyBase ||
+        !cl.splitBodyUpper || !cl.splitBodyDirectional)
+        return false;
+    part = *ent;
+    part.angles[PITCH] = part.angles[ROLL] = 0;
+    part.model = cl.splitBodyDirectional;
+    part.angles[YAW] = PoseWire_Yaw(pose->from_yaw, pose->yaw, elapsed);
+    CL_ApplyLegMotionFrames(&part, pose->flags & 3, (pose->flags & HEATHEN_POSE_MOVING) != 0);
+    V_AddEntity(&part);
+    part = *ent;
+    part.angles[PITCH] = part.angles[ROLL] = 0;
+    part.model = cl.splitBodyUpper;
+    // Interpolated entity yaw is still server aim, not lower-body facing.
     V_AddEntity(&part);
     return true;
 }
@@ -1038,7 +1050,8 @@ static void CL_AddPacketEntities(void)
         ent.scale = s1->scale;
 
         // Optional split replaces only the main draw, never linked effects.
-        if (!CL_AddSplitBodyPreview(&ent, s1->number, s1->modelindex, effects))
+        if (!CL_AddSplitBodyPreview(&ent, s1->number, s1->modelindex, effects) &&
+            !CL_AddRemoteBodyPreview(&ent, s1->number, s1->modelindex, effects))
             V_AddEntity(&ent);
 
         // color shells generate a separate entity for the main model

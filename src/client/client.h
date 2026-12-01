@@ -21,6 +21,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #pragma once
 
 #include "shared/shared.h"
+#include "shared/player_pose.h"
+#include "shared/pose_wire.h"
 #include "shared/list.h"
 
 #include "common/bsp.h"
@@ -95,6 +97,14 @@ typedef struct {
 } centity_t;
 
 extern centity_t    cl_entities[MAX_EDICTS];
+
+typedef struct {
+    bool        valid;
+    float       from_yaw, yaw;
+    unsigned    received;
+    uint16_t    generation;
+    byte        flags;
+} remote_pose_t;
 
 #define MAX_CLIENTWEAPONMODELS        256       // PGM -- upped from 16 to fit the chainfist vwep
 
@@ -266,6 +276,9 @@ typedef struct {
     qhandle_t   splitBodyLower;
     qhandle_t   splitBodyDirectional;
     bool        legMotionRegistered;
+    bool        poseFollow; // Explicit connection-local private capability.
+    uint32_t    remotePoseTick;
+    remote_pose_t remotePoses[MAX_CLIENTS];
     bool        legMotionActive;
     int         legMotionBank;  // forward, backward, left, right (preview only)
 

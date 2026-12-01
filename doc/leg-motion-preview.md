@@ -137,3 +137,10 @@ walk/crouch/idle/non-locomotion ranges and stepped interpolation.
 Normal and UI-disabled/variable-FPS builds compile. Local Windows behavior is
 user-accepted as recorded above; automated checks and local acceptance are not
 proof of final animation or multiplayer quality. All preview defaults remain off.
+
+## Next co-op foundation
+
+The [server pose baseline](server-pose-baseline.md) reuses the accepted pure math
+in the game DLL with server-owned inputs. This private state/report is not yet
+snapshot transport or remote split rendering. All local preview defaults and
+existing aim-facing network fields retain their previous meaning.

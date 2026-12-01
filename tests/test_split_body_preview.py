@@ -63,7 +63,7 @@ class SplitBodyTests(unittest.TestCase):
         self.assertIn('cl.splitBodyBase = cl.splitBodyUpper = cl.splitBodyLower = 0;', prep)
         source = (ROOT / 'src/client/entities.c').read_text()
         packet = extract_function(source, 'static void CL_AddPacketEntities(void)')
-        self.assertIn('if (!CL_AddSplitBodyPreview(&ent, s1->number, s1->modelindex, effects))\n            V_AddEntity(&ent);', packet)
+        self.assertIn('if (!CL_AddSplitBodyPreview(&ent, s1->number, s1->modelindex, effects) &&\n            !CL_AddRemoteBodyPreview(&ent, s1->number, s1->modelindex, effects))\n            V_AddEntity(&ent);', packet)
         self.assertLess(packet.index('custom_alpha *= cl.thirdPersonAlpha;'), packet.index('CL_AddSplitBodyPreview(&ent'))
         for config in (ROOT / 'mygame').glob('*.cfg'):
             self.assertNotIn('cl_splitbodypreview', config.read_text())
