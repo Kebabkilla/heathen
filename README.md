@@ -121,4 +121,6 @@ The next default-off experiment is [four-way leg motion](doc/leg-motion-preview.
 (`cl_legmotionpreview 1`, in addition to both body/split toggles). Grounded snapshot
 velocity selects forward/back/left/right lower pose banks with hysteresis and
 bounded leg-facing adjustment; torso remains aim-facing. No input/prediction or
-remote-pose changes. Windows visual acceptance pending.
+remote-pose changes. The user confirmed the requested local movement checks
+are correct on Windows; remote synchronization and production animation quality
+are not inferred from that acceptance.

@@ -68,7 +68,7 @@ clears the cached handle. Turn this prototype off for custom art replacing the
 reserved male placeholder path; it does not inspect arbitrary models for support.
 No automatic default promotion. No global brightness or skin-color changes.
 
-## Windows test (pending)
+## Windows test (local behavior accepted)
 
 Close the game, then update/build in the Windows build prompt:
 
@@ -118,8 +118,11 @@ Close console and look level in moderate light:
 8. `cl_legmotionpreview 0` restores the previously accepted split behavior.
    Existing split/body toggles also retain their disabling behavior.
 
-Report forward/back/strafe/diagonal/crouch behavior or send a short clip. No new
-lighting reports needed. Remote synchronized directional poses are not implemented.
+The user confirmed "everything is correct" in response to the requested
+forward/backward/strafe/diagonal/crouched behavior checks. This accepts the local
+four-way leg-motion milestone on Windows. No repeat capture is required for this
+baseline. This is user-reported acceptance, not a separately measured animation
+quality or network test. Remote synchronized directional poses are not implemented.
 
 ## Automated verification
 
@@ -131,5 +134,6 @@ upper frame isolation, alpha/backlerp preservation and no duplicate full body.
 Decoded assets verify all 792 frames, MD2 limits/indices, sign/direction of travel,
 no lateral box crossing, and unchanged lifts/normals. Frame-remap tests cover
 walk/crouch/idle/non-locomotion ranges and stepped interpolation.
-Normal and UI-disabled/variable-FPS builds compile. Live Windows acceptance is
-pending; automated checks are not proof of final animation or multiplayer quality.
+Normal and UI-disabled/variable-FPS builds compile. Local Windows behavior is
+user-accepted as recorded above; automated checks and local acceptance are not
+proof of final animation or multiplayer quality. All preview defaults remain off.
