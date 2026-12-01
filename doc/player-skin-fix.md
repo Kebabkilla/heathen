@@ -12,8 +12,11 @@ boundary to propagate, and the fallback fill is index 0 (black).
 A regression test extracts the actual renderer flood-fill types/macros/function
 and runs it against decoded generated PCX data. The previous uniform skin turns
 entirely black. The fixed skin remains byte-identical after that same function.
-This proves a concrete asset/load-path defect; Windows rendering acceptance
-remains pending, and other lighting issues aren't ruled out globally.
+The user subsequently confirmed “it's working” on Windows and supplied a lit
+stair-room screenshot with a visible bright player rather than a black silhouette.
+This accepts the black-skin fix in that test. Final character lighting/art,
+shadow behavior and separate remote-player checks are not inferred from it;
+the player is very bright in the screenshot, not accepted final shading.
 
 ## Minimal asset fix
 
