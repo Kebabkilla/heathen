@@ -104,5 +104,6 @@ positions without changing lighting settings. It reports existing sampled/base
 RGB, selected skin and relevant settings; no lighting fix or global tuning is
 applied. Windows bright/shadow reports were received. The resulting
 [placeholder hard-edge normal correction](doc/placeholder-normals.md) fixes
-all-up vertex normals without changing skin albedo or global lighting; stage a
-fresh runtime to test face-to-face shading. Visual acceptance is pending.
+all-up vertex normals without changing skin albedo or global lighting. The user
+confirmed correct face shading on Windows; bright-room saturation remains visible
+and is not claimed fixed.

@@ -64,7 +64,7 @@ stop clipping under strong lights. Upward/light-facing faces may remain white.
 Don't lower global light settings to conceal asset issues during this comparison.
 Final skin albedo/art tuning, if still needed, is a separate testable decision.
 
-## Windows visual test (pending)
+## Windows visual test (face shading accepted)
 
 Close old games. Update in the checkout:
 
@@ -110,5 +110,13 @@ against actual engine `bytedirs`, coplanarity, clockwise winding, 24 stored but
 Existing all-frame tests continue to verify model bounds, crouch/locomotion and
 linked-model containment using the split vertex layout. Analytical regression
 reproduces old upward-normal saturation and confirms varied face factors, while
-explicitly retaining the possibility of saturated faces. Tests do not substitute
-for the pending Windows rendering acceptance.
+explicitly retaining the possibility of saturated faces.
+
+The user subsequently supplied two bright-room images and one shadow-room image
+and confirmed "it is shading correctly". The shadow image visibly differentiates
+top and vertical faces. This accepts the local face-normal/shading correction on
+Windows. The bright images still show a near-white figure, so complete removal of
+bright-light saturation is not accepted or claimed. Remote shading, all animated
+poses and final character art remain separate checks; still screenshots do not
+establish those results. No renderer/skin/light adjustment accompanies this
+acceptance record.

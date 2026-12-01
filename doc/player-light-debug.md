@@ -103,8 +103,8 @@ capture the cvar is 0 again, so rearm it for the second location.
 1. Our skin is opaque grayscale index 144 except for the black flood-fill guard.
 2. At capture time the asset generator wrote MD2 normal index 5 for every
    vertex in every frame. The [hard-edge normal correction](placeholder-normals.md)
-   now replaces that defect with face-specific normals; Windows visual acceptance
-   of the corrected assets remains pending.
+   now replaces that defect with face-specific normals; the user confirmed correct
+   face shading on Windows. Bright-light saturation remains visible.
 3. `src/refresh/texture.c` registers `intensity` default 2. In the nonshader
    path its intensity table maps 144 * 2 to 255 (clamped); gamma/hardware path
    conditions also matter. Shader paths instead apply intensity during drawing
