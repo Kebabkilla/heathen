@@ -21,6 +21,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #pragma once
 
 #include "shared/shared.h"
+#include "shared/player_pose.h"
 #include "shared/list.h"
 
 #include "common/bsp.h"

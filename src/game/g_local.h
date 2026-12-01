@@ -18,6 +18,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 // g_local.h -- local definitions for game module
 
 #include "shared/shared.h"
+#include "shared/player_pose.h"
 #include "shared/list.h"
 #include "shared/m_flash.h"
 
@@ -532,6 +533,7 @@ extern  cvar_t  *bob_roll;
 
 extern  cvar_t  *sv_cheats;
 extern  cvar_t  *g_aimcheck;
+extern  cvar_t  *g_posecheck;
 extern  cvar_t  *maxclients;
 extern  cvar_t  *maxspectators;
 
@@ -870,6 +872,22 @@ typedef struct {
 
 // this structure is cleared on each PutClientInServer(),
 // except for 'client->pers'
+// Transient server pose baseline; deliberately not a snapshot/savegame field.
+// This does not replace s.angles (aim-facing) or the current animation contract.
+typedef struct {
+    bool        valid;
+    bool        moving;
+    bool        grounded;
+    bool        crouched;
+    float       aim_yaw;
+    float       lower_yaw;
+    float       speed;
+    int         bank;
+    int         frame;
+    int         spawn_frame;
+    vec3_t      origin;
+} server_pose_t;
+
 struct gclient_s {
     // known to server
     player_state_t  ps;             // communicated by server to clients
@@ -953,6 +971,10 @@ struct gclient_s {
 
     edict_t     *chase_target;      // player we are chasing
     bool        update_chase;       // need to update chase info?
+
+    server_pose_t pose;
+    bool        pose_reported;
+    int         pose_report_frame;
 };
 
 struct edict_s {

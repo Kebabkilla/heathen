@@ -903,6 +903,47 @@ static void Cmd_AimCheck_f(edict_t *ent)
                Distance(path.endpos, intent.endpos));
 }
 
+// Read-only, requester-only dump of host-computed plans for connected players.
+static void Cmd_PoseCheck_f(edict_t *ent)
+{
+    gclient_t *client = ent->client;
+    int i;
+
+    if (!g_posecheck->value) {
+        gi.cprintf(ent, PRINT_HIGH, "Pose check disabled; host must set g_posecheck 1.\n");
+        return;
+    }
+    if (gi.argc() != 1) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd posecheck (no pose/target arguments).\n");
+        return;
+    }
+    if (client->pose_reported && level.framenum >= client->pose_report_frame &&
+        level.framenum - client->pose_report_frame < BASE_FRAMERATE)
+        return;
+    client->pose_reported = true;
+    client->pose_report_frame = level.framenum;
+    gi.cprintf(ent, PRINT_HIGH, "SERVER POSE CHECK tick=%d - PLAN ONLY / NO REMOTE SPLIT DRAW\n",
+               level.framenum);
+    for (i = 0; i < game.maxclients && i < MAX_CLIENTS; i++) {
+        const edict_t *player = &g_edicts[i + 1];
+        const server_pose_t *pose;
+
+        if (!player->inuse || !player->client || !player->client->pers.connected)
+            continue;
+        pose = &player->client->pose;
+        if (!pose->valid || player->health <= 0 || player->deadflag ||
+            player->client->resp.spectator ||
+            level.framenum < pose->frame || level.framenum - pose->frame > 1) {
+            gi.cprintf(ent, PRINT_HIGH, "slot=%d pose unavailable/inactive\n", i + 1);
+            continue;
+        }
+        gi.cprintf(ent, PRINT_HIGH,
+                   "slot=%d tick=%d aim=%.1f legs=%.1f bank=%d moving=%d ground=%d crouch=%d speed=%.1f\n",
+                   i + 1, pose->frame, pose->aim_yaw, pose->lower_yaw, pose->bank,
+                   pose->moving, pose->grounded, pose->crouched, pose->speed);
+    }
+}
+
 /*
 =================
 ClientCommand
@@ -941,7 +982,9 @@ void ClientCommand(edict_t *ent)
     if (level.intermission_framenum)
         return;
 
-    if (Q_stricmp(cmd, "aimcheck") == 0)
+    if (Q_stricmp(cmd, "posecheck") == 0)
+        Cmd_PoseCheck_f(ent);
+    else if (Q_stricmp(cmd, "aimcheck") == 0)
         Cmd_AimCheck_f(ent);
     else if (Q_stricmp(cmd, "use") == 0)
         Cmd_Use_f(ent);

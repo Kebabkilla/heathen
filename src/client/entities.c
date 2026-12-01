@@ -503,46 +503,12 @@ static void CL_ApplyPlayerFrameStyle(entity_t *ent)
 // the cone it catches up at a bounded speed; moving aligns the mesh to aim.
 static float CL_BodyTurnStep(float body, float aim, bool moving, float seconds)
 {
-    float delta, step;
-
-    delta = aim - body;
-    delta -= 360.0f * floorf((delta + 180) / 360.0f);
-    if (!moving) {
-        if (fabsf(delta) <= 45)
-            return body;
-        delta -= copysignf(45, delta);
-    }
-    step = (moving ? 360 : 180) * seconds;
-    delta = max(-step, min(step, delta));
-    body += delta;
-    return body - 360.0f * floorf(body / 360.0f);
+    return PlayerPose_Turn(body, aim, moving, seconds);
 }
 
-// Four-way plan relative to aim. Keep the previous sector until 55 degrees
-// from its center, avoiding rapid bank flips around the 45-degree boundaries.
 static float CL_LegMotionTarget(float aim, float vx, float vy, int *bank)
 {
-    static const float centers[] = { 0, 180, 90, -90 };
-    float movement = RAD2DEG(atan2f(vy, vx));
-    float relative = movement - aim;
-    float distance, target;
-
-    relative -= 360.0f * floorf((relative + 180) / 360.0f);
-    if (*bank < 0 || *bank > 3)
-        *bank = 0;
-    distance = relative - centers[*bank];
-    distance -= 360.0f * floorf((distance + 180) / 360.0f);
-    if (fabsf(distance) > 55) {
-        if (fabsf(relative) <= 45)
-            *bank = 0;
-        else if (fabsf(relative) >= 135)
-            *bank = 1;
-        else
-            *bank = relative > 0 ? 2 : 3;
-    }
-    target = relative - centers[*bank];
-    target -= 360.0f * floorf((target + 180) / 360.0f);
-    return aim + max(-45.0f, min(45.0f, target));
+    return PlayerPose_LegTarget(aim, vx, vy, bank);
 }
 
 static void CL_UpdateBodyTurnPreview(void)

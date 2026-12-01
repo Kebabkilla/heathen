@@ -1,6 +1,7 @@
 // Heathen editor blockout definitions, authored for this project.
 // Only a small subset of the existing bundled Quake II game is exposed.
 // No retail models or icons are required by these definitions.
+// g_posecheck / cmd posecheck are server diagnostics, not entities or map keys.
 
 @SolidClass = worldspawn : "Heathen world"
 [

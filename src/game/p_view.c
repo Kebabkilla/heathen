@@ -755,6 +755,54 @@ static void G_SetClientSound(edict_t *ent)
         ent->s.sound = 0;
 }
 
+// Server-owned planning baseline, no rendering/protocol/aim side effects.
+// Host-gated until a dedicated pose snapshot contract is implemented.
+static void G_UpdatePlayerPose(edict_t *ent)
+{
+    gclient_t *client = ent->client;
+    server_pose_t *pose = &client->pose;
+    vec3_t offset;
+    float aim, target, speed;
+    bool reset;
+
+    if (!g_posecheck->value || !ent->inuse || ent->health <= 0 || ent->deadflag ||
+        client->resp.spectator || client->ps.pmove.pm_type != PM_NORMAL ||
+        ent->s.modelindex != MODELINDEX_PLAYER || level.intermission_framenum) {
+        pose->valid = false;
+        return;
+    }
+    aim = client->v_angle[YAW];
+    speed = sqrtf(ent->velocity[0] * ent->velocity[0] + ent->velocity[1] * ent->velocity[1]);
+    if (!isfinite(aim) || !isfinite(speed)) {
+        pose->valid = false;
+        return;
+    }
+    if (pose->valid && pose->frame == level.framenum)
+        return; // At most one advancement per server tick.
+    VectorSubtract(ent->s.origin, pose->origin, offset);
+    reset = !pose->valid || pose->frame != level.framenum - 1 ||
+            pose->spawn_frame != client->respawn_framenum ||
+            VectorLengthSquared(offset) > 128 * 128 ||
+            ent->s.event == EV_PLAYER_TELEPORT || ent->s.event == EV_OTHER_TELEPORT ||
+            (client->ps.pmove.pm_flags & PMF_TIME_TELEPORT);
+    pose->aim_yaw = aim - 360.0f * floorf(aim / 360.0f);
+    pose->grounded = ent->groundentity != NULL;
+    pose->crouched = (client->ps.pmove.pm_flags & PMF_DUCKED) != 0;
+    pose->speed = speed;
+    pose->moving = pose->grounded && speed >= 5;
+    if (reset || !pose->moving)
+        pose->bank = 0;
+    target = aim;
+    if (pose->moving)
+        target = PlayerPose_LegTarget(aim, ent->velocity[0], ent->velocity[1], &pose->bank);
+    pose->lower_yaw = reset ? pose->aim_yaw :
+        PlayerPose_Turn(pose->lower_yaw, target, speed >= 5, FRAMETIME);
+    pose->valid = true;
+    pose->frame = level.framenum;
+    pose->spawn_frame = client->respawn_framenum;
+    VectorCopy(ent->s.origin, pose->origin);
+}
+
 /*
 ===============
 G_SetClientFrame
@@ -875,6 +923,7 @@ void ClientEndServerFrame(edict_t *ent)
     // the player any normal movement attributes
     //
     if (level.intermission_framenum) {
+        current_client->pose.valid = false;
         // FIXME: add view drifting here?
         current_client->ps.blend[3] = 0;
         current_client->ps.fov = 90;
@@ -960,6 +1009,7 @@ void ClientEndServerFrame(edict_t *ent)
 
     G_SetClientSound(ent);
 
+    G_UpdatePlayerPose(ent);
     G_SetClientFrame(ent);
 
     VectorCopy(ent->velocity, ent->client->oldvelocity);
