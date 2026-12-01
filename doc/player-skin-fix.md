@@ -72,3 +72,20 @@ send the fresh runtime name and its log rather than compensating with fullbright
 Tests: decoded opacity/palette/guard; real flood-fill old-skin reproduction and
 new-skin preservation; existing full regression suite. Linux build success is
 not a claim that the new appearance was rendered on Windows.
+
+## Follow-up Windows lighting observation
+
+The user supplied a later shadowed-room screenshot: the player is dark gray in
+shadow, contrasting with the near-white figure in strong light. The user reports
+the overbright appearance occurs in full light or at a light entity's position.
+This demonstrates a response to map lighting in those tests; it is not evidence
+of an always-fullbright player. It does not yet identify the cause of the lit
+saturation, prove final normals/skin/shading quality, or validate remote shading.
+
+Renderer `src/refresh/mesh.c:setup_color` samples `GL_LightPoint` in its ordinary
+lighting branch and clamps the sampled RGB to [0,1]. This is context for a future
+controlled lighting test, not proof that this clamp alone explains the screenshot.
+No renderer, palette, light intensity or skin changes are made in response to
+this observation. Keep the original black-skin flood-fill fix separate from
+remaining lighting/art tuning. Actual current cvar values and map light settings
+would be needed to diagnose saturation rather than guessing from screenshots.

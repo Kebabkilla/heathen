@@ -96,7 +96,10 @@ cl_bodyturnpreview 1
 7. Host/guest toggles remain independent; no claim remote models show this pose.
 
 Send one standing offset and one moving screenshot or a short clip. This
-milestone's Windows visual acceptance is pending. Disable anytime to return to
+milestone's Windows local visual acceptance is complete: the user confirmed all
+listed local turn behaviors and changing debug values worked as described, with
+a follow-up screenshot. Remote pose synchronization remains out of scope.
+Disable anytime to return to
 old rendering. Next work can build on confirmed turn behavior; no automatic
 promotion of this preview to the default is intended.
 

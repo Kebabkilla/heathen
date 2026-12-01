@@ -93,4 +93,6 @@ orientation; the user also confirmed the movement readout responds as expected.
 Next opt-in experiment: [local body-turn preview](doc/body-turn-preview.md)
 (`cl_bodyturnpreview 1`) adds a soft idle yaw cone and bounded catch-up turn
 without changing aim, camera, physics or remote-player poses. Default remains
-off; whole placeholder mesh only, not split torso/legs. Windows acceptance pending.
+off; whole placeholder mesh only, not split torso/legs. The user confirmed the
+local turn behavior and debug values work on Windows. Remote synchronized pose
+and final player lighting are not claimed.
