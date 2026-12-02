@@ -59,3 +59,10 @@
 // Runtime practice dummies carry an internal style marker for save/load cleanup.
 
 // Equipped sword grip follows upper-body pitch/yaw; lower-body locomotion stays upright.
+
+// Host g_sentinels 1 + g_meleetest 2 enable original hostile AI and sword hits.
+// Runtime sentinel start|stop encounters are requester-owned and removed on load.
+@PointClass size(-16 -16 -24, 16 16 32) color(208 64 48) = monster_heathen_sentinel : "Hostile sentinel (150 HP)"
+[
+    angle(integer) : "Initial facing yaw (degrees)" : 0
+]

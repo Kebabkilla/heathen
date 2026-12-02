@@ -1075,6 +1075,14 @@ void ReadLevel(const char *filename)
             continue;
         }
 
+        if (ent->classname && !strcmp(ent->classname, "monster_heathen_sentinel")) {
+            if (ent->style == SENTINEL_RUNTIME_STYLE) {
+                G_FreeEdict(ent);
+                continue;
+            }
+            G_ResetSentinel(ent); // No replay of a saved windup/hit.
+        }
+
         // fire any cross-level triggers
         if (ent->classname)
             if (strcmp(ent->classname, "target_crosslevel_target") == 0)

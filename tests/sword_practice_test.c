@@ -11,6 +11,8 @@ game_export_t globals;
 game_locals_t game;
 level_locals_t level;
 static cvar_t gate, equip, guard, push, alternate, debug;
+static cvar_t sentinel_gate;
+cvar_t *g_sentinels=&sentinel_gate;
 cvar_t *g_meleetest = &gate, *g_swordequip = &equip;
 cvar_t *g_meleetestguard = &guard, *g_meleetestpush = &push;
 cvar_t *g_meleetestalternate = &alternate, *g_meleearcdebug = &debug;

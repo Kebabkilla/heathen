@@ -1464,6 +1464,7 @@ void ClientDisconnect(edict_t *ent)
     G_ClearSwordPreview(ent);
     G_ClearSwordEquipment(ent);
     G_StopSwordPractice(ent);
+    G_ClearSentinels(ent);
     ent->client->pose_subscribed = false;
     gi.bprintf(PRINT_HIGH, "%s disconnected\n", ent->client->pers.netname);
 

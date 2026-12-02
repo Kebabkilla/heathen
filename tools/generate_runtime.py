@@ -145,7 +145,7 @@ BOX_FACES = (
 )
 
 
-def block_model(boxes, frames, poses=None):
+def block_model(boxes, frames, poses=None, skin_path="players/male/grunt.pcx"):
     """Build MD2 v8 with original cuboid poses and shared triangle topology.
 
     Without poses, repeat boxes in every frame (e.g. the weapon placeholder).
@@ -170,7 +170,10 @@ def block_model(boxes, frames, poses=None):
             for tri in ((0, 2, 1), (0, 3, 2)):
                 triangles.append((tuple(offset + i for i in tri), tri))
     origin = tuple(min(v[i] for pose in frame_vertices for v in pose) for i in range(3))
-    skin = b'players/male/grunt.pcx'.ljust(64, b'\0')
+    skin = skin_path.encode('ascii')
+    if len(skin) >= 64:
+        raise ValueError('MD2 skin path must fit its fixed slot')
+    skin = skin.ljust(64, b'\0')
     st = ((0,0), (63,0), (63,63), (0,63))
     texcoords = b''.join(struct.pack('<2h', *uv) for uv in st)
     tris = b''.join(struct.pack('<6H', *(xyz + uv)) for xyz, uv in triangles)
@@ -279,7 +282,19 @@ def generate_runtime_assets(game_dir):
     skin = bytes([0]) + bytes([144]) * (64 * 64 - 1)
     icon = bytes(208 if 8 <= x < 24 and 4 <= y < 28 else 48
                  for y in range(32) for x in range(32))
+    sentinel_poses = [figure for _ in range(198)]
+    for phase in range(6):
+        sentinel_poses[40 + phase] = walking_pose(figure, phase)
+    raised = list(figure)
+    raised[4:6] = [(-5, -15, 4, 5, -10, 30), (-5, 10, 4, 5, 15, 30)]
+    extended = list(figure)
+    extended[4:6] = [(4, -15, 0, 28, -10, 8), (4, 10, 0, 28, 15, 8)]
+    sentinel_poses[46], sentinel_poses[47] = raised, extended
     files = {
+        'models/heathen_sentinel/tris.md2': block_model(
+            figure, 198, sentinel_poses, skin_path='models/heathen_sentinel/skin.pcx'),
+        'models/heathen_sentinel/skin.pcx': pcx(
+            64, 64, bytes([0]) + bytes([208]) * (64 * 64 - 1)),
         'pics/conchars.pcx': console_font(),
         'pics/conback.pcx': pcx(64, 64, bytes([24]) * 4096),
         'pics/ch1.pcx': pcx(8, 8, bytes(254 if x == 3 or y == 3 else 255

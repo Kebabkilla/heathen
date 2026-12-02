@@ -16,6 +16,14 @@ static bool MeleeTest_IsDummy(const edict_t *ent)
            !strcmp(ent->classname, "misc_heathen_dummy");
 }
 
+// Only the explicitly enabled original enemy joins the dummy allowlist.
+// Players, arbitrary monsters and other damageable props remain blockers only.
+static bool MeleeTest_IsSentinel(const edict_t *ent)
+{
+    return g_sentinels->value && g_meleetest->value == 2 && ent && ent->inuse && !ent->client && ent->classname &&
+           !strcmp(ent->classname, "monster_heathen_sentinel");
+}
+
 // Training-only horizontal guard. Use the attacker eye, not camera position,
 // chosen endpoint, leg yaw or which of the fan samples happened to touch first.
 static bool MeleeTest_Guarded(const edict_t *target, const vec3_t eye)
@@ -157,7 +165,7 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
         if (!trace.startsolid && !trace.allsolid)
             MeleeTest_DebugLine(eye, trace.fraction < 1 ? trace.endpos : end);
         if (trace.startsolid || trace.allsolid || trace.fraction >= 1 ||
-            !MeleeTest_IsDummy(trace.ent) || trace.ent->health <= 0 ||
+            (!MeleeTest_IsDummy(trace.ent) && !MeleeTest_IsSentinel(trace.ent)) || trace.ent->health <= 0 ||
             !trace.ent->takedamage)
             continue;
         for (j = 0; j < *hit_count; j++)
@@ -167,7 +175,7 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
             continue;
         hit_numbers[(*hit_count)++] = trace.ent - g_edicts;
         hits[count].target = trace.ent;
-        hits[count].guarded = MeleeTest_Guarded(trace.ent, eye);
+        hits[count].guarded = MeleeTest_IsDummy(trace.ent) && MeleeTest_Guarded(trace.ent, eye);
         hits[count].trace = trace;
         VectorCopy(direction, hits[count].direction);
         count++;
@@ -189,7 +197,7 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
                  hits[i].trace.plane.normal, MELEE_DAMAGE, 0, 0, MOD_HIT);
         if (target->inuse && target->health < old_health)
             MeleeTest_Push(target, eye);
-        gi.cprintf(ent, PRINT_HIGH, "MELEE dummy=%d hp=%d\n", number,
+        gi.cprintf(ent, PRINT_HIGH, "MELEE target=%d hp=%d\n", number,
                    target->inuse ? target->health : 0);
         if (ent->client && ent->client->sword_selection == SWORD_EQUIP_SWORD) {
             if (target->inuse && target->health > 0)
@@ -287,7 +295,7 @@ void G_UpdateMeleeTest(edict_t *ent)
     if (age >= 8) {
         bool next_reverse = attack->alternating && g_meleetestalternate->value && !attack->reverse;
 
-        gi.cprintf(ent, PRINT_HIGH, "MELEE timed complete: dummy hits=%d blocked=%d (players untouched).\n",
+        gi.cprintf(ent, PRINT_HIGH, "MELEE timed complete: dummy hits=%d blocked=%d (no sword friendly fire).\n",
                    attack->hit_count - attack->blocked_count, attack->blocked_count);
         if (!attack->hit_count && ent->client->sword_selection == SWORD_EQUIP_SWORD)
             gi.centerprintf(ent, "MISS - approach and aim at the target.\n");

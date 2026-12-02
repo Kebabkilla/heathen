@@ -219,6 +219,7 @@ static const spawn_func_t spawn_funcs[] = {
     { "point_combat", SP_point_combat },
 
     { "misc_heathen_dummy", SP_misc_heathen_dummy },
+    { "monster_heathen_sentinel", SP_monster_heathen_sentinel },
     { "misc_explobox", SP_misc_explobox },
     { "misc_banner", SP_misc_banner },
     { "misc_satellite_dish", SP_misc_satellite_dish },

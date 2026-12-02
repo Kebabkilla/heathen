@@ -1057,6 +1057,17 @@ static void Cmd_MeleeTarget_f(edict_t *ent)
     G_MeleeTestTarget(ent, clear);
 }
 
+static void Cmd_Sentinel_f(edict_t *ent)
+{
+    const char *action = gi.argv(1);
+
+    if (gi.argc() != 2 || (strcmp(action, "start") && strcmp(action, "stop"))) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd sentinel start|stop\n");
+        return;
+    }
+    G_SentinelEncounter(ent, !strcmp(action, "stop"));
+}
+
 static void Cmd_SwordPractice_f(edict_t *ent)
 {
     const char *action = gi.argv(1);
@@ -1096,7 +1107,7 @@ static void Cmd_SwordAttack_f(edict_t *ent)
     if (!g_swordequip->value || !ent->client || ent->client->sword_selection != SWORD_EQUIP_SWORD)
         return;
     if (g_meleetest->value != 2) {
-        gi.cprintf(ent, PRINT_HIGH, "Sword attacks require host g_meleetest 2 (training targets only).\n");
+        gi.cprintf(ent, PRINT_HIGH, "Sword attacks require host g_meleetest 2.\n");
         return;
     }
     // Same bounded camera-preference request, same authoritative query/timing.
@@ -1305,6 +1316,8 @@ void ClientCommand(edict_t *ent)
         Cmd_MeleeTest_f(ent);
     else if (Q_stricmp(cmd, "meleetarget") == 0)
         Cmd_MeleeTarget_f(ent);
+    else if (Q_stricmp(cmd, "sentinel") == 0)
+        Cmd_Sentinel_f(ent);
     else if (Q_stricmp(cmd, "swordpractice") == 0)
         Cmd_SwordPractice_f(ent);
     else if (Q_stricmp(cmd, "swordselect") == 0)

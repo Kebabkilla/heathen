@@ -35,6 +35,8 @@ begin equipment
     action "Restore stock weapon" cmd swordselect stock
     action "Start/reset sword practice" cmd swordpractice start
     action "Stop sword practice" cmd swordpractice stop
+    action "Start sentinel encounter" cmd sentinel start
+    action "Stop sentinel encounter" cmd sentinel stop
     action "Resume" forcemenuoff
     action "Back" popmenu
 end

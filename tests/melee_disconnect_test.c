@@ -17,6 +17,7 @@ static void broadcast(int priority,const char *format,...) { announcements++; }
 void G_ClearSwordPreview(edict_t *ent) { assert(ent==&edicts[1]); }
 void G_ClearSwordEquipment(edict_t *ent) { assert(ent==&edicts[1]); }
 void G_StopSwordPractice(edict_t *ent) { assert(ent==&edicts[1]); }
+void G_ClearSentinels(edict_t *ent) { assert(ent==&edicts[1]); }
 /* DISCONNECT */
 int main(void)
 {
