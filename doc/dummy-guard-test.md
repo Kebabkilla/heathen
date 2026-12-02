@@ -143,7 +143,15 @@ placement/cleanup, camera and pose regressions remain enabled.
 Normal and UI-disabled/variable-FPS builds compile. No movement prediction,
 stock weapon code, save format, network service, game assets or dependency added.
 Blocked counts are transient attack state, cleared by existing lifecycle resets.
-**Windows directional-guard acceptance is pending.** Mocked geometry cannot prove
-that walking around the rendered placeholder matches the intended facing in the
-live game; the small front/rear checkpoint above is required before extending
-this into player/enemy defense.
+**Basic Windows directional-guard behavior is accepted.** Screenshots 99–100
+show unblocked damage to HP 75 then 50, with `dummy hits=1 blocked=0`.
+Screenshot 101 shows `guard blocked hp=50` and `dummy hits=0 blocked=1`:
+the blocked contact preserves the already-damaged dummy's HP. The user confirmed
+that attacking from the front produced a block and that the behavior was working
+already. No code correction or repeat front/rear checkpoint is required.
+
+The earlier host/guest-setting explanation was only a troubleshooting hypothesis,
+not an established cause. This acceptance covers basic visible directional
+behavior, not separate live verification of cone boundaries, simultaneous players,
+packet loss, save/load or switching settings mid-swing. Player/enemy defense and
+parrying remain future work.

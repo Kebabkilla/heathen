@@ -209,5 +209,7 @@ The next defensive foundation is an opt-in [dummy frontal guard](doc/dummy-guard
 Host `g_meleetestguard 1` blocks training-swing contacts within +/-60 degrees of
 the dummy's facing; side/rear contacts remain damageable. Blocked contacts are
 consumed once per swing and reported separately, without calling the damage
-path. Defaults off; no player blocking/damage or movement changes. Windows
-front/rear guard acceptance is pending; prior unguarded melee remains accepted.
+path. Defaults off; no player blocking/damage or movement changes. Basic Windows
+front/rear guard behavior is accepted: damaging contacts reduced HP to 75/50,
+then a confirmed front block preserved HP 50 (`hits=0 blocked=1`). Prior
+unguarded melee remains accepted; no repeat baseline or guard check is needed.
