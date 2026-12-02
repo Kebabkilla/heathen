@@ -298,8 +298,8 @@ update/checkpoint; the user has already accepted stable held-sword movement.
 
 PR #10's combat checkpoint is user-accepted on host and client and merged.
 The [next character milestone](doc/character-progression.md) adds host-owned
-Warrior/Rogue/Mage identity, shared nearby sentinel XP, levels, and spendable
-Might/Fortitude/Technique ranks. Host `g_progression 1` opts in; **Escape →
+Warrior/Rogue/Mage identity, shared nearby sentinel XP and derived levels.
+Might/Fortitude/Technique and their temporary point budget have been removed. Host `g_progression 1` opts in; **Escape →
 Character** shows status and choices. Character identity is groundwork: distinct
 class ability kits and persistent account/inventory systems are not claimed.
 Progress survives co-op respawn, map travel and host saves, not unauthenticated
@@ -403,4 +403,7 @@ uses an isolated runtime model/skin slot; no map rebuild or guest launch is need
 This is not yet crafting, shops, storage, an equipment grid or online accounts.
 
 The user also confirmed: **Rogue rolling stays cooldown-only**. No Focus charge
-or separate Rogue Stamina pool was added. Shared prototype ranks remain unchanged.
+or separate Rogue Stamina pool was added. Shared prototype ranks are now retired;
+the [progression guide](doc/character-progression.md) records the future descending
+skill-tree layout and passive bonus every three points in a tree. No replacement
+stats, spendable points or invented trees have been implemented.

@@ -99,7 +99,7 @@ Current game-DLL saves are **11 / 0x103**. Readers explicitly support:
 
 | Game-DLL schema | Migration |
 | --- | --- |
-| 9 / 0x101 | Preserve class/XP/ranks; initialize new Mage reserves once; zero supplies |
+| 9 / 0x101 | Preserve class/XP; discard retired rank slots; initialize new Mage reserves once; zero supplies |
 | 10 / 0x102 | Preserve exact Mage reserves and character; zero newly introduced supplies |
 | 11 / 0x103 | Preserve character, exact reserves and each player's exact supplies |
 

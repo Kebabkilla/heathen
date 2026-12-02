@@ -195,7 +195,7 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
         damaged++;
         T_Damage(target, ent, ent, hits[i].direction, hits[i].trace.endpos,
                  hits[i].trace.plane.normal,
-                 MeleeTest_IsSentinel(target) ? G_CharacterSwordDamage(ent, weapon->damage) : weapon->damage,
+                 weapon->damage,
                  0, 0, MOD_HIT);
         if (target->inuse && target->health < old_health)
             MeleeTest_Push(target, eye);

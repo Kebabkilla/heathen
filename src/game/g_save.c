@@ -341,9 +341,13 @@ static const save_field_t clientfields[] = {
     I(pers.hand),
     I(pers.character.class_id),
     I(pers.character.xp),
-    I(pers.character.might),
-    I(pers.character.fortitude),
-    I(pers.character.technique),
+    // Retired ranks: retain only their three on-disk integer slots. Never
+    // store old values in a character or turn them into replacement points.
+#if USE_DEBUG
+    { F_IGNORE, "retired character ranks", 0, 3 },
+#else
+    { F_IGNORE, 0, 3 },
+#endif
 
     O(pers.connected),
 
@@ -570,6 +574,10 @@ static void write_field(gzFile f, const save_field_t *field, void *base)
     int i;
 
     switch (field->type) {
+    case F_IGNORE:
+        for (i = 0; i < field->size; i++)
+            write_int(f, 0); // Reserved integer padding, not gameplay state.
+        break;
     case F_BYTE:
         write_data(p, field->size, f);
         break;
@@ -762,6 +770,10 @@ static void read_field(gzFile f, const save_field_t *field, void *base)
     int i;
 
     switch (field->type) {
+    case F_IGNORE:
+        for (i = 0; i < field->size; i++)
+            (void)read_int(f); // Discard retired rank values without storing.
+        break;
     case F_BYTE:
         read_data(p, field->size, f);
         break;

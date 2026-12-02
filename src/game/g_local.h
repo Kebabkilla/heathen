@@ -894,13 +894,9 @@ void ReadLevel(const char *filename);
 
 #define CHARACTER_MAX_LEVEL 10
 #define CHARACTER_MAX_XP 4500
-#define CHARACTER_MAX_RANK 5
 typedef struct {
     int class_id; // 1 Warrior, 2 Rogue, 3 Mage; no userinfo authority.
-    int xp;       // Cumulative; level/available points are derived.
-    int might;
-    int fortitude;
-    int technique;
+    int xp;       // Cumulative prototype level only; no temporary stat ranks.
 } heathen_character_t;
 
 void G_ValidateCharacter(heathen_character_t *character);
@@ -909,9 +905,6 @@ void G_UpdateCharacter(edict_t *ent);
 void G_UpdateMageResources(edict_t *ent);
 void G_CharacterCommand(edict_t *ent);
 void G_CharacterKilled(edict_t *target, edict_t *attacker);
-int G_CharacterSwordDamage(const edict_t *ent, int base);
-int G_CharacterIncomingDamage(const edict_t *ent, int base);
-int G_CharacterParryFrames(const edict_t *ent);
 
 // client data that stays across multiple level loads
 typedef struct {

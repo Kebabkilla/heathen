@@ -122,7 +122,7 @@ int main(void) {
  const char *path=SAVE_PATH;
  reset();gi.error=fail;gi.FreeTags=free_tags;gi.TagMalloc=tag_malloc;game.csr.max_edicts=16;
  // Exact previous client codec, two different characters, no resource extension.
- clients[0].pers.character=(heathen_character_t){3,600,1,1,1};clients[1].pers.character=(heathen_character_t){2,100,1,0,0};
+ clients[0].pers.character=(heathen_character_t){3,600};clients[1].pers.character=(heathen_character_t){2,100};
  FILE *f=fopen(path,"wb");assert(f);write_int(f,SAVE_MAGIC1);write_int(f,SAVE_CHARACTER);
  write_fields(f,gamefields,&game);write_fields(f,clientfields,&clients[0]);write_fields(f,clientfields,&clients[1]);fclose(f);
  ReadGame(path);assert(game.clients[0].pers.character.xp==600 && game.clients[1].pers.character.xp==100);
@@ -131,7 +131,7 @@ int main(void) {
  WriteGame(path,false);ReadGame(path);
  assert(game.clients[0].pers.mage_resources.mana==31 && !game.clients[0].pers.mage_resources.concentration);
  assert(game.clients[1].pers.mage_resources.mana==0 && game.clients[1].pers.mage_resources.concentration==7);
- assert(!game.clients[0].mage_resource_tick && game.clients[0].pers.character.might==1);
+ assert(!game.clients[0].mage_resource_tick && game.clients[0].pers.character.class_id==3);
  f=fopen(path,"wb");assert(f);write_int(f,SAVE_MAGIC1);write_int(f,12345);fclose(f);
  expect_error=true;if(!setjmp(error_jump)){ReadGame(path);assert(false);}expect_error=false;
  free_tags(TAG_GAME);remove(path);return 0;

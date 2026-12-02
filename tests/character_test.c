@@ -56,22 +56,24 @@ int main(void)
     command("class","rogue");assert(c->class_id==2);
     command("class","mage");assert(c->class_id==3);
     command("class","xp 9000");assert(c->class_id==3 && !c->xp);
-    command("skill","might");assert(!c->might);
+    heathen_character_t before=*c;
+    command("skill","might");assert(!memcmp(c,&before,sizeof(before)));
     G_CharacterKilled(&edicts[11],&edicts[1]);
     assert(c->xp==50 && clients[1].pers.character.xp==50 && queries==2);
     G_CharacterKilled(&edicts[11],&edicts[1]);assert(c->xp==50 && queries==2);
     edicts[11].count=0;G_CharacterKilled(&edicts[11],&edicts[1]);
-    assert(c->xp==100 && G_CharacterLevel(c)==2 && clients[0].ps.stats[STAT_HEATHEN_POINTS]==1);
+    assert(c->xp==100 && G_CharacterLevel(c)==2 && clients[0].ps.stats[STAT_HEATHEN_RESERVED]==0);
     command("class","warrior");assert(c->class_id==3); // No progress-reset respec.
-    command("skill","might");assert(c->might==1 && !clients[0].ps.stats[STAT_HEATHEN_POINTS]);
-    command("skill","fortitude");assert(!c->fortitude && G_CharacterSwordDamage(&edicts[1],25)==27);
-    assert(G_CharacterSwordDamage(&edicts[2],25)==25);
-    c->xp=300;c->might=0;command("skill","fortitude");command("skill","technique");
-    assert(c->fortitude==1 && c->technique==1);
-    assert(G_CharacterIncomingDamage(&edicts[1],10)==9 && G_CharacterParryFrames(&edicts[1])==9);
+    before=*c;
+    for(int i=0;i<3;i++) {
+        const char *retired[]={"might","fortitude","technique"};
+        command("skill",retired[i]);assert(!memcmp(c,&before,sizeof(before)));
+    }
+    c->xp=300;
+    arguments=2;words[1]="skills";G_CharacterCommand(&edicts[1]);
+    assert(strstr(last_notice,"Basic skills at the top") && strstr(last_notice,"Every 3 points"));
     enabled.value=0;G_UpdateCharacter(&edicts[1]);
     assert(c->xp==300 && !clients[0].ps.stats[STAT_HEATHEN_CHARACTER]);
-    assert(G_CharacterIncomingDamage(&edicts[1],10)==10 && G_CharacterParryFrames(&edicts[1])==10);
     command("class","warrior");assert(c->class_id==3);
     enabled.value=1;G_UpdateCharacter(&edicts[1]);assert(clients[0].ps.stats[STAT_HEATHEN_CHARACTER]==HEATHEN_CLASS_BASE+3);
     for(int reason=0;reason<9;reason++) {
@@ -98,15 +100,12 @@ int main(void)
     reset();c=&clients[0].pers.character;c->xp=CHARACTER_MAX_XP-10;
     G_CharacterKilled(&edicts[11],&edicts[1]);assert(c->xp==4500 && G_CharacterLevel(c)==10);
     assert(!clients[0].ps.stats[STAT_HEATHEN_NEXT_XP]);
-    c->might=INT_MAX;c->fortitude=INT_MAX;c->technique=INT_MAX;G_ValidateCharacter(c);
-    assert(!c->might && !c->fortitude && !c->technique); // Overspent state never yields bonuses.
     c->xp=INT_MIN;c->class_id=INT_MAX;G_ValidateCharacter(c);assert(!c->xp && c->class_id==1);
     c->xp=INT_MAX;G_ValidateCharacter(c);assert(c->xp==4500);
-    c->might=5;c->fortitude=4;assert(G_CharacterSwordDamage(&edicts[1],25)==35);
-    c->might=4;c->fortitude=5;assert(G_CharacterIncomingDamage(&edicts[1],10)==5);
-    c->might=0;c->fortitude=0;c->technique=5;assert(G_CharacterParryFrames(&edicts[1])==5);
-    command("skill","technique");assert(c->technique==5);
-    clients[0].buttons=BUTTON_USE;command("skill","might");assert(!c->might);
-    clients[0].buttons=0;clients[0].melee_attack.active=true;command("skill","might");assert(!c->might);
+    // Class identity still cannot be changed as an attack/roll cancellation.
+    reset();clients[0].buttons=BUTTON_USE;command("class","mage");assert(clients[0].pers.character.class_id==1);
+    clients[0].buttons=0;clients[0].melee_attack.active=true;command("class","mage");assert(clients[0].pers.character.class_id==1);
+    clients[0].melee_attack.active=false;clients[0].ps.pmove.pm_type=PM_HEATHEN_ROLL;
+    command("class","mage");assert(clients[0].pers.character.class_id==1);
     return 0;
 }

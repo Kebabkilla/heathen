@@ -57,13 +57,11 @@ end
 
 begin character
     title "Character"
-    action -s "Shows your saved class, XP, ranks and available points." "Status / skill points" cmd character status
+    action -s "Read-only plan; temporary stat spending has been removed." "Future skill tree plan" cmd character skills
+    action -s "Shows your current class, prototype level and XP." "Character status" cmd character status
     action -s "Class changes lock after earning XP; loading keeps your class." "Choose Warrior" cmd character class warrior
     action -s "Class changes lock after earning XP; loading keeps your class." "Choose Rogue" cmd character class rogue
     action -s "Class changes lock after earning XP; loading keeps your class." "Choose Mage" cmd character class mage
-    action -s "Requires a free level-up point; loading does not refund points." "Spend point: Might" cmd character skill might
-    action -s "Requires a free level-up point; loading does not refund points." "Spend point: Fortitude" cmd character skill fortitude
-    action -s "Requires a free level-up point; loading does not refund points." "Spend point: Technique" cmd character skill technique
     action "Resume" forcemenuoff
     action "Back" popmenu
 end

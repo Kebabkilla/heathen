@@ -213,9 +213,9 @@ int main(void) {
 }
 '''
             self.compile_run(source)
-        test = test_character.CharacterTests('test_real_damage_death_awards_once_and_skill_damage_is_authoritative')
+        test = test_character.CharacterTests('test_real_damage_death_awards_once_and_weapon_damage_is_authoritative')
         test.compile_run = compile_loop
-        test.test_real_damage_death_awards_once_and_skill_damage_is_authoritative()
+        test.test_real_damage_death_awards_once_and_weapon_damage_is_authoritative()
 
     def test_original_bag_generation_and_runtime_integration(self):
         models = test_starter_weapons.static_model

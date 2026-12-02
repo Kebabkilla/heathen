@@ -300,7 +300,7 @@ static void Sentinel_Strike(edict_t *self)
         return;
     }
     T_Damage(target, self, self, self->sentinel.direction, hit.endpos,
-             hit.plane.normal, G_CharacterIncomingDamage(target, 10), 0, 0, MOD_HIT);
+             hit.plane.normal, 10, 0, 0, MOD_HIT);
     if (target->health > 0)
         gi.centerprintf(target, "SENTINEL HIT - your health %d\n", target->health);
 }

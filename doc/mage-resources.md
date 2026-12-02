@@ -84,7 +84,7 @@ on map changes/load/spawn, or when the server frame counter resets. Long gaps do
 not replay a backlog of ticks. There is no offline, spectator or dead-player
 restoration windfall.
 
-The two pools are separate per-player persistent data, independent of XP/ranks.
+The two pools are separate per-player persistent data, independent of class/XP and the removed prototype ranks.
 Normal co-op respawn retains the latest amounts, not the older co-op snapshot.
 A genuinely fresh character begins at 100/100 once. Disconnect clears the slot's
 resource identity together with the existing character identity; this is still
@@ -97,7 +97,7 @@ The game-DLL save schema is now **10** (legacy API) / **0x102** (new API).
 - Reads the immediately preceding progression schemas **9 / 0x101**.
 - The previous character-field codec is unchanged. New per-client resource fields
   are a separately versioned extension after that client's old fields.
-- On an old save, existing class/XP/ranks and player data are read unchanged;
+- On an old save, existing class/XP and player data are preserved; retired rank slots are discarded;
   new pools initialize once to 100/100. That is migration, not a free repeated
   refill when loading a new-schema save.
 - A current save preserves exact reserves, including zero, independently for two

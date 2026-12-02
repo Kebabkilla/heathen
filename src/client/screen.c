@@ -2479,13 +2479,12 @@ static void SCR_DrawSwordStatus(void)
     if (character) {
         const char *name = id == 2 ? "ROGUE" : id == 3 ? "MAGE" : "WARRIOR";
         if (cl.frame.ps.stats[STAT_HEATHEN_NEXT_XP] > 0)
-            Q_snprintf(text, sizeof(text), "%s LV %d | XP %d/%d | POINTS %d", name,
+            Q_snprintf(text, sizeof(text), "%s LV %d | XP %d/%d", name,
                        cl.frame.ps.stats[STAT_HEATHEN_LEVEL], cl.frame.ps.stats[STAT_HEATHEN_XP],
-                       cl.frame.ps.stats[STAT_HEATHEN_NEXT_XP], cl.frame.ps.stats[STAT_HEATHEN_POINTS]);
+                       cl.frame.ps.stats[STAT_HEATHEN_NEXT_XP]);
         else
-            Q_snprintf(text, sizeof(text), "%s LV %d | XP %d/MAX | POINTS %d", name,
-                       cl.frame.ps.stats[STAT_HEATHEN_LEVEL], cl.frame.ps.stats[STAT_HEATHEN_XP],
-                       cl.frame.ps.stats[STAT_HEATHEN_POINTS]);
+            Q_snprintf(text, sizeof(text), "%s LV %d | XP %d/MAX", name,
+                       cl.frame.ps.stats[STAT_HEATHEN_LEVEL], cl.frame.ps.stats[STAT_HEATHEN_XP]);
         R_DrawString(8, y + 20, 0, MAX_STRING_CHARS, text, scr.font_pic);
     }
 }

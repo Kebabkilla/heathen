@@ -56,9 +56,9 @@ int main(void) {
         self.assertLess(update.index('SCR_DrawGameMessages();'), update.index('Con_DrawConsole();'))
         menu = (ROOT / 'mygame/q2pro.menu').read_text().split('begin character', 1)[1]
         self.assertIn('Class changes lock after earning XP', menu)
-        self.assertIn('loading does not refund points', menu)
+        self.assertIn('temporary stat spending has been removed', menu)
         for command in ('status', 'class warrior', 'class rogue', 'class mage',
-                        'skill might', 'skill fortitude', 'skill technique'):
+                        'skills'):
             self.assertIn('cmd character ' + command, menu)
 
 

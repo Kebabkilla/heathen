@@ -52,9 +52,8 @@ stagger. A frontal guarded practice dummy still blocks both. Boss/stagger/guard-
 pressure systems remain future work. Values here are initial tuning, not final
 approved balance.
 
-The existing Might bonus applies to **both** against sentinels through the same
-server-owned progression/damage path. Practice dummies retain fixed base damage
-and award no XP. Neither weapon damages players or arbitrary props/monsters.
+Both weapons use their listed base damage against sentinels and practice
+dummies; the retired Might bonus no longer applies. Dummies award no XP. Neither weapon damages players or arbitrary props/monsters.
 
 Fresh right-click can cancel recovery only after the weapon's damaging phase.
 It cannot create an early next attack. Rogue may enter its ready grounded roll;
@@ -99,10 +98,12 @@ This slice deliberately preserves existing transient equipment behavior. It is
 **not inventory ownership**: available prototype starters are menu selections,
 not earned pickups. Selection/attack fields are not added to saved clientfields.
 After respawn/map/load, launcher defaults restore the sword; choose axe again if
-desired. Saved class, XP, levels and ranks are not reset or converted.
+desired. Saved class and XP are preserved; levels remain derived. The later
+[rank removal](character-progression.md) discards retired ranks without refunds.
 
-Save schema remains **9 / 0x101**, with the existing two-layout progression codec
-regressions passing. Saved in-flight attacks do not resume. Persistent inventory
+The starter-weapon slice originally used **9 / 0x101**. Current saves use
+**11 / 0x103** with readers for 9 / 0x101 and 10 / 0x102; see
+[loot and supplies](loot-and-supplies.md). Saved in-flight attacks do not resume. Persistent inventory
 and equipped-item persistence belong to a later explicit schema/save milestone.
 
 ## Main-window update

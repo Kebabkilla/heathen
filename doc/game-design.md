@@ -472,10 +472,11 @@ but should not be mandatory taxes on basic attacks or essential progression.
 
 Accepted camera/body/aim work and cooperative basic movement; sword melee,
 sentinel chase/telegraph, frontal guard/parry; server-owned class labels, shared
-sentinel XP, levels and three shared prototype ranks; host save/location restore
+sentinel XP and derived levels; host save/location restore
 and visible post-load Character status (user screenshots 111–112).
-Might/Fortitude/Technique are **prototype shared ranks**, not the final class trees.
-Do not discard or silently convert existing saved ranks while progression is open.
+The user has explicitly retired Might/Fortitude/Technique. Their storage,
+spending controls and bonuses are removed, without refunds or replacement points.
+Supported saves discard the three old rank slots and write zeros in their place.
 
 ### Accepted milestone: Rogue evasion timing foundation
 
@@ -534,7 +535,7 @@ pools restore passively only up to 10%. The initial tunable prototype uses
 100-point caps, 10 Concentration per successful push and +1 per active second
 below 10; missed pushes consume cooldown but not points. Empty reserves do not
 provide a free defense cancel. Pool amounts survive respawn and new-schema saves;
-version 9 / 0x101 saves migrate to 10 / 0x102 without changing class/XP/ranks.
+version 9 / 0x101 saves migrate to 10 / 0x102 without changing class/XP. Historical rank slots are now discarded.
 No costs were applied to basic melee, Warrior guard or Rogue roll. See
 [Mage resources](mage-resources.md) for tested rules and save boundaries.
 
@@ -552,7 +553,7 @@ both 9 / 0x101 and 10 / 0x102. See [loot and supplies](loot-and-supplies.md).
 ### Proposed subsequent order (recommendation)
 
 1. Remaining per-class resource prototypes with measured costs/regen and saved-state
-   policy, followed by a decision on class progression and prototype-rank migration.
+   policy, alongside user-designed class skill trees and passive stat bonuses.
 2. Extend the initial loot/consumable loop into storage and ingredient/crafting
    interactions; do not pretend the current single-item supply count is a full
    equipment/inventory grid or final shop economy.
@@ -566,6 +567,9 @@ both 9 / 0x101 and 10 / 0x102. See [loot and supplies](loot-and-supplies.md).
 The Mage pool/restoration questions are resolved and implemented above. The user
 also resolved Rogue roll spending: **cooldown-only**, no Focus charge and no new
 Stamina bar. Focus remains assigned to future stealth/precision; Combo is still
-a candidate earned-combat system rather than a finalized class tree. Existing
-Might/Fortitude/Technique ranks remain intact until an explicit shared-rank /
-class-progression migration policy is agreed.
+a candidate earned-combat system rather than a finalized class tree. Might/Fortitude/Technique are removed, not migrated to another budget.
+Future skill menus put basic skills at the top and advanced skills below. Every
+three points spent in a given tree grants a passive character-stat bonus. Health
+or resource maxima, regeneration and damage are possible examples only: the user
+will design actual trees, point acquisition and bonus values. No final stat system
+or playable tree is implied by the current read-only menu plan.

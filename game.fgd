@@ -71,9 +71,9 @@
 // parries for 0.2s with a 1s rearm cooldown and 1.2s sentinel stagger.
 // Guard uses no movement/prediction flags. Held sword frame 2 is a visual guard tag.
 
-// Host g_progression 1 enables saved/session character class, XP and skills.
+// Host g_progression 1 enables saved/session character class and XP; old stat ranks are removed.
 // Confirmed sentinel defeats share 50 XP with nearby visible live co-op players.
-// Class/skill/status commands add no map keys; dummy practice awards no XP.
+// Class/status/read-only skill-plan commands add no map keys; dummy practice awards no XP.
 
 // Host g_rogueevade 1 + g_progression 1 opt Rogue sword defense into active evasion.
 // Fresh +use: 0.3s sentinel-melee i-frames, 1.2s rearm; held input never repeats.

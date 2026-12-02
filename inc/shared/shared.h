@@ -1339,7 +1339,7 @@ enum {
 #define STAT_HEATHEN_LEVEL     25
 #define STAT_HEATHEN_XP        26
 #define STAT_HEATHEN_NEXT_XP   27
-#define STAT_HEATHEN_POINTS    28
+#define STAT_HEATHEN_RESERVED  28 // Retired prototype point counter; always zero.
 #define HEATHEN_CLASS_BASE     0x4800
 
 // Server-owned Rogue defense acknowledgement, not client ability authority.
