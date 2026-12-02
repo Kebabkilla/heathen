@@ -16,6 +16,8 @@ static cvar_t guard_gate;
 cvar_t *g_meleetestguard=&guard_gate;
 static cvar_t push_gate;
 cvar_t *g_meleetestpush=&push_gate;
+static cvar_t alternate_gate;
+cvar_t *g_meleetestalternate=&alternate_gate;
 static cvar_t debug_gate;
 cvar_t *g_meleearcdebug=&debug_gate;
 static int net_stage, messages;
@@ -91,7 +93,7 @@ static void reset(void) {
     memset(edicts,0,sizeof(edicts));memset(clients,0,sizeof(clients));memset(output,0,sizeof(output));
     queries=damages=links=allocations=frees=prints=0;placement=false;
     memset(&level,0,sizeof(level));gate.value=1;expected_samples=9;requester=&edicts[1];
-    debug_gate.value=0;guard_gate.value=0;push_gate.value=0;net_stage=messages=0;
+    debug_gate.value=0;guard_gate.value=0;push_gate.value=0;alternate_gate.value=0;net_stage=messages=0;
     gi.WriteByte=write_byte;gi.WritePosition=write_position;gi.multicast=multicast;
     game.maxclients=2;globals.num_edicts=20;
     edicts[1].inuse=true;edicts[1].client=&clients[0];edicts[1].health=100;

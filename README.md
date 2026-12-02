@@ -240,3 +240,9 @@ floor). Full-box sweeps stop at blockers and require walkable world/brush suppor
 no player motion, stock physics/weapon change, launch, sound or new asset. Guarded
 contacts produce no new impulse. Default off; see [rules and automated coverage](doc/dummy-push-test.md).
 Development does not wait for this optional Windows smoke check.
+
+Host `g_meleetestalternate 1` optionally alternates successive completed timed
+attacks between forward and return sample order. It snapshots the choice per
+attack, preserves the same nine directions/reach/timing, resets on cancellation
+and keeps player sequences independent. Default off, no automatic attacks or
+animation/damage bonus. See [alternating sweep rules/tests](doc/alternating-melee-test.md).

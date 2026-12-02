@@ -196,3 +196,16 @@ option and a whole-swing blocked-contact count. Completion now includes
 `blocked=...` separately from unblocked `dummy hits`. Existing mode-2 behavior is
 unchanged when guard is off; a guarded contact cannot damage the same slot on a
 later active tick. This isn't player defensive input or a parry window.
+
+## Further default-off combat foundations
+
+- [Grounded shove](dummy-push-test.md): `g_meleetestpush 1` moves surviving,
+  actually damaged dummies with bounded momentum, full-box obstruction and
+  walkable support checks. Stock knockback remains disabled.
+- [Alternating sweeps](alternating-melee-test.md): `g_meleetestalternate 1`
+  commits successive completed attacks to forward then exact reverse sample
+  order, without changing windows, contact dedup or camera-first intent.
+
+Both are automated-tested opt-ins, not yet separate Windows acceptance. Their
+optional visual checks don't block ongoing development or invalidate accepted
+baseline behavior. Neither equips/animates the static sword art preview.

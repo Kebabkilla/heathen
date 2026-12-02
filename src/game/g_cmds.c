@@ -1013,8 +1013,12 @@ static void Cmd_MeleeTest_f(edict_t *ent)
         return;
     }
     if (g_meleetest->value == 2) {
-        if (G_StartMeleeTest(ent, direction))
+        if (G_StartMeleeTest(ent, direction)) {
             gi.cprintf(ent, PRINT_HIGH, "MELEE timed: windup 0.2s / active 0.3s / recovery 0.3s.\n");
+            if (client->melee_attack.alternating)
+                gi.cprintf(ent, PRINT_HIGH, "MELEE alternating sweep: %s.\n",
+                           client->melee_attack.reverse ? "return" : "forward");
+        }
         return;
     }
     gi.cprintf(ent, PRINT_HIGH, "MELEE swing: dummy hits=%d (25 damage each; players untouched).\n",

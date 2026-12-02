@@ -244,3 +244,26 @@ int main(void) {
         harness = harness.replace('/* MELEE_MODULE */',
                                   (ROOT / 'src/game/g_melee.c').read_text().replace('#include "g_local.h"', ''))
         self.compile_run(harness)
+
+    @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
+    def test_optional_alternating_timed_order_commitment_resets_and_player_isolation(self):
+        main = (ROOT / 'src/game/g_main.c').read_text()
+        self.assertIn('gi.cvar("g_meleetestalternate", "0", 0)', main)
+        for filename, prefix in (('g_save.c', 'game.clients[i].'),
+                                 ('g_save.c', 'ent->client->'), ('g_spawn.c', 'game.clients[i].')):
+            self.assertIn(prefix + 'melee_next_reverse = false;', (ROOT / 'src/game' / filename).read_text())
+        saved = (ROOT / 'src/game/g_save.c').read_text().split('static const save_field_t clientfields[] = {')[1].split('};', 1)[0]
+        self.assertNotIn('melee_next_reverse', saved)
+        for path in (ROOT / 'mygame').glob('*.cfg'):
+            self.assertNotIn('g_meleetestalternate', path.read_text())
+        harness = (ROOT / 'tests/melee_test.c').read_text().split('int main(void)')[0]
+        harness += (ROOT / 'tests/melee_alternate_test.c').read_text()
+        harness = harness.replace('../src/game/g_local.h', str(ROOT / 'src/game/g_local.h'))
+        for marker, filename, signature in (
+                ('ANGLES', 'src/shared/shared.c', 'void AngleVectors('),
+                ('FREE_DIE', 'src/game/g_misc.c', 'void debris_die('),
+                ('FREE_EDICT', 'src/game/g_utils.c', 'void G_FreeEdict(')):
+            harness = harness.replace('/* ' + marker + ' */', extract_function((ROOT / filename).read_text(), signature))
+        harness = harness.replace('/* MELEE_MODULE */',
+                                  (ROOT / 'src/game/g_melee.c').read_text().replace('#include "g_local.h"', ''))
+        self.compile_run(harness)

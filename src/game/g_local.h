@@ -538,6 +538,7 @@ extern  cvar_t  *g_cameraaimcheck;
 extern  cvar_t  *g_meleetest;
 extern  cvar_t  *g_meleetestguard;
 extern  cvar_t  *g_meleetestpush;
+extern  cvar_t  *g_meleetestalternate;
 extern  cvar_t  *g_swordpreview;
 extern  cvar_t  *g_meleearcdebug;
 
@@ -919,6 +920,8 @@ typedef struct {
     int         hit_numbers[9];
     int         hit_count; // Unique contacts, including blocks.
     int         blocked_count;
+    bool        alternating; // Snapshotted at request, not a network aim field.
+    bool        reverse;
 } melee_test_attack_t;
 
 struct gclient_s {
@@ -1006,6 +1009,7 @@ struct gclient_s {
     bool        update_chase;       // need to update chase info?
 
     melee_test_attack_t melee_attack;
+    bool        melee_next_reverse; // Completed timed sweeps alternate when opted in.
     bool        melee_swung; // Temporary dummy-only test cooldown, never saved.
     int         melee_swing_frame;
     bool        cameraaim_reported; // Diagnostic cooldown only, never saved.

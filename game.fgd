@@ -36,6 +36,7 @@
 ]
 
 // Runtime dummies are removed on requester disconnect; explicit clear also works with the gate off.
+// Optional host g_meleetestalternate reverses successive completed timed sweeps; no map keys.
 // Optional host g_meleetestpush enables a bounded ground shove after damaging training contacts.
 // Optional host g_meleetestguard blocks the dummy's front +/-60 degrees; no new map keys.
 // Fixed-HP melee fixture: g_meleetest 1 instant / 2 timed; g_meleearcdebug draws sample lines.

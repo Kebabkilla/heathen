@@ -22,11 +22,12 @@ int main(void)
     edicts[11].activator=&edicts[1];edicts[12].activator=&edicts[2];
     edicts[13].inuse=true;SP_misc_heathen_dummy(&edicts[13]); // Unowned/map fixture stays.
     clients[0].pers.connected=clients[1].pers.connected=true;
-    clients[0].melee_attack.active=true;clients[0].pose_subscribed=true;
+    clients[0].melee_attack.active=true;clients[0].pose_subscribed=true;clients[0].melee_next_reverse=true;
     gi.bprintf=broadcast;gi.WriteByte=disconnect_byte;gi.WriteShort=disconnect_short;
     gi.multicast=disconnect_multicast;gi.unlinkentity=disconnect_unlink;
     ClientDisconnect(&edicts[1]);
     assert(!clients[0].pers.connected && !clients[0].melee_attack.active && !clients[0].pose_subscribed);
+    assert(!clients[0].melee_next_reverse);
     assert(!edicts[1].inuse && edicts[1].solid==SOLID_NOT);
     assert(frees==1 && !edicts[11].inuse && edicts[12].inuse && edicts[13].inuse);
     assert(clients[1].pers.connected && edicts[2].inuse);

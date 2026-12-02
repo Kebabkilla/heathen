@@ -120,7 +120,7 @@ static void MeleeTest_DebugLine(const vec3_t start, const vec3_t end)
 }
 
 static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward,
-                            int first, int samples, int *hit_numbers, int *hit_count, int *blocked_count)
+                            int first, int samples, bool reverse, int *hit_numbers, int *hit_count, int *blocked_count)
 {
     static const vec3_t mins = { -2, -2, -2 };
     static const vec3_t maxs = {  2,  2,  2 };
@@ -143,7 +143,8 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
     // Collect before applying damage: killing the first blocker must not open
     // later samples onto another target during this same sample group.
     for (int i = first; i < first + samples; i++) {
-        float angle = DEG2RAD(-45.0f + i * (90.0f / (MELEE_SAMPLES - 1)));
+        int sample = reverse ? MELEE_SAMPLES - 1 - i : i;
+        float angle = DEG2RAD(-45.0f + sample * (90.0f / (MELEE_SAMPLES - 1)));
         float c = cosf(angle), s = sinf(angle);
         vec3_t direction, end;
         trace_t trace;
@@ -197,13 +198,18 @@ int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward)
 {
     int hit_numbers[MELEE_SAMPLES], hit_count = 0, blocked_count = 0;
 
-    return MeleeTest_Sample(ent, eye, forward, 0, MELEE_SAMPLES, hit_numbers, &hit_count, &blocked_count);
+    if (ent->client)
+        ent->client->melee_next_reverse = false;
+    return MeleeTest_Sample(ent, eye, forward, 0, MELEE_SAMPLES, false,
+                            hit_numbers, &hit_count, &blocked_count);
 }
 
 void G_CancelMeleeTest(edict_t *ent)
 {
-    if (ent->client)
+    if (ent->client) {
         memset(&ent->client->melee_attack, 0, sizeof(ent->client->melee_attack));
+        ent->client->melee_next_reverse = false;
+    }
 }
 
 static bool MeleeTest_ActivePlayer(const edict_t *ent)
@@ -229,6 +235,10 @@ bool G_StartMeleeTest(edict_t *ent, const vec3_t forward)
     attack = &ent->client->melee_attack;
     memset(attack, 0, sizeof(*attack));
     attack->active = true;
+    attack->alternating = g_meleetestalternate->value != 0;
+    attack->reverse = attack->alternating && ent->client->melee_next_reverse;
+    if (!attack->alternating)
+        ent->client->melee_next_reverse = false;
     attack->start_frame = attack->last_frame = level.framenum;
     attack->spawn_frame = ent->client->respawn_framenum;
     VectorCopy(forward, attack->direction);
@@ -242,8 +252,13 @@ void G_UpdateMeleeTest(edict_t *ent)
     vec3_t delta, eye;
     int age;
 
-    if (!ent->client || !ent->client->melee_attack.active)
+    if (!ent->client)
         return;
+    if (!ent->client->melee_attack.active) {
+        if (g_meleetest->value != 2 || !g_meleetestalternate->value || !MeleeTest_ActivePlayer(ent))
+            ent->client->melee_next_reverse = false;
+        return;
+    }
     attack = &ent->client->melee_attack;
     VectorSubtract(ent->s.origin, attack->origin, delta);
     // Never replay skipped active ticks or strike from an old spawn/teleport.
@@ -262,9 +277,12 @@ void G_UpdateMeleeTest(edict_t *ent)
     VectorCopy(ent->s.origin, attack->origin);
     age = level.framenum - attack->start_frame;
     if (age >= 8) {
+        bool next_reverse = attack->alternating && g_meleetestalternate->value && !attack->reverse;
+
         gi.cprintf(ent, PRINT_HIGH, "MELEE timed complete: dummy hits=%d blocked=%d (players untouched).\n",
                    attack->hit_count - attack->blocked_count, attack->blocked_count);
         G_CancelMeleeTest(ent);
+        ent->client->melee_next_reverse = next_reverse;
         return;
     }
     if (age >= 2 && age < 5) {
@@ -272,7 +290,7 @@ void G_UpdateMeleeTest(edict_t *ent)
         // server eye. Ordinary movement never leaves a damaging ghost behind.
         VectorCopy(ent->s.origin, eye);
         eye[2] += ent->viewheight;
-        MeleeTest_Sample(ent, eye, attack->direction, (age - 2) * 3, 3,
+        MeleeTest_Sample(ent, eye, attack->direction, (age - 2) * 3, 3, attack->reverse,
                          attack->hit_numbers, &attack->hit_count, &attack->blocked_count);
     }
 }
