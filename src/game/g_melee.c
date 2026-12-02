@@ -16,6 +16,25 @@ static bool MeleeTest_IsDummy(const edict_t *ent)
            !strcmp(ent->classname, "misc_heathen_dummy");
 }
 
+// Training-only horizontal guard. Use the attacker eye, not camera position,
+// chosen endpoint, leg yaw or which of the fan samples happened to touch first.
+static bool MeleeTest_Guarded(const edict_t *target, const vec3_t eye)
+{
+    vec3_t angles = { 0 }, facing;
+    float x, y, distance;
+
+    if (!g_meleetestguard->value || !isfinite(target->s.angles[YAW]))
+        return false;
+    x = eye[0] - target->s.origin[0];
+    y = eye[1] - target->s.origin[1];
+    distance = sqrtf(x * x + y * y);
+    if (!isfinite(distance) || distance <= 0.01f)
+        return false; // No meaningful planar incoming direction.
+    angles[YAW] = target->s.angles[YAW];
+    AngleVectors(angles, facing, NULL, NULL);
+    return (x * facing[0] + y * facing[1]) >= 0.5f * distance;
+}
+
 // Reuse the standard 100ms asset-free beam effect only as collision geometry.
 // It is not a projectile, damage message, hit confirmation or a final weapon.
 static void MeleeTest_DebugLine(const vec3_t start, const vec3_t end)
@@ -30,16 +49,17 @@ static void MeleeTest_DebugLine(const vec3_t start, const vec3_t end)
 }
 
 static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward,
-                            int first, int samples, int *hit_numbers, int *hit_count)
+                            int first, int samples, int *hit_numbers, int *hit_count, int *blocked_count)
 {
     static const vec3_t mins = { -2, -2, -2 };
     static const vec3_t maxs = {  2,  2,  2 };
     struct {
         edict_t *target;
+        bool guarded;
         trace_t trace;
         vec3_t direction;
     } hits[MELEE_SAMPLES];
-    int count = 0;
+    int count = 0, damaged = 0;
     float length = VectorLength(forward);
 
     // Preserve the reach bound even if a future caller supplies a bad direction.
@@ -75,6 +95,7 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
             continue;
         hit_numbers[(*hit_count)++] = trace.ent - g_edicts;
         hits[count].target = trace.ent;
+        hits[count].guarded = MeleeTest_Guarded(trace.ent, eye);
         hits[count].trace = trace;
         VectorCopy(direction, hits[count].direction);
         count++;
@@ -83,20 +104,26 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
         edict_t *target = hits[i].target;
         int number = target - g_edicts;
 
+        if (hits[i].guarded) {
+            (*blocked_count)++;
+            gi.cprintf(ent, PRINT_HIGH, "MELEE dummy=%d guard blocked hp=%d\n", number, target->health);
+            continue;
+        }
+        damaged++;
         T_Damage(target, ent, ent, hits[i].direction, hits[i].trace.endpos,
                  hits[i].trace.plane.normal, MELEE_DAMAGE, 0, 0, MOD_HIT);
         gi.cprintf(ent, PRINT_HIGH, "MELEE dummy=%d hp=%d\n", number,
                    target->inuse ? target->health : 0);
     }
-    return count;
+    return damaged;
 }
 
 // Keep the accepted mode-1 instantaneous query as a regression baseline.
 int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward)
 {
-    int hit_numbers[MELEE_SAMPLES], hit_count = 0;
+    int hit_numbers[MELEE_SAMPLES], hit_count = 0, blocked_count = 0;
 
-    return MeleeTest_Sample(ent, eye, forward, 0, MELEE_SAMPLES, hit_numbers, &hit_count);
+    return MeleeTest_Sample(ent, eye, forward, 0, MELEE_SAMPLES, hit_numbers, &hit_count, &blocked_count);
 }
 
 void G_CancelMeleeTest(edict_t *ent)
@@ -161,8 +188,8 @@ void G_UpdateMeleeTest(edict_t *ent)
     VectorCopy(ent->s.origin, attack->origin);
     age = level.framenum - attack->start_frame;
     if (age >= 8) {
-        gi.cprintf(ent, PRINT_HIGH, "MELEE timed complete: dummy hits=%d (players untouched).\n",
-                   attack->hit_count);
+        gi.cprintf(ent, PRINT_HIGH, "MELEE timed complete: dummy hits=%d blocked=%d (players untouched).\n",
+                   attack->hit_count - attack->blocked_count, attack->blocked_count);
         G_CancelMeleeTest(ent);
         return;
     }
@@ -172,7 +199,7 @@ void G_UpdateMeleeTest(edict_t *ent)
         VectorCopy(ent->s.origin, eye);
         eye[2] += ent->viewheight;
         MeleeTest_Sample(ent, eye, attack->direction, (age - 2) * 3, 3,
-                         attack->hit_numbers, &attack->hit_count);
+                         attack->hit_numbers, &attack->hit_count, &attack->blocked_count);
     }
 }
 

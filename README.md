@@ -204,3 +204,10 @@ Training-fixture cleanup now also works after the host disables the melee gate
 (`cmd meleetarget clear`, after the current attack/cooldown). Disconnect removes
 only that player's runtime dummy, keeping other players' and map-authored
 fixtures. Attack/damage behavior is unchanged.
+
+The next defensive foundation is an opt-in [dummy frontal guard](doc/dummy-guard-test.md).
+Host `g_meleetestguard 1` blocks training-swing contacts within +/-60 degrees of
+the dummy's facing; side/rear contacts remain damageable. Blocked contacts are
+consumed once per swing and reported separately, without calling the damage
+path. Defaults off; no player blocking/damage or movement changes. Windows
+front/rear guard acceptance is pending; prior unguarded melee remains accepted.

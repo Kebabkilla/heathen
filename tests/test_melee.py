@@ -105,6 +105,10 @@ int main(void) {
  }
  assert(!edicts[11].inuse && frees==1 && effects==4 && meansOfDeath==MOD_HIT);
  reset();edicts[11].flags|=FL_GODMODE;assert(swing()==1 && edicts[11].health==100 && !frees);
+ reset();guard_gate.value=1;edicts[11].s.origin[0]=30;edicts[11].s.angles[YAW]=180;
+ int before_effects=effects;
+ assert(swing()==0 && edicts[11].health==100 && effects==before_effects && !frees);
+ guard_gate.value=0;queries=0;assert(swing()==1 && edicts[11].health==75 && effects==before_effects+1);
  return 0;
 }
 """
@@ -191,4 +195,26 @@ int main(void) {
             harness = harness.replace('/* ' + marker + ' */', extract_function((ROOT / filename).read_text(), signature))
         harness = harness.replace('/* MELEE_MODULE */',
                                   (ROOT / 'src/game/g_melee.c').read_text().replace('#include "g_local.h"', ''))
+        self.compile_run(harness)
+
+    @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
+    def test_guard_front_side_rear_and_whole_swing_block_dedup(self):
+        main = (ROOT / 'src/game/g_main.c').read_text()
+        self.assertIn('gi.cvar("g_meleetestguard", "0", 0)', main)
+        for path in (ROOT / 'mygame').glob('*.cfg'):
+            self.assertNotIn('g_meleetestguard', path.read_text())
+        module = (ROOT / 'src/game/g_melee.c').read_text()
+        guard = extract_function(module, 'static bool MeleeTest_Guarded(')
+        for forbidden in ('gi.argv', 'gi.trace', 'camera', 'client->', 'pose.'):
+            self.assertNotIn(forbidden, guard)
+        self.assertIn('g_meleetestguard', (ROOT / 'game.fgd').read_text())
+        harness = (ROOT / 'tests/melee_test.c').read_text().split('int main(void)')[0]
+        harness += (ROOT / 'tests/melee_guard_test.c').read_text()
+        harness = harness.replace('../src/game/g_local.h', str(ROOT / 'src/game/g_local.h'))
+        for marker, filename, signature in (
+                ('ANGLES', 'src/shared/shared.c', 'void AngleVectors('),
+                ('FREE_DIE', 'src/game/g_misc.c', 'void debris_die('),
+                ('FREE_EDICT', 'src/game/g_utils.c', 'void G_FreeEdict(')):
+            harness = harness.replace('/* ' + marker + ' */', extract_function((ROOT / filename).read_text(), signature))
+        harness = harness.replace('/* MELEE_MODULE */', module.replace('#include "g_local.h"', ''))
         self.compile_run(harness)

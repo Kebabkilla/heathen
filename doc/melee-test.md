@@ -224,3 +224,9 @@ clear-with-gate-off, strict arguments, retained cooldown and gated creation.
 These are automated checks, not new Windows disconnect/save-load acceptance.
 The full suite now has 116 passing tests. No repeat of accepted melee visuals
 is needed for this cleanup-only change.
+
+## Follow-up: training defense
+
+See [the dummy frontal-guard checkpoint](dummy-guard-test.md) for optional host
+`g_meleetestguard 1`. It leaves this accepted unguarded baseline enabled by
+default, adds no player damage and does not alter stock attacks or T_Damage.

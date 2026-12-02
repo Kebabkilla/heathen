@@ -536,6 +536,7 @@ extern  cvar_t  *sv_cheats;
 extern  cvar_t  *g_aimcheck;
 extern  cvar_t  *g_cameraaimcheck;
 extern  cvar_t  *g_meleetest;
+extern  cvar_t  *g_meleetestguard;
 extern  cvar_t  *g_meleearcdebug;
 
 int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward);
@@ -911,7 +912,8 @@ typedef struct {
     vec3_t      direction;
     vec3_t      origin;
     int         hit_numbers[9];
-    int         hit_count;
+    int         hit_count; // Unique contacts, including blocks.
+    int         blocked_count;
 } melee_test_attack_t;
 
 struct gclient_s {
