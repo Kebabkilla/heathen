@@ -1,5 +1,9 @@
 # Neutral starter sword and axe
 
+> The subsequent [Mage-resource slice](mage-resources.md) implements the user's
+> Concentration/both-floor choices and updates the save schema to 10 / 0x102,
+> with a backward reader for 9 / 0x101. Weapon behavior below is unchanged.
+
 The user authorized merging PR11 and continuing without routine checkpoint
 pauses. PR11 was merged as `04f2a3a19b6507e4e3d10c8a6cc31b5a6db6daf2`.
 This next milestone implements explicit server weapon definitions and an original
@@ -141,5 +145,6 @@ The next roadmap slice is class resources. The existing design deliberately
 leaves **Mage repulsion's pool** and **which Mage pools use the 10% passive
 restoration floor** unresolved. Choosing these changes current defense access
 and the saved resource model, rather than merely tuning a harmless display.
-Do not silently decide them while adding resource costs. No new cost was applied
-to basic attacks, Warrior guard, Rogue roll or Mage repulsion in this milestone.
+These were subsequently resolved by the user: Concentration and both pools.
+See the linked resource update above. No cost was added to basic attacks, Warrior
+guard or Rogue roll; this weapon milestone itself did not apply a repulsion cost.

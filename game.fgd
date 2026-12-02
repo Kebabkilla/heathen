@@ -101,3 +101,10 @@
 // Both share normal blocking/allowlist rules, class defense and no friendly fire.
 // Staging generates original axe art in its own fixed slot; sword pilot unchanged.
 // Selection remains transient, not inventory ownership or a new map pickup/key.
+
+// Mage pools: author-approved Concentration spending; both passive floors 10%.
+// Initial tuning: capacity 100 each; successful repulsion costs 10 Concentration.
+// Failed push keeps cast cooldown without spending; low resources cannot cancel recovery.
+// Each living active Mage restores +1/s to each pool only while below 10.
+// Per-player host saves now schema 10/0x102; reads previous 9/0x101 once with full pools.
+// Basic melee, Warrior guard and Rogue roll remain resource-free; no new map keys.

@@ -4,6 +4,8 @@
 > [starter-weapon update](starter-weapons.md) adds a neutral axe with the same
 > class defenses. Its axe recovery cancel begins at tick 6; sword remains tick 5.
 > This guide's timing/defense rules remain unchanged for the sword.
+> [Mage resources](mage-resources.md) now adds the user-approved Concentration
+> spending and both-pool restoration floors, with backward-readable save migration.
 
 This combined checkpoint follows the user's report that the expanded map and
 current game work. The user requested an actual directional roll and continued

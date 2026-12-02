@@ -104,7 +104,9 @@ void G_UpdateClassDefense(edict_t *ent)
     }
     if (MageRepulse_Mode(ent)) {
         int wait = Q_clip(guard->repulse_ready_frame - level.framenum, 0, 20);
-        ent->client->ps.stats[STAT_HEATHEN_EVADE] = wait ? HEATHEN_REPULSE_WAIT : HEATHEN_REPULSE_READY;
+        G_ValidateMageResources(&ent->client->pers.mage_resources);
+        ent->client->ps.stats[STAT_HEATHEN_EVADE] = wait ? HEATHEN_REPULSE_WAIT :
+            ent->client->pers.mage_resources.concentration < MAGE_REPULSE_COST ? HEATHEN_REPULSE_EMPTY : HEATHEN_REPULSE_READY;
         ent->client->ps.stats[STAT_HEATHEN_EVADE_WAIT] = wait;
         return;
     }
@@ -160,6 +162,8 @@ void G_RecordSwordGuard(edict_t *ent)
         G_ClearSwordGuard(ent);
         return;
     }
+    if (MageRepulse_Mode(ent))
+        G_ValidateMageResources(&ent->client->pers.mage_resources);
     // A fresh defense can cut the recovery animation, never windup/contact.
     // Keep the accepted weapon budget: no early walking/faster next attack.
     // A ready Rogue roll may replace commitment, never renew sword contacts.
@@ -169,7 +173,8 @@ void G_RecordSwordGuard(edict_t *ent)
         const melee_weapon_t *weapon = G_MeleeWeapon(ent->client->melee_attack.weapon_selection);
         if (age >= weapon->contact_end && age < weapon->complete &&
             (!RogueEvade_Mode(ent) || (level.framenum >= guard->evade_ready_frame && RogueRoll_CanStart(ent))) &&
-            (!MageRepulse_Mode(ent) || level.framenum >= guard->repulse_ready_frame))
+            (!MageRepulse_Mode(ent) || (level.framenum >= guard->repulse_ready_frame &&
+             ent->client->pers.mage_resources.concentration >= MAGE_REPULSE_COST)))
             ent->client->melee_attack.defense_cancelled = true;
     }
     if (MageRepulse_Mode(ent)) {
@@ -177,8 +182,14 @@ void G_RecordSwordGuard(edict_t *ent)
         if ((!ent->client->melee_attack.active || ent->client->melee_attack.defense_cancelled) &&
             (ent->client->buttons & BUTTON_USE) && !(ent->client->oldbuttons & BUTTON_USE) &&
             level.framenum >= guard->repulse_ready_frame) {
+            mage_resources_t *resources = &ent->client->pers.mage_resources;
+            if (resources->concentration < MAGE_REPULSE_COST) {
+                gi.centerprintf(ent, "REPULSE needs %d Concentration.\nBoth pools restore passively up to 10.\n", MAGE_REPULSE_COST);
+                return;
+            }
             guard->repulse_ready_frame = level.framenum + 20;
-            G_RepelSentinel(ent);
+            if (G_RepelSentinel(ent))
+                resources->concentration -= MAGE_REPULSE_COST;
         }
         return;
     }

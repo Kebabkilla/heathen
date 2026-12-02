@@ -566,6 +566,7 @@ static void InitClientPersistant(gclient_t *client)
 
     memset(&client->pers, 0, sizeof(client->pers));
     G_ValidateCharacter(&client->pers.character);
+    G_ValidateMageResources(&client->pers.mage_resources);
 
     item = FindItem("Blaster");
     client->pers.selected_item = ITEM_INDEX(item);
@@ -1050,6 +1051,7 @@ static void PutClientInServer(edict_t *ent)
     int     i;
     client_persistant_t saved;
     heathen_character_t character;
+    mage_resources_t mage_resources;
     bool        pose_subscribed;
     client_respawn_t    resp;
     vec3_t temp, temp2;
@@ -1065,6 +1067,7 @@ static void PutClientInServer(edict_t *ent)
 
     memcpy(userinfo, client->pers.userinfo, sizeof(userinfo));
     character = client->pers.character;
+    mage_resources = client->pers.mage_resources;
 
     // deathmatch wipes most client data every spawn
     if (deathmatch->value) {
@@ -1103,6 +1106,9 @@ static void PutClientInServer(edict_t *ent)
     // Coop respawn restores an older pers snapshot; character progress must
     // come from this player immediately before death, not that old snapshot.
     client->pers.character = character;
+    client->pers.mage_resources = mage_resources;
+    G_ValidateMageResources(&client->pers.mage_resources);
+    client->resp.coop_respawn.mage_resources = client->pers.mage_resources;
     G_ValidateCharacter(&client->pers.character);
     client->resp.coop_respawn.character = client->pers.character;
 
@@ -1501,6 +1507,9 @@ void ClientDisconnect(edict_t *ent)
     ent->classname = "disconnected";
     ent->client->pers.connected = false;
     // No account authentication yet: a reused slot must not inherit progress.
+    memset(&ent->client->pers.mage_resources, 0, sizeof(ent->client->pers.mage_resources));
+    memset(&ent->client->resp.coop_respawn.mage_resources, 0, sizeof(ent->client->resp.coop_respawn.mage_resources));
+    ent->client->mage_resource_tick = 0;
     memset(&ent->client->pers.character, 0, sizeof(ent->client->pers.character));
     memset(&ent->client->resp.coop_respawn.character, 0, sizeof(ent->client->resp.coop_respawn.character));
 

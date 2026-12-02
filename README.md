@@ -369,3 +369,19 @@ an isolated model/skin slot without modifying the user's custom sword or map.
 Equipment remains transient across spawn/map/load; saved character progress is
 unchanged. The linked guide contains the main-launcher-only update procedure,
 prototype balance and automated verification. Resource costs remain undecided.
+
+
+## Mage resource prototype
+
+The user-approved [Mage-resource update](doc/mage-resources.md) makes repulsion
+spend **Concentration**, with **both Mana and Concentration** restoring passively
+only up to 10% capacity. Initial tuning: 100-point pools, 10 points per successful
+push, +1/second below 10. Misses retain cooldown without spending points; empty
+pools do not grant a free recovery cancel. Melee, Warrior guard and Rogue roll
+remain resource-free. Mana is a saved/displayed reserve for future offense.
+
+Save schema is now **10 / 0x102**, with explicit readers for the immediately
+previous **9 / 0x101** progression saves. New saves preserve zero/partial reserves;
+respawn does not refill from an old co-op snapshot. Back up old runtimes/saves and
+do not downgrade new saves. The guide records limits, tests and the usual
+main-launcher-only update. No guest launch or map rebuild is required.

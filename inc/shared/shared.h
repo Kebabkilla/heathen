@@ -1328,6 +1328,12 @@ enum {
     STAT_SPECTATOR,
 };
 
+// Read-only Mage pools; 18/19 remain reserved for the engine's extra timer.
+#define STAT_HEATHEN_MANA      20
+#define STAT_HEATHEN_CONC      21
+#define STAT_HEATHEN_RESOURCES 22
+#define HEATHEN_MAGE_RESOURCES 0x486d
+
 // Read-only character presentation within the legacy 32-stat envelope.
 #define STAT_HEATHEN_CHARACTER 24
 #define STAT_HEATHEN_LEVEL     25
@@ -1344,6 +1350,7 @@ enum {
 #define HEATHEN_EVADE_RECOVER  0x48e3
 #define HEATHEN_REPULSE_READY  0x48e4
 #define HEATHEN_REPULSE_WAIT   0x48e5
+#define HEATHEN_REPULSE_EMPTY  0x48e6
 
 // Entity presentation tags. Updated clients remap to a tucked existing pose;
 // these are not additional MD2 frames or a collision/hitbox declaration.

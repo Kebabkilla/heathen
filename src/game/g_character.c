@@ -69,6 +69,35 @@ void G_UpdateCharacter(edict_t *ent)
     ent->client->ps.stats[STAT_HEATHEN_POINTS] = Character_Points(character);
 }
 
+// No offline/dead/spectator catch-up. Only the small passive floor is free;
+// changing class/equipment cannot refill either saved pool to its capacity.
+void G_UpdateMageResources(edict_t *ent)
+{
+    mage_resources_t *resources = &ent->client->pers.mage_resources;
+    int *tick = &ent->client->mage_resource_tick;
+
+    ent->client->ps.stats[STAT_HEATHEN_RESOURCES] = 0;
+    ent->client->ps.stats[STAT_HEATHEN_MANA] = 0;
+    ent->client->ps.stats[STAT_HEATHEN_CONC] = 0;
+    G_ValidateMageResources(resources);
+    if (!g_progression->value || !Character_Player(ent) || ent->client->pers.character.class_id != 3) {
+        *tick = 0;
+        return;
+    }
+    if (!*tick || level.framenum < *tick - BASE_FRAMERATE)
+        *tick = level.framenum + BASE_FRAMERATE;
+    if (level.framenum >= *tick) {
+        if (resources->mana < MAGE_RESOURCE_FLOOR)
+            resources->mana++;
+        if (resources->concentration < MAGE_RESOURCE_FLOOR)
+            resources->concentration++;
+        *tick = level.framenum + BASE_FRAMERATE;
+    }
+    ent->client->ps.stats[STAT_HEATHEN_RESOURCES] = HEATHEN_MAGE_RESOURCES;
+    ent->client->ps.stats[STAT_HEATHEN_MANA] = resources->mana;
+    ent->client->ps.stats[STAT_HEATHEN_CONC] = resources->concentration;
+}
+
 static void Character_Status(edict_t *ent)
 {
     const heathen_character_t *character = &ent->client->pers.character;

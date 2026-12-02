@@ -310,8 +310,11 @@ includes element-unlocking staves. Exact resistance values are unchosen.
 **Original resource direction retained as provisional:** Mana for offense and
 Concentration for support/buffs, with distinct names/roles from the Rogue's Focus.
 The draft's floor regeneration begins at about 10% and Knowledge ranks propose
-20%/30%; potions or meditation are needed above the floor. Whether both pools
-use this rule is not specified.
+20%/30%; potions or meditation are needed above the floor. The user subsequently
+confirmed that the 10% passive-restoration ceiling applies to **both pools**, and
+that **repulsion spends Concentration**. The first prototype uses 100-point pools,
+a 10-point successful-push cost and +1/second restoration below 10; those numbers
+remain tuning, not approval of the entire resource/Knowledge progression.
 
 Authored ability candidates:
 - Push defense; later knockdown and multi-target repulsion.
@@ -342,8 +345,8 @@ are not another potion-refilled meter. Recommend combat exit grace periods to
 prevent doorway farming, bounded Rage gain from real enemy threats (not friendly
 hits or self-damage), and Combo rules that reward defense without punishing
 unavoidable cutscenes, lag or shared kills. Exact caps/costs/regen and whether a
-miss breaks a combo stay provisional. No resource system is implemented merely
-by documenting this table.
+miss breaks a combo stay provisional. The table alone does not implement those
+systems; only the bounded Mage spending/floor slice below is currently coded.
 
 ## 6. Equipment, secrets and grappling
 
@@ -521,9 +524,20 @@ defense, authority and prediction paths; no specialist gear access, guard-break
 mechanic or final resource cost is inferred. Selection stays transient, not saved
 inventory ownership. See [starter weapons](starter-weapons.md).
 
+### Current resource slice: Mage Concentration and both restoration floors
+
+Following explicit user choices, repulsion spends Concentration and both Mage
+pools restore passively only up to 10%. The initial tunable prototype uses
+100-point caps, 10 Concentration per successful push and +1 per active second
+below 10; missed pushes consume cooldown but not points. Empty reserves do not
+provide a free defense cancel. Pool amounts survive respawn and new-schema saves;
+version 9 / 0x101 saves migrate to 10 / 0x102 without changing class/XP/ranks.
+No costs were applied to basic melee, Warrior guard or Rogue roll. See
+[Mage resources](mage-resources.md) for tested rules and save boundaries.
+
 ### Proposed subsequent order (recommendation)
 
-1. Small per-class resource prototypes with measured costs/regen and saved-state
+1. Remaining per-class resource prototypes with measured costs/regen and saved-state
    policy, followed by a decision on class progression and prototype-rank migration.
 2. Searchable loot bags, inventory/storage and explicit save round trips; one
    ingredient/consumable loop before large crafting/shop systems.
@@ -534,8 +548,8 @@ inventory ownership. See [starter weapons](starter-weapons.md).
 5. Prediction-aware traversal/grapple prototype; one approved class interaction
    at a time. Later class skills, biomes and bosses grow from these tested pieces.
 
-The bounded weapon milestone required no further design answers. Before wiring
-Mage resource spending, the author must choose whether repulsion uses Mana or
-Concentration and whether the provisional 10% restoration floor applies only to
-Mana or to both pools. These are open decisions, not implied by shipping the
-resource-free defense prototype. Existing costs/ranks are not silently changed.
+The Mage pool/restoration questions are resolved and implemented above. Rogue
+roll spending remains an explicit open point: Focus is assigned to stealth and
+precision while Combo is only a candidate replacement for Stamina. Do not silently
+make a defensive roll consume Focus or create a new Stamina bar. Existing shared
+ranks remain intact until an explicit migration policy is agreed.

@@ -208,8 +208,8 @@ int main(void) {
         fields = save.split('static const save_field_t clientfields[] = {')[1].split('};', 1)[0]
         self.assertNotIn('defense_cancelled', fields)
         self.assertNotIn('sword_initialized', fields)
-        self.assertIn('#define SAVE_VERSION    9', save)
-        self.assertIn('#define SAVE_VERSION    0x101', save)
+        self.assertIn('#define SAVE_PREVIOUS   9', save)
+        self.assertIn('#define SAVE_PREVIOUS   0x101', save)
         self.assertIn('pm_type == PM_HEATHEN_ATTACK', extract_function(save, 'void ReadLevel('))
         movement = (ROOT / 'src/common/pmove/template.c').read_text()
         self.assertIn('PM_StepSlideMove();', movement.split('if (pm->s.pm_type == PM_HEATHEN_ATTACK) {')[-1])

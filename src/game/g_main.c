@@ -353,6 +353,7 @@ static void ClientEndServerFrames(void)
         if (!ent->inuse || !ent->client)
             continue;
         G_UpdateCharacter(ent);
+        G_UpdateMageResources(ent);
         ClientEndServerFrame(ent);
         G_UpdateMeleeTest(ent);
         G_UpdateSwordEquipment(ent);

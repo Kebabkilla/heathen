@@ -662,6 +662,7 @@ void SpawnEntities(const char *mapname, const char *entities, const char *spawnp
         game.clients[i].ps.stats[STAT_HEATHEN_EVADE] = 0;
         game.clients[i].ps.stats[STAT_HEATHEN_EVADE_WAIT] = 0;
         memset(&game.clients[i].sword_practice, 0, sizeof(game.clients[i].sword_practice));
+        game.clients[i].mage_resource_tick = 0;
         game.clients[i].sword_selection = 0;
         game.clients[i].sword_initialized = false;
         if (game.clients[i].ps.pmove.pm_type == PM_HEATHEN_ATTACK || game.clients[i].ps.pmove.pm_type == PM_HEATHEN_ROLL) {

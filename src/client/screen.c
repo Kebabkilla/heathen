@@ -2433,7 +2433,7 @@ static void SCR_DrawSwordStatus(void)
     int id = cl.frame.ps.stats[STAT_HEATHEN_CHARACTER] - HEATHEN_CLASS_BASE;
     bool character = id >= 1 && id <= 3;
     int evade = cl.frame.ps.stats[STAT_HEATHEN_EVADE];
-    bool mage_repulse = character && id == 3 && (evade == HEATHEN_REPULSE_READY || evade == HEATHEN_REPULSE_WAIT);
+    bool mage_repulse = character && id == 3 && (evade == HEATHEN_REPULSE_READY || evade == HEATHEN_REPULSE_WAIT || evade == HEATHEN_REPULSE_EMPTY);
     bool rogue_evade = character && id == 2 && evade >= HEATHEN_EVADE_READY && evade <= HEATHEN_EVADE_RECOVER;
 
     if (!cl.frame.valid || !cl.bsp || cl.frame.ps.stats[STAT_SPECTATOR] ||
@@ -2461,6 +2461,16 @@ static void SCR_DrawSwordStatus(void)
             Q_snprintf(text, sizeof(text), "REPULSE READY | FACE A NEARBY ENEMY");
         else
             Q_snprintf(text, sizeof(text), "REPULSE RECOVERY | %d.%ds", wait / 10, wait % 10);
+        if (cl.frame.ps.stats[STAT_HEATHEN_RESOURCES] == HEATHEN_MAGE_RESOURCES) {
+            int mana = Q_clip(cl.frame.ps.stats[STAT_HEATHEN_MANA], 0, 100);
+            int concentration = Q_clip(cl.frame.ps.stats[STAT_HEATHEN_CONC], 0, 100);
+            if (evade == HEATHEN_REPULSE_EMPTY)
+                Q_snprintf(text, sizeof(text), "NEED 10 CONC | C %d M %d | FLOOR 10", concentration, mana);
+            else if (evade == HEATHEN_REPULSE_READY)
+                Q_snprintf(text, sizeof(text), "REPULSE READY | C %d M %d / 100", concentration, mana);
+            else
+                Q_snprintf(text, sizeof(text), "REPULSE %d.%ds | C %d M %d / 100", wait / 10, wait % 10, concentration, mana);
+        }
         R_DrawString(8, y + 10, 0, MAX_STRING_CHARS, text, scr.font_pic);
     } else {
         R_DrawString(8, y + 10, 0, MAX_STRING_CHARS,

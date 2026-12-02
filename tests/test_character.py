@@ -188,8 +188,8 @@ int main(void) {
 
     def test_server_dispatch_save_version_ownership_and_no_userinfo_identity(self):
         save = (ROOT / 'src/game/g_save.c').read_text()
-        self.assertIn('#define SAVE_VERSION    9', save)
-        self.assertIn('#define SAVE_VERSION    0x101', save)
+        self.assertIn('#define SAVE_PREVIOUS   9', save)
+        self.assertIn('#define SAVE_PREVIOUS   0x101', save)
         for field in ('class_id', 'xp', 'might', 'fortitude', 'technique'):
             self.assertIn('I(pers.character.' + field + ')', save)
         read = extract_function(save, 'void ReadGame(')

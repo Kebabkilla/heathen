@@ -20,6 +20,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "shared/shared.h"
 #include "shared/player_pose.h"
 #include "g_melee_weapon.h"
+#include "g_mage_resources.h"
 #include "shared/pose_wire.h"
 #include "shared/list.h"
 #include "shared/m_flash.h"
@@ -899,6 +900,7 @@ typedef struct {
 void G_ValidateCharacter(heathen_character_t *character);
 int G_CharacterLevel(const heathen_character_t *character);
 void G_UpdateCharacter(edict_t *ent);
+void G_UpdateMageResources(edict_t *ent);
 void G_CharacterCommand(edict_t *ent);
 void G_CharacterKilled(edict_t *target, edict_t *attacker);
 int G_CharacterSwordDamage(const edict_t *ent, int base);
@@ -912,6 +914,7 @@ typedef struct {
     int         hand;
 
     heathen_character_t character; // Host-save/session persistence, not an account.
+    mage_resources_t mage_resources;
 
     bool        connected;  // a loadgame will leave valid entities that
                             // just don't have a connection yet
@@ -1090,6 +1093,7 @@ struct gclient_s {
     bool sword_initialized; // Explicit equipment choice suppresses auto-equip.
     sword_guard_t sword_guard; // Transient usercmd-driven frontal defense.
     sword_practice_t sword_practice; // Transient session, never serialized.
+    int mage_resource_tick; // Transient server-frame schedule, never offline catch-up.
     sword_equipment_t sword_selection; // Transient override, not inventory.
     melee_test_attack_t melee_attack;
     bool        melee_next_reverse; // Completed timed sweeps alternate when opted in.
