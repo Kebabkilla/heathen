@@ -135,3 +135,13 @@ claim that you have already accepted this live gameplay or the placeholder art.
 - Original shield generation is deterministic, passes the actual renderer's MD2
   validator, and is included in isolated staging/manifest hashes. No generated
   binary assets or build products are committed. `git diff --check` passes.
+
+
+## User gameplay confirmation
+
+After PR #12 merged (`c2ff3f200d925e32d515a760bc7475fa5952d818`), the user
+reported “everything feels great.” This accepts the current gameplay slice as
+felt in their session. It does not separately claim new guest/packet-loss tests,
+a finished tree economy or final character/shield art. Development now turns to
+the [real hero-model handoff](hero-character-import.md) and
+[seamless sky / parallax art preview](seamless-sky.md).

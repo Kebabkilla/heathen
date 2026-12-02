@@ -589,3 +589,15 @@ exercises Warrior block-only / Parry / Parry-to-Shield-Bash and Rogue locked /
 refill, 0.3/0.4/0.5s i-frames and 10-damage/1s-stun bash for testing. Selections
 are unsaved and reset on respawn/map/load. No Shield Run, complete tree, new
 resource pool or final three-point passive mapping is implied.
+
+
+### Accepted skill slice and next art foundation
+
+PR #12 is merged and the user reports the gameplay feels great. No new guest or
+packet-loss acceptance is inferred. Keep the current combat/prediction baseline.
+The next real character candidate is the user's locally imported PS1-style hero;
+mesh/rig/texture/license inspection precedes player-two shirt and enemy variants.
+See [hero handoff](hero-character-import.md). The [seamless sky foundation](seamless-sky.md)
+adds panorama projection and a default-off animated finite-layer cloud/parallax
+preview, not an approved final sky palette, weather system or finished character
+animation adapter.

@@ -1,5 +1,8 @@
 # Make a retro sky in Material Maker 1.8
 
+> **Next pipeline:** [seamless panorama sky and animated parallax preview](seamless-sky.md).
+> The six-face study below is historical groundwork, not the final seamless path.
+
 The user has completed the first 128x128 study and supplied its graph/PNG.
 For a deliberately repeated six-face **test** in the game, follow
 [Sky study integration](sky-study-test.md). It is not a seamless finished sky.
@@ -330,7 +333,8 @@ six-face cubemap exporter in this user's 1.8 setup**. Don't confuse its lit 3D
 material preview with exported environment artwork. Unless an appropriate export
 node/template is confirmed, use a proper panorama-to-cubemap conversion after
 exporting the PNG. No Blender installation is required just to start this guide;
-we can add a focused conversion tool after reviewing the source panorama.
+the [panorama importer](seamless-sky.md) now supplies that separate conversion,
+with explicit source-wrap/pole validation and nearest sampling.
 
 Choose **256x256 per final cube face** initially (128 for an intentionally
 chunkier sky). Conversion samples the panorama, so inspect the final cube faces
@@ -370,5 +374,6 @@ is not a skybox importer. Use the study path for the first sealed-map test; fina
 projection-correct artwork remains a separate step. Do not use baseq2 or retail
 PAKs as a workaround.
 
-**Current action:** the first cloud study was received. Try the explicitly
-limited sky-study integration, then refine the artwork into a coherent environment.
+**Next action:** the first cloud study remains the color/shape reference.
+Refine a coherent panorama and use the [new seamless pipeline](seamless-sky.md);
+an opt-in animated/parallax cloud preview is separate from the authored background.

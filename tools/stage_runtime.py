@@ -21,12 +21,13 @@ from generate_blockout import generate_assets
 from generate_runtime import generate_runtime_assets
 from import_texture import registered_imports
 from import_sky_study import registered_skies
+from import_sky_panorama import registered_panorama_skies
 from static_model import (registered_pilot, generate_fallback, generate_starter_axe,
                           generate_loot_bag, generate_starter_shield, SLOT)
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_CONFIGS = ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg',
-                   'heathen-perf-on.cfg', 'heathen-perf-off.cfg', 'q2pro.menu')
+                   'heathen-perf-on.cfg', 'heathen-perf-off.cfg', 'heathen-sky-preview.cfg', 'q2pro.menu')
 # The host uses one fixed local server port. Each client chooses an ephemeral
 # source port, so two clients do not compete for a client socket binding.
 _LAUNCH_PREFIX = ('@echo off\r\n'
@@ -114,6 +115,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
     # Source PNGs and unrelated textures/archives are never recursively copied.
     imports = registered_imports(root / 'mygame')
     skies = registered_skies(root / 'mygame')
+    panorama_skies = registered_panorama_skies(root / 'mygame')
     sword = registered_pilot(root / 'mygame')
 
     # Construct in a temporary sibling. Do not expose a partial runtime after
@@ -152,7 +154,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
             collection.mkdir(parents=True, exist_ok=True)
             for filename, data in imported_files.items():
                 (collection / filename).write_bytes(data)
-        for sky, sky_files in skies:
+        for sky, sky_files in skies + panorama_skies:
             environment = game / 'env'
             environment.mkdir(parents=True, exist_ok=True)
             for filename, data in sky_files.items():
@@ -177,6 +179,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
                                     'Imported materials have separate source notes below.',
                     'imported_textures': [receipt for receipt, _ in imports],
                     'sky_studies': [receipt for receipt, _ in skies],
+                    'panorama_skies': [receipt for receipt, _ in panorama_skies],
                     'sword_pilot': sword[0] if sword else None,
                     'files': files}
         (stage / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
@@ -187,6 +190,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
     print('Map:', map_name)
     print('Registered imported textures:', len(imports))
     print('Registered sky studies:', len(skies))
+    print('Registered panorama skies:', len(panorama_skies))
     print('Loot asset: original generated bag placeholder')
     print('Axe asset: original generated starter placeholder')
     print('Sword asset:', 'registered custom pilot' if sword else 'generated fallback (no custom pilot registered)')

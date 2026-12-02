@@ -265,6 +265,9 @@ extern cvar_t *gl_bloom;
 // development variables
 extern cvar_t *gl_znear;
 extern cvar_t *gl_drawsky;
+extern cvar_t *gl_heathen_clouds;
+extern cvar_t *gl_heathen_cloudspeed;
+extern cvar_t *gl_heathen_cloudheight;
 extern cvar_t *gl_showtris;
 #if USE_DEBUG
 extern cvar_t *gl_nobind;
@@ -680,6 +683,7 @@ typedef struct {
     GLfloat     heightfog_falloff;
     vec2_t      pad_4;
     vec4_t      vieworg;
+    vec4_t      heathen_sky; // opacity, wind speed, near-plane world Z, reserved.
 } glUniformBlock_t;
 
 typedef struct {

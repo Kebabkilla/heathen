@@ -55,3 +55,7 @@ __pycache__/
 
 # Regenerable static sword-pilot imports; editable sources remain external.
 /mygame/models/imported/
+
+# Regenerable licensed/original panorama sky exports; never commit generated art.
+/mygame/env/*.sky-panorama.json
+/mygame/env/*.tga

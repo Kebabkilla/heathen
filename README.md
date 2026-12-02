@@ -419,3 +419,17 @@ original generated shield is cosmetic. No XP is spent, no permanent skill econom
 is invented, and test choices reset on respawn/map/load. Shield Run awaits its
 Weapon Master prerequisite; the full Defender/Weapon Master/Berserker trees
 remain user-designed work in progress. Live gameplay acceptance is not claimed.
+
+
+## Hero-model handoff and seamless sky work
+
+The user accepted the first skill gameplay slice after PR #12 merged. The local
+PS1-style hero is the next character candidate, not an imported runtime asset yet:
+[exact Blender copy/report/file steps](doc/hero-character-import.md). The new
+non-destructive report identifies rig, materials, textures and existing clips
+before choosing a real player/two-player-shirt/enemy/animation adapter.
+
+[Seamless sky guide](doc/seamless-sky.md): proper panorama projection, validated
+per-face staging, and an opt-in two-layer animated cloud/parallax shader preview.
+Normal launchers keep the existing look. Original panorama/character files,
+licenses and live art/GPU acceptance remain separate from source/build tests.
