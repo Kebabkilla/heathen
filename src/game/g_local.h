@@ -19,6 +19,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "shared/shared.h"
 #include "shared/player_pose.h"
+#include "g_melee_weapon.h"
 #include "shared/pose_wire.h"
 #include "shared/list.h"
 #include "shared/m_flash.h"
@@ -976,6 +977,7 @@ typedef struct {
 typedef struct {
     bool        active;
     bool        defense_cancelled; // Animation only: movement/attack lock remains.
+    int         weapon_selection; // Accepted definition, immutable during the swing.
     int         start_frame;
     int         last_frame;
     int         spawn_frame;
@@ -1000,12 +1002,6 @@ typedef struct {
     vec3_t anchor;
     float yaw;
 } sword_practice_t;
-
-typedef enum {
-    SWORD_EQUIP_STOCK,
-    SWORD_EQUIP_SWORD,
-    SWORD_EQUIP_UNARMED
-} sword_equipment_t;
 
 struct gclient_s {
     // known to server

@@ -750,7 +750,8 @@ static int CL_SetupHeldSword(entity_t *draw, const centity_state_t *state)
 
     if (number < 1 || number > MAX_CLIENTS || state->modelindex <= 0 ||
         state->modelindex >= cl.csr.max_models ||
-        Q_strcasecmp(cl.configstrings[cl.csr.models + state->modelindex], "models/heathen_sword/model.md2"))
+        (Q_strcasecmp(cl.configstrings[cl.csr.models + state->modelindex], "models/heathen_sword/model.md2") &&
+         Q_strcasecmp(cl.configstrings[cl.csr.models + state->modelindex], "models/heathen_axe/model.md2")))
         return 0;
     owner = &cl_entities[number];
     if (owner->serverframe != cl.frame.number || owner->current.modelindex != MODELINDEX_PLAYER ||

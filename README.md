@@ -353,3 +353,19 @@ does not grant damage immunity or Warrior block. Fresh launchers enable both
 class defenses; no new map entity, asset import or console setup is needed.
 The linked guide uses the main launcher only and records tests and prototype
 limits. Full class kits and resource costs remain future work.
+
+
+## Neutral starter weapon variants
+
+PR11 is merged. The next [starter-weapon milestone](doc/starter-weapons.md) adds
+explicit server-owned definitions and an original generated **axe**, selectable
+from Equipment. Sword behavior is preserved. Axe has a shorter reach, wider fan,
+later contact, longer recovery and no initial forward step; the HUD names the
+selected weapon. Neither weapon gains player damage or guard breaking.
+
+Both neutral starters retain the current class defense and predicted movement
+commitment. Specialist class equipment is not unlocked. Staging adds axe art in
+an isolated model/skin slot without modifying the user's custom sword or map.
+Equipment remains transient across spawn/map/load; saved character progress is
+unchanged. The linked guide contains the main-launcher-only update procedure,
+prototype balance and automated verification. Resource costs remain undecided.

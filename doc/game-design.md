@@ -490,7 +490,7 @@ the tested systems and auto-equip the sword; encounters remain menu actions.
 See [attack commitment](attack-commitment.md). The user subsequently reported
 that everything works; no routine guest launch/retest is required.
 
-### Current milestone: directional Rogue roll and Mage repulsion
+### Merged milestone: directional Rogue roll and Mage repulsion
 
 The timing-only Rogue defense is now a grounded directional roll: no movement
 input defaults backward, held WASD chooses cardinal/normalized diagonal travel.
@@ -507,20 +507,35 @@ damage/XP, general immunity or finalized resource cost. Warrior mechanics remain
 unchanged. Prototype constants are tunable, not settled class balance. See
 [roll and repulsion](roll-and-repulse.md) for limits and verification.
 
+PR11 was merged with explicit user approval. This records the integration
+checkpoint, not a new claim of live acceptance of every added ability.
+
+### Current milestone: explicit starter weapon definitions and axe
+
+The sword's accepted values and behavior are preserved. A neutral axe has its own
+original generated model/texture, shorter reach (52 vs 60), wider sweep (110 vs
+90 degrees), higher base damage (32 vs 25), later contact (tick 3 vs 2), longer
+recovery, and a 1-second attack with no initial step. Its fresh recovery defense
+starts at tick 6, never during damage. Both neutral starters use the current class
+defense, authority and prediction paths; no specialist gear access, guard-break
+mechanic or final resource cost is inferred. Selection stays transient, not saved
+inventory ownership. See [starter weapons](starter-weapons.md).
+
 ### Proposed subsequent order (recommendation)
 
-1. Starter weapon variants and explicit weapon definitions, then class equipment
-   policies; preserve neutral weapon access. No fake axe merely relabeling a sword.
-2. Small per-class resource prototypes with measured costs/regen and saved-state
+1. Small per-class resource prototypes with measured costs/regen and saved-state
    policy, followed by a decision on class progression and prototype-rank migration.
-3. Searchable loot bags, inventory/storage and explicit save round trips; one
+2. Searchable loot bags, inventory/storage and explicit save round trips; one
    ingredient/consumable loop before large crafting/shop systems.
-4. Opening-village vertical slice: home, dog interaction, neighbor quest, farm
+3. Opening-village vertical slice: home, dog interaction, neighbor quest, farm
    bugs, tutorial, chest and a return path, with shared co-op quest credit.
-5. Dialogue/quest state and evolving hub persistence, then vessel travel and a
+4. Dialogue/quest state and evolving hub persistence, then vessel travel and a
    portal-book visual prototype independent of final destination policy.
-6. Prediction-aware traversal/grapple prototype; one approved class interaction
+5. Prediction-aware traversal/grapple prototype; one approved class interaction
    at a time. Later class skills, biomes and bosses grow from these tested pieces.
 
-No further design answers are required before completing the next bounded
-milestone. Remaining decisions are recorded here rather than interrupting it.
+The bounded weapon milestone required no further design answers. Before wiring
+Mage resource spending, the author must choose whether repulsion uses Mana or
+Concentration and whether the provisional 10% restoration floor applies only to
+Mana or to both pools. These are open decisions, not implied by shipping the
+resource-free defense prototype. Existing costs/ranks are not silently changed.

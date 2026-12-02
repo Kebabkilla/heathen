@@ -8,7 +8,7 @@ static bool SwordGuard_Eligible(const edict_t *ent)
 {
     if (!ent->inuse || !ent->client || !ent->client->pers.connected ||
         !g_swordequip->value || g_meleetest->value != 2 ||
-        ent->client->sword_selection != SWORD_EQUIP_SWORD || ent->health <= 0 ||
+        !G_MeleeEquipped(ent->client->sword_selection) || ent->health <= 0 ||
         ent->deadflag || ent->client->resp.spectator ||
         !PM_PlayerMovement(ent->client->ps.pmove.pm_type) || level.intermission_framenum ||
         ent->s.event == EV_PLAYER_TELEPORT || ent->s.event == EV_OTHER_TELEPORT ||
@@ -161,11 +161,13 @@ void G_RecordSwordGuard(edict_t *ent)
         return;
     }
     // A fresh defense can cut the recovery animation, never windup/contact.
-    // Keep active until tick 8: no early walking or a faster next sword attack.
+    // Keep the accepted weapon budget: no early walking/faster next attack.
+    // A ready Rogue roll may replace commitment, never renew sword contacts.
     if (ent->client->melee_attack.active && !ent->client->melee_attack.defense_cancelled &&
         (ent->client->buttons & BUTTON_USE) && !(ent->client->oldbuttons & BUTTON_USE)) {
         int age = level.framenum - ent->client->melee_attack.start_frame;
-        if (age >= 5 && age < 8 &&
+        const melee_weapon_t *weapon = G_MeleeWeapon(ent->client->melee_attack.weapon_selection);
+        if (age >= weapon->contact_end && age < weapon->complete &&
             (!RogueEvade_Mode(ent) || (level.framenum >= guard->evade_ready_frame && RogueRoll_CanStart(ent))) &&
             (!MageRepulse_Mode(ent) || level.framenum >= guard->repulse_ready_frame))
             ent->client->melee_attack.defense_cancelled = true;

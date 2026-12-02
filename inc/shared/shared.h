@@ -1358,6 +1358,11 @@ static inline bool PlayerRollFrame(int frame)
 // Magic values avoid treating an ordinary mod's small stat value as equipment.
 #define STAT_HEATHEN_EQUIPMENT 31
 #define HEATHEN_EQUIP_SWORD    0x4853
+#define HEATHEN_EQUIP_AXE      0x4854
+static inline bool HeathenMeleeEquipment(int stat)
+{
+    return stat == HEATHEN_EQUIP_SWORD || stat == HEATHEN_EQUIP_AXE;
+}
 #define HEATHEN_EQUIP_UNARMED  0x4855
 
 #define MAX_STATS_OLD   32

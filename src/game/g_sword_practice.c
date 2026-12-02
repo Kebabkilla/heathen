@@ -45,8 +45,8 @@ void G_StartSwordPractice(edict_t *ent)
         gi.centerprintf(ent, "Practice needs host settings:\nset g_swordequip 1\nset g_meleetest 2\n");
         return;
     }
-    if (client->sword_selection != SWORD_EQUIP_SWORD) {
-        gi.centerprintf(ent, "Select sword in Equipment first.\nThen start practice.\n");
+    if (!G_MeleeEquipped(client->sword_selection)) {
+        gi.centerprintf(ent, "Select sword or axe in Equipment first.\nThen start practice.\n");
         return;
     }
     if (client->melee_attack.active || (client->melee_swung &&
@@ -72,7 +72,7 @@ void G_StartSwordPractice(edict_t *ent)
         practice->spawn_frame = client->respawn_framenum;
         VectorCopy(dummy->s.origin, practice->anchor);
         practice->yaw = dummy->s.angles[YAW];
-        gi.centerprintf(ent, "Sword practice: target 100 HP\nApproach, aim, press primary attack.\nFour unblocked hits destroy it.\n");
+        gi.centerprintf(ent, "Melee practice: target 100 HP\nApproach, aim, press primary attack.\nFour unblocked hits destroy it.\n");
         return;
     }
     gi.centerprintf(ent, "No clear practice placement.\nFace an open, level floor and retry.\n");
@@ -90,7 +90,7 @@ void G_UpdateSwordPractice(edict_t *ent)
     if (!practice->active)
         return;
     if (!Practice_ActivePlayer(ent) || !g_swordequip->value || g_meleetest->value != 2 ||
-        ent->client->sword_selection != SWORD_EQUIP_SWORD ||
+        !G_MeleeEquipped(ent->client->sword_selection) ||
         ent->client->respawn_framenum != practice->spawn_frame ||
         ent->s.event == EV_PLAYER_TELEPORT || ent->s.event == EV_OTHER_TELEPORT ||
         (ent->client->ps.pmove.pm_flags & PMF_TIME_TELEPORT) ||

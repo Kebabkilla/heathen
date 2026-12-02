@@ -1574,7 +1574,7 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
         else if (G_RogueRolling(ent) &&
                  !(client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)))
             client->ps.pmove.pm_type = PM_HEATHEN_ROLL;
-        else if (client->melee_attack.active && client->sword_selection == SWORD_EQUIP_SWORD &&
+        else if (client->melee_attack.active && G_MeleeEquipped(client->sword_selection) &&
                  !(client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)))
             client->ps.pmove.pm_type = PM_HEATHEN_ATTACK;
         else

@@ -93,3 +93,11 @@
 // recovery commitment with its roll; next attack also waits for roll completion.
 // Both engine and game DLL must be updated.
 // These are runtime controls/behavior changes, not new map entities or keys.
+
+// Neutral starter axe: Equipment -> Select axe / cmd swordselect axe.
+// Server-owned definitions keep sword 25 damage / 60 reach / 90-degree arc / 0.8s.
+// Axe: 32 damage / 52 reach / 110-degree arc / 1.0s, no initial forward step.
+// Axe contact ticks 3-5, fresh recovery defense from tick 6; no guard-breaking.
+// Both share normal blocking/allowlist rules, class defense and no friendly fire.
+// Staging generates original axe art in its own fixed slot; sword pilot unchanged.
+// Selection remains transient, not inventory ownership or a new map pickup/key.

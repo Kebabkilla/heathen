@@ -1,12 +1,10 @@
-/* Heathen dummy-only melee prototype. GPL-2.0-or-later.
+/* Heathen allowlisted melee prototype. GPL-2.0-or-later.
  * Character-origin collision, no client hit claims. Sword commitment is
  * carried by the bundled engine's shared/predicted movement type.
  */
 #include "g_local.h"
 
 #define MELEE_SAMPLES 9
-#define MELEE_LENGTH  60.0f
-#define MELEE_DAMAGE  25
 
 // Existing save-registered, free-only die callback; no gibs/sounds/retail assets.
 void debris_die(edict_t *self, edict_t *inflictor, edict_t *attacker, int damage, vec3_t point);
@@ -129,7 +127,8 @@ static void MeleeTest_DebugLine(const vec3_t start, const vec3_t end)
 }
 
 static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward,
-                            int first, int samples, bool reverse, int *hit_numbers, int *hit_count, int *blocked_count)
+                            int first, int samples, bool reverse, const melee_weapon_t *weapon,
+                            int *hit_numbers, int *hit_count, int *blocked_count)
 {
     static const vec3_t mins = { -2, -2, -2 };
     static const vec3_t maxs = {  2,  2,  2 };
@@ -153,7 +152,7 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
     // later samples onto another target during this same sample group.
     for (int i = first; i < first + samples; i++) {
         int sample = reverse ? MELEE_SAMPLES - 1 - i : i;
-        float angle = DEG2RAD(-45.0f + sample * (90.0f / (MELEE_SAMPLES - 1)));
+        float angle = DEG2RAD(-weapon->arc / 2 + sample * (weapon->arc / (MELEE_SAMPLES - 1)));
         float c = cosf(angle), s = sinf(angle);
         vec3_t direction, end;
         trace_t trace;
@@ -161,7 +160,7 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
 
         VectorSet(direction, forward[0] * c - forward[1] * s,
                   forward[0] * s + forward[1] * c, forward[2]);
-        VectorMA(eye, MELEE_LENGTH, direction, end);
+        VectorMA(eye, weapon->reach, direction, end);
         trace = gi.trace(eye, mins, maxs, end, ent, MASK_SHOT);
         if (!trace.startsolid && !trace.allsolid)
             MeleeTest_DebugLine(eye, trace.fraction < 1 ? trace.endpos : end);
@@ -189,20 +188,20 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
         if (hits[i].guarded) {
             (*blocked_count)++;
             gi.cprintf(ent, PRINT_HIGH, "MELEE dummy=%d guard blocked hp=%d\n", number, target->health);
-            if (ent->client && ent->client->sword_selection == SWORD_EQUIP_SWORD)
+            if (ent->client && G_MeleeEquipped(ent->client->sword_selection))
                 gi.centerprintf(ent, "BLOCKED - target %d HP\nCircle to its side or rear.\n", target->health);
             continue;
         }
         damaged++;
         T_Damage(target, ent, ent, hits[i].direction, hits[i].trace.endpos,
                  hits[i].trace.plane.normal,
-                 MeleeTest_IsSentinel(target) ? G_CharacterSwordDamage(ent, MELEE_DAMAGE) : MELEE_DAMAGE,
+                 MeleeTest_IsSentinel(target) ? G_CharacterSwordDamage(ent, weapon->damage) : weapon->damage,
                  0, 0, MOD_HIT);
         if (target->inuse && target->health < old_health)
             MeleeTest_Push(target, eye);
         gi.cprintf(ent, PRINT_HIGH, "MELEE target=%d hp=%d\n", number,
                    target->inuse ? target->health : 0);
-        if (ent->client && ent->client->sword_selection == SWORD_EQUIP_SWORD) {
+        if (ent->client && G_MeleeEquipped(ent->client->sword_selection)) {
             if (target->inuse && target->health > 0)
                 gi.centerprintf(ent, "HIT - target %d HP\n", target->health);
             else
@@ -219,7 +218,7 @@ int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward)
 
     if (ent->client)
         ent->client->melee_next_reverse = false;
-    return MeleeTest_Sample(ent, eye, forward, 0, MELEE_SAMPLES, false,
+    return MeleeTest_Sample(ent, eye, forward, 0, MELEE_SAMPLES, false, G_MeleeWeapon(SWORD_EQUIP_SWORD),
                             hit_numbers, &hit_count, &blocked_count);
 }
 
@@ -251,21 +250,23 @@ static bool MeleeTest_ActivePlayer(const edict_t *ent)
 bool G_StartMeleeTest(edict_t *ent, const vec3_t forward)
 {
     melee_test_attack_t *attack;
+    const melee_weapon_t *weapon = G_MeleeWeapon(ent->client ? ent->client->sword_selection : 0);
     float length = VectorLength(forward);
 
     if (g_meleetest->value != 2 || !MeleeTest_ActivePlayer(ent) ||
         ent->client->ps.pmove.pm_type == PM_HEATHEN_ROLL ||
         !isfinite(length) || fabsf(length - 1) > 0.001f || ent->client->melee_attack.active ||
-        (ent->client->sword_selection == SWORD_EQUIP_SWORD &&
+        (G_MeleeEquipped(ent->client->sword_selection) &&
          ((ent->client->buttons & BUTTON_USE) ||
           (ent->client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)))))
         return false;
-    // Starting an attack after releasing evade sacrifices its remaining i-frames.
-    // Keep the cooldown: attack/equipment toggling must not refresh defense.
+    // Keep defense cooldowns: attack/equipment toggling must not refresh them.
+    // A physical roll must finish before any new attack can start.
     ent->client->sword_guard.evade_until = 0;
     attack = &ent->client->melee_attack;
     memset(attack, 0, sizeof(*attack));
     attack->active = true;
+    attack->weapon_selection = ent->client->sword_selection;
     attack->alternating = g_meleetestalternate->value != 0;
     attack->reverse = attack->alternating && ent->client->melee_next_reverse;
     if (!attack->alternating)
@@ -274,14 +275,14 @@ bool G_StartMeleeTest(edict_t *ent, const vec3_t forward)
     attack->spawn_frame = ent->client->respawn_framenum;
     VectorCopy(forward, attack->direction);
     VectorCopy(ent->s.origin, attack->origin);
-    if (ent->client->sword_selection == SWORD_EQUIP_SWORD &&
+    if (G_MeleeEquipped(ent->client->sword_selection) &&
         ent->client->ps.pmove.pm_type != PM_HEATHEN_ROLL &&
         !(ent->client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND))) {
         ent->client->ps.pmove.pm_type = PM_HEATHEN_ATTACK;
-        ent->client->ps.pmove.pm_time = 800 >> PM_TIME_SHIFT;
+        ent->client->ps.pmove.pm_time = (weapon->complete * 100) >> PM_TIME_SHIFT;
         float length_xy = hypotf(forward[0], forward[1]);
         for (int i = 0; i < 2; i++) {
-            ent->velocity[i] = length_xy > .001f ? forward[i] * 60 / length_xy : 0;
+            ent->velocity[i] = length_xy > .001f ? forward[i] * weapon->step_speed / length_xy : 0;
             ent->client->ps.pmove.velocity[i] = COORD2SHORT(ent->velocity[i]);
         }
     }
@@ -293,6 +294,7 @@ void G_UpdateMeleeTest(edict_t *ent)
     melee_test_attack_t *attack;
     vec3_t delta, eye;
     int age;
+    const melee_weapon_t *weapon;
 
     if (!ent->client)
         return;
@@ -302,6 +304,7 @@ void G_UpdateMeleeTest(edict_t *ent)
         return;
     }
     attack = &ent->client->melee_attack;
+    weapon = G_MeleeWeapon(attack->weapon_selection);
     VectorSubtract(ent->s.origin, attack->origin, delta);
     // Never replay skipped active ticks or strike from an old spawn/teleport.
     if (g_meleetest->value != 2 || !MeleeTest_ActivePlayer(ent) ||
@@ -318,29 +321,29 @@ void G_UpdateMeleeTest(edict_t *ent)
     attack->last_frame = level.framenum;
     VectorCopy(ent->s.origin, attack->origin);
     age = level.framenum - attack->start_frame;
-    if (age >= 8) {
+    if (age >= weapon->complete) {
         bool next_reverse = attack->alternating && g_meleetestalternate->value && !attack->reverse;
 
         gi.cprintf(ent, PRINT_HIGH, "MELEE timed complete: dummy hits=%d blocked=%d (no sword friendly fire).\n",
                    attack->hit_count - attack->blocked_count, attack->blocked_count);
-        if (!attack->hit_count && ent->client->sword_selection == SWORD_EQUIP_SWORD)
+        if (!attack->hit_count && G_MeleeEquipped(ent->client->sword_selection))
             gi.centerprintf(ent, "MISS - approach and aim at the target.\n");
         G_CancelMeleeTest(ent);
         ent->client->melee_next_reverse = next_reverse;
         return;
     }
-    if (ent->client->sword_selection == SWORD_EQUIP_SWORD &&
+    if (G_MeleeEquipped(ent->client->sword_selection) &&
         ent->client->ps.pmove.pm_type != PM_HEATHEN_ROLL &&
         !(ent->client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND))) {
         ent->client->ps.pmove.pm_type = PM_HEATHEN_ATTACK;
-        ent->client->ps.pmove.pm_time = ((8 - age) * 100) >> PM_TIME_SHIFT;
+        ent->client->ps.pmove.pm_time = ((weapon->complete - age) * 100) >> PM_TIME_SHIFT;
     }
-    if (age >= 2 && age < 5) {
+    if (age >= weapon->windup && age < weapon->contact_end) {
         // Aim is committed at request time, but reach follows the current
         // server eye. Ordinary movement never leaves a damaging ghost behind.
         VectorCopy(ent->s.origin, eye);
         eye[2] += ent->viewheight;
-        MeleeTest_Sample(ent, eye, attack->direction, (age - 2) * 3, 3, attack->reverse,
+        MeleeTest_Sample(ent, eye, attack->direction, (age - weapon->windup) * 3, 3, attack->reverse, weapon,
                          attack->hit_numbers, &attack->hit_count, &attack->blocked_count);
     }
 }

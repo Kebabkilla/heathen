@@ -371,6 +371,9 @@ class StagingTests(unittest.TestCase):
         manifest = json.loads((output / 'manifest.json').read_text())
         paths = {p.relative_to(output).as_posix() for p in output.rglob('*') if p.is_file()}
         self.assertEqual(set(manifest['files']), paths - {'manifest.json'})
+        for name in ('model.md2', 'skin.tga'):
+            self.assertIn('mygame/models/heathen_axe/' + name, manifest['files'])
+            self.assertTrue((output / 'mygame/models/heathen_axe' / name).is_file())
         for path, digest in manifest['files'].items():
             self.assertEqual(hashlib.sha256((output / path).read_bytes()).hexdigest(), digest)
         command = (output / 'launch-test.cmd').read_bytes()

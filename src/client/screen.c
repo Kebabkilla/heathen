@@ -2437,13 +2437,14 @@ static void SCR_DrawSwordStatus(void)
     bool rogue_evade = character && id == 2 && evade >= HEATHEN_EVADE_READY && evade <= HEATHEN_EVADE_RECOVER;
 
     if (!cl.frame.valid || !cl.bsp || cl.frame.ps.stats[STAT_SPECTATOR] ||
-        cl.frame.ps.stats[STAT_HEATHEN_EQUIPMENT] != HEATHEN_EQUIP_SWORD ||
+        !HeathenMeleeEquipment(cl.frame.ps.stats[STAT_HEATHEN_EQUIPMENT]) ||
         cl.frame.ps.stats[STAT_HEALTH] <= 0)
         return;
     R_SetScale(1);
     R_ClearColor();
     R_DrawFill32(4, y - 4, min(r_config.width - 8, 376), character ? 40 : 28, MakeColor(0, 0, 0, 160));
-    Q_snprintf(text, sizeof(text), "HEALTH %d | LMB ATTACK | RMB %s", cl.frame.ps.stats[STAT_HEALTH],
+    Q_snprintf(text, sizeof(text), "HEALTH %d | LMB %s | RMB %s", cl.frame.ps.stats[STAT_HEALTH],
+               cl.frame.ps.stats[STAT_HEATHEN_EQUIPMENT] == HEATHEN_EQUIP_AXE ? "AXE" : "SWORD",
                rogue_evade ? "ROLL" : mage_repulse ? "REPULSE" : "GUARD");
     R_DrawString(8, y, 0, MAX_STRING_CHARS, text, scr.font_pic);
     if (rogue_evade) {
