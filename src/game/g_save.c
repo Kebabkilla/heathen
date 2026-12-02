@@ -339,6 +339,11 @@ static const save_field_t clientfields[] = {
     SZ(pers.userinfo, MAX_INFO_STRING),
     SZ(pers.netname, 16),
     I(pers.hand),
+    I(pers.character.class_id),
+    I(pers.character.xp),
+    I(pers.character.might),
+    I(pers.character.fortitude),
+    I(pers.character.technique),
 
     O(pers.connected),
 
@@ -807,9 +812,9 @@ static void read_fields(gzFile f, const save_field_t *fields, void *base)
 #define SAVE_MAGIC1     MakeLittleLong('S','S','V','1')
 #define SAVE_MAGIC2     MakeLittleLong('S','A','V','1')
 #if USE_NEW_GAME_API
-#define SAVE_VERSION    0x100
+#define SAVE_VERSION    0x101
 #else
-#define SAVE_VERSION    8
+#define SAVE_VERSION    9
 #endif
 
 static void check_gzip(int magic)
@@ -906,6 +911,7 @@ void ReadGame(const char *filename)
     game.clients = gi.TagMalloc(game.maxclients * sizeof(game.clients[0]), TAG_GAME);
     for (i = 0; i < game.maxclients; i++) {
         read_fields(f, clientfields, &game.clients[i]);
+        G_ValidateCharacter(&game.clients[i].pers.character);
         memset(&game.clients[i].pose, 0, sizeof(game.clients[i].pose));
         game.clients[i].pose_subscribed = false;
         game.clients[i].pose_reported = false;

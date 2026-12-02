@@ -10,6 +10,7 @@ color disabled #808080
 
 begin main
     title "Heathen's Fate"
+    action "Character" pushmenu character
     action "Equipment" pushmenu equipment
     action "Options" pushmenu options
     action "Close" forcemenuoff
@@ -17,6 +18,7 @@ end
 
 begin game
     title "Heathen's Fate"
+    action "Character" pushmenu character
     action "Equipment" pushmenu equipment
     action "Options" pushmenu options
     action "Resume" forcemenuoff
@@ -37,6 +39,19 @@ begin equipment
     action "Stop sword practice" cmd swordpractice stop
     action "Start sentinel encounter" cmd sentinel start
     action "Stop sentinel encounter" cmd sentinel stop
+    action "Resume" forcemenuoff
+    action "Back" popmenu
+end
+
+begin character
+    title "Character"
+    action "Status / skill points" cmd character status
+    action "Choose Warrior" cmd character class warrior
+    action "Choose Rogue" cmd character class rogue
+    action "Choose Mage" cmd character class mage
+    action "Spend point: Might" cmd character skill might
+    action "Spend point: Fortitude" cmd character skill fortitude
+    action "Spend point: Technique" cmd character skill technique
     action "Resume" forcemenuoff
     action "Back" popmenu
 end

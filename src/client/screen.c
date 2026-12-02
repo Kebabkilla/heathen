@@ -2429,7 +2429,9 @@ static void SCR_DrawOrientationDebug(void)
 static void SCR_DrawSwordStatus(void)
 {
     char text[96];
-    int y = r_config.height - 60;
+    int y = r_config.height - 72;
+    int id = cl.frame.ps.stats[STAT_HEATHEN_CHARACTER] - HEATHEN_CLASS_BASE;
+    bool character = id >= 1 && id <= 3;
 
     if (!cl.frame.valid || !cl.bsp || cl.frame.ps.stats[STAT_SPECTATOR] ||
         cl.frame.ps.stats[STAT_HEATHEN_EQUIPMENT] != HEATHEN_EQUIP_SWORD ||
@@ -2437,11 +2439,23 @@ static void SCR_DrawSwordStatus(void)
         return;
     R_SetScale(1);
     R_ClearColor();
-    R_DrawFill32(4, y - 4, min(r_config.width - 8, 376), 28, MakeColor(0, 0, 0, 160));
+    R_DrawFill32(4, y - 4, min(r_config.width - 8, 376), character ? 40 : 28, MakeColor(0, 0, 0, 160));
     Q_snprintf(text, sizeof(text), "HEALTH %d | LMB ATTACK | RMB GUARD", cl.frame.ps.stats[STAT_HEALTH]);
     R_DrawString(8, y, 0, MAX_STRING_CHARS, text, scr.font_pic);
     R_DrawString(8, y + 10, 0, MAX_STRING_CHARS,
                  "PARRY: RAISE GUARD JUST BEFORE IMPACT", scr.font_pic);
+    if (character) {
+        const char *name = id == 2 ? "ROGUE" : id == 3 ? "MAGE" : "WARRIOR";
+        if (cl.frame.ps.stats[STAT_HEATHEN_NEXT_XP] > 0)
+            Q_snprintf(text, sizeof(text), "%s LV %d | XP %d/%d | POINTS %d", name,
+                       cl.frame.ps.stats[STAT_HEATHEN_LEVEL], cl.frame.ps.stats[STAT_HEATHEN_XP],
+                       cl.frame.ps.stats[STAT_HEATHEN_NEXT_XP], cl.frame.ps.stats[STAT_HEATHEN_POINTS]);
+        else
+            Q_snprintf(text, sizeof(text), "%s LV %d | XP %d/MAX | POINTS %d", name,
+                       cl.frame.ps.stats[STAT_HEATHEN_LEVEL], cl.frame.ps.stats[STAT_HEATHEN_XP],
+                       cl.frame.ps.stats[STAT_HEATHEN_POINTS]);
+        R_DrawString(8, y + 20, 0, MAX_STRING_CHARS, text, scr.font_pic);
+    }
 }
 
 static void SCR_DrawActive(void)

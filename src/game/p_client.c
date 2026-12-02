@@ -565,6 +565,7 @@ static void InitClientPersistant(gclient_t *client)
     const gitem_t   *item;
 
     memset(&client->pers, 0, sizeof(client->pers));
+    G_ValidateCharacter(&client->pers.character);
 
     item = FindItem("Blaster");
     client->pers.selected_item = ITEM_INDEX(item);
@@ -1048,6 +1049,7 @@ static void PutClientInServer(edict_t *ent)
     gclient_t   *client;
     int     i;
     client_persistant_t saved;
+    heathen_character_t character;
     bool        pose_subscribed;
     client_respawn_t    resp;
     vec3_t temp, temp2;
@@ -1062,6 +1064,7 @@ static void PutClientInServer(edict_t *ent)
     client = ent->client;
 
     memcpy(userinfo, client->pers.userinfo, sizeof(userinfo));
+    character = client->pers.character;
 
     // deathmatch wipes most client data every spawn
     if (deathmatch->value) {
@@ -1097,6 +1100,11 @@ static void PutClientInServer(edict_t *ent)
     if (client->pers.health <= 0)
         InitClientPersistant(client);
     client->resp = resp;
+    // Coop respawn restores an older pers snapshot; character progress must
+    // come from this player immediately before death, not that old snapshot.
+    client->pers.character = character;
+    G_ValidateCharacter(&client->pers.character);
+    client->resp.coop_respawn.character = client->pers.character;
 
     // copy some data from the client to the entity
     FetchClientEntData(ent);
@@ -1488,6 +1496,9 @@ void ClientDisconnect(edict_t *ent)
     ent->inuse = false;
     ent->classname = "disconnected";
     ent->client->pers.connected = false;
+    // No account authentication yet: a reused slot must not inherit progress.
+    memset(&ent->client->pers.character, 0, sizeof(ent->client->pers.character));
+    memset(&ent->client->resp.coop_respawn.character, 0, sizeof(ent->client->resp.coop_respawn.character));
 
     // FIXME: don't break skins on corpses, etc
     //playernum = ent-g_edicts-1;

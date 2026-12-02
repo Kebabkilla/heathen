@@ -85,6 +85,10 @@ void T_Damage(edict_t *target, edict_t *inflictor, edict_t *attacker, const vec3
     target->health -= damage;
     if (target->health <= 0 && target->die) target->die(target, inflictor, attacker, damage, point);
 }
+int G_CharacterSwordDamage(const edict_t *ent,int base) { return base; }
+int G_CharacterIncomingDamage(const edict_t *ent,int base) { return base; }
+int G_CharacterParryFrames(const edict_t *ent) { return BASE_FRAMERATE; }
+void G_CharacterKilled(edict_t *target,edict_t *attacker) {}
 /* ANGLES */
 /* MELEE */
 /* SENTINEL */

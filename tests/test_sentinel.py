@@ -120,15 +120,15 @@ client_state_t cl;
 refcfg_t r_config;
 static struct { qhandle_t font_pic; } scr;
 static int strings;
-static char drawn[2][128];
+static char drawn[3][128];
 size_t Q_snprintf(char *b,size_t size,const char *fmt,...) {
  va_list ap;va_start(ap,fmt);int n=vsnprintf(b,size,fmt,ap);va_end(ap);return n;
 }
 void R_SetScale(float scale) { assert(scale==1); }
 void R_ClearColor(void) {}
-void R_DrawFill32(int x,int y,int w,int h,uint32_t color) { assert(w==376 && h==28); }
+void R_DrawFill32(int x,int y,int w,int h,uint32_t color) { assert(w==376 && (h==28 || h==40)); }
 int R_DrawString(int x,int y,int flags,size_t maxlen,const char *text,qhandle_t font) {
- assert(strings<2);snprintf(drawn[strings++],128,"%s",text);return 0;
+ assert(strings<3);snprintf(drawn[strings++],128,"%s",text);return 0;
 }
 """
         source += extract_function((ROOT / 'src/client/screen.c').read_text(), 'static void SCR_DrawSwordStatus(')
@@ -143,6 +143,13 @@ int main(void) {
  cl.frame.ps.stats[STAT_SPECTATOR]=0;cl.frame.ps.stats[STAT_HEALTH]=0;SCR_DrawSwordStatus();assert(!strings);
  cl.frame.ps.stats[STAT_HEALTH]=100;cl.frame.ps.stats[STAT_HEATHEN_EQUIPMENT]=HEATHEN_EQUIP_UNARMED;
  SCR_DrawSwordStatus();assert(!strings);
+ cl.frame.ps.stats[STAT_HEATHEN_EQUIPMENT]=HEATHEN_EQUIP_SWORD;
+ cl.frame.ps.stats[STAT_HEATHEN_CHARACTER]=HEATHEN_CLASS_BASE+2;
+ cl.frame.ps.stats[STAT_HEATHEN_LEVEL]=2;cl.frame.ps.stats[STAT_HEATHEN_XP]=100;
+ cl.frame.ps.stats[STAT_HEATHEN_NEXT_XP]=300;cl.frame.ps.stats[STAT_HEATHEN_POINTS]=1;
+ SCR_DrawSwordStatus();assert(strings==3 && strstr(drawn[2],"ROGUE LV 2") && strstr(drawn[2],"XP 100/300"));
+ strings=0;cl.frame.ps.stats[STAT_HEATHEN_NEXT_XP]=0;
+ SCR_DrawSwordStatus();assert(strings==3 && strstr(drawn[2],"/MAX"));
  return 0;
 }
 """

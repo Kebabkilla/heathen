@@ -542,6 +542,7 @@ extern  cvar_t  *g_meleetestalternate;
 extern  cvar_t  *g_swordpreview;
 extern  cvar_t  *g_swordequip;
 extern  cvar_t  *g_sentinels;
+extern  cvar_t  *g_progression;
 extern  cvar_t  *g_meleearcdebug;
 
 int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward);
@@ -868,11 +869,33 @@ void ReadLevel(const char *filename);
 #define ANIM_DEATH      5
 #define ANIM_REVERSE    6
 
+#define CHARACTER_MAX_LEVEL 10
+#define CHARACTER_MAX_XP 4500
+#define CHARACTER_MAX_RANK 5
+typedef struct {
+    int class_id; // 1 Warrior, 2 Rogue, 3 Mage; no userinfo authority.
+    int xp;       // Cumulative; level/available points are derived.
+    int might;
+    int fortitude;
+    int technique;
+} heathen_character_t;
+
+void G_ValidateCharacter(heathen_character_t *character);
+int G_CharacterLevel(const heathen_character_t *character);
+void G_UpdateCharacter(edict_t *ent);
+void G_CharacterCommand(edict_t *ent);
+void G_CharacterKilled(edict_t *target, edict_t *attacker);
+int G_CharacterSwordDamage(const edict_t *ent, int base);
+int G_CharacterIncomingDamage(const edict_t *ent, int base);
+int G_CharacterParryFrames(const edict_t *ent);
+
 // client data that stays across multiple level loads
 typedef struct {
     char        userinfo[MAX_INFO_STRING];
     char        netname[16];
     int         hand;
+
+    heathen_character_t character; // Host-save/session persistence, not an account.
 
     bool        connected;  // a loadgame will leave valid entities that
                             // just don't have a connection yet

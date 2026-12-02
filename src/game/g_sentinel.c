@@ -52,6 +52,7 @@ void SP_monster_heathen_sentinel(edict_t *ent)
     VectorSet(ent->maxs, 16, 16, 32);
     ent->s.modelindex = gi.modelindex("models/heathen_sentinel/tris.md2");
     ent->health = ent->max_health = 150;
+    ent->count = 0; // One confirmed-death progression receipt per spawn.
     ent->takedamage = DAMAGE_YES;
     ent->flags |= FL_NO_KNOCKBACK;
     // No SVF_MONSTER: stock surprise damage, AI and monster bookkeeping are
@@ -219,7 +220,7 @@ static void Sentinel_Strike(edict_t *self)
         return;
     }
     T_Damage(target, self, self, self->sentinel.direction, hit.endpos,
-             hit.plane.normal, 10, 0, 0, MOD_HIT);
+             hit.plane.normal, G_CharacterIncomingDamage(target, 10), 0, 0, MOD_HIT);
     if (target->health > 0)
         gi.centerprintf(target, "SENTINEL HIT - your health %d\n", target->health);
 }

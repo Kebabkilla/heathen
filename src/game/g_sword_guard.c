@@ -45,7 +45,7 @@ void G_RecordSwordGuard(edict_t *ent)
         guard->parry_live = !ent->client->melee_attack.active && level.framenum >= guard->ready_frame;
         guard->raised_frame = level.framenum;
         if (guard->parry_live)
-            guard->ready_frame = level.framenum + BASE_FRAMERATE;
+            guard->ready_frame = level.framenum + G_CharacterParryFrames(ent);
     }
 }
 

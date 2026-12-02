@@ -1315,6 +1315,14 @@ enum {
     STAT_SPECTATOR,
 };
 
+// Read-only character presentation within the legacy 32-stat envelope.
+#define STAT_HEATHEN_CHARACTER 24
+#define STAT_HEATHEN_LEVEL     25
+#define STAT_HEATHEN_XP        26
+#define STAT_HEATHEN_NEXT_XP   27
+#define STAT_HEATHEN_POINTS    28
+#define HEATHEN_CLASS_BASE     0x4800
+
 // Heathen opt-in equipment acknowledgement inside the existing stats array.
 // Magic values avoid treating an ordinary mod's small stat value as equipment.
 #define STAT_HEATHEN_EQUIPMENT 31

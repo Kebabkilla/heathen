@@ -292,3 +292,16 @@ excluded. A minimal health/control strip works with the old test HUD hidden.
 This is a bounded open-floor combat slice, not navigation AI, final animation,
 stamina balance, loot or persistent progression. The guide bundles one Windows
 update/checkpoint; the user has already accepted stable held-sword movement.
+
+
+## Character progression foundation
+
+PR #10's combat checkpoint is user-accepted on host and client and merged.
+The [next character milestone](doc/character-progression.md) adds host-owned
+Warrior/Rogue/Mage identity, shared nearby sentinel XP, levels, and spendable
+Might/Fortitude/Technique ranks. Host `g_progression 1` opts in; **Escape →
+Character** shows status and choices. Character identity is groundwork: distinct
+class ability kits and persistent account/inventory systems are not claimed.
+Progress survives co-op respawn, map travel and host saves, not unauthenticated
+slot reuse. **The save format changes: start a fresh snapshot rather than
+loading a pre-progression save.** Accepted controls/art/prediction remain unchanged.
