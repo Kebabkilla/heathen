@@ -7,7 +7,10 @@ and redistribution**. Blender is the recommended authoring/cleanup/rigging tool.
 Keep an editable master rig there; the game-ready format is an export, not your
 only copy of the model. The user reports Blender **5.3** and has now selected a local PS1-style hero
 candidate. Follow [the safe hero handoff](hero-character-import.md) for its
-non-destructive rig/material/animation report. Files/license are still pending. That exact
+non-destructive rig/material/animation report. The source is now identified as vinrax's Sketchfab model (Free Standard, NoAI),
+**temporary local testing only**. Final models, textures and sounds must be
+hand-made by the user. Keep the downloaded art out of Git and AI uploads; the
+local metadata report remains pending. That exact
 release and third-party exporter compatibility have not been verified here.
 Start with [the complete-beginner sword exercise](blender-first-sword.md): exact
 keys, mouse actions, expected results, undo/recovery and saving the editable file.

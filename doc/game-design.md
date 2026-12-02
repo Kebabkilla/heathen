@@ -601,3 +601,15 @@ See [hero handoff](hero-character-import.md). The [seamless sky foundation](seam
 adds panorama projection and a default-off animated finite-layer cloud/parallax
 preview, not an approved final sky palette, weather system or finished character
 animation adapter.
+
+
+### Final art authorship and temporary character boundary
+
+The user explicitly requires final-game models, textures and sounds to be
+hand-made by them. Their current learning work does not block code development.
+The selected vinrax Sketchfab humanoid is **local test-only**, including any
+shirt/enemy variations derived from it. Never silently promote it into final
+art, commit its binaries, or bundle its separate custom torch animation. Its
+listing carries Free Standard and NoAI; retain license evidence locally and
+use deterministic local tooling rather than uploading the asset to AI services.
+See [confirmed source and next local step](hero-character-import.md).

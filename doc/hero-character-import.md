@@ -12,6 +12,49 @@ The model has not yet been imported, recolored, animated or visually verified in
 Heathen. Do not copy unknown files into `players/male` and overwrite the accepted
 placeholder. The static sword exporter is not a character exporter.
 
+## Confirmed scope and source
+
+The user has confirmed this is **temporary local testing only**, not final-game
+art. Final models, textures and sounds must be hand-made by the user. A recolored
+or modified version of this downloaded character is still temporary third-party
+art; it must not be promoted into the final asset set.
+
+- Source: [Male Character PS1-Style by vinrax](https://sketchfab.com/3d-models/male-character-ps1-style-78640adbd76b48129e9316259695c742).
+- The fetched listing says **Free Standard**, **NoAI**, and describes a simple
+  humanoid rig. These are not CC0/public-domain terms. Keep the download's actual
+  license/receipt locally; [Sketchfab's terms](https://sketchfab.com/licenses)
+  restrict standalone redistribution. No public-repository asset upload is planned.
+- Respect NoAI: keep the mesh, textures and animation files on the user's PC;
+  do not upload them into this assistant or a generative image/model service.
+  Local deterministic inspection/export tooling is the intended workflow.
+- The screenshot shows Blender objects `rig` and `male_player`, and a saved
+  `tutorial.blend`. This confirms visible armature presence, not verified weights,
+  bone compatibility or successful runtime animation.
+- Explorer shows `hero`, two PNGs (`man_t256`, `man_tex256`), and
+  `Standing Torch Light Torch`. Windows hides extensions in that screenshot, so
+  “3D Object” does not establish the actual mesh format. The separate custom
+  animation is **not needed** and must not be imported/exported for this pilot.
+- The red shirt in the viewport and blue/teal shirt in the displayed image may
+  reflect different selected images/material settings. Do not assume either PNG
+  is the active base color until the local report/material assignment is checked.
+
+### Immediate local step (no game rebuild or PR merge needed)
+
+1. In Explorer select **View → File name extensions**. This only reveals names;
+   it does not rename or convert anything. Tell me the full `hero` filename.
+2. Work from the already open Blender scene. Use the safe Save As instructions
+   below, then run the report script locally. No exporter add-on is needed.
+3. Share only the metadata JSON (review local paths first), or paste its
+   `meshes` and `armatures` sections if easier. Do not attach the downloaded
+   mesh, texture PNGs, packed `.blend` or animation files to this conversation.
+4. Keep `Standing Torch Light Torch` untouched in the original folder. Merely
+   seeing action names in a metadata report does not mean we will use them. Do
+   not delete actions, clear transforms or remove the rig to exclude that clip.
+
+The screenshots and source URL resolve the source/intent questions. The remaining
+technical blocker is the local scene report, not another request for permission
+or a guest/co-op test. It will determine a concrete scale/bone/export pilot.
+
 ## 1. Keep the original; make one game-preparation copy
 
 These are file-preparation steps, not a request to model or rig the hero yourself.
@@ -90,32 +133,27 @@ repository; this script has not been live-verified against your Blender 5.3 scen
 
 ## 3. What to send next
 
-Send these small items first; **no ZIP is required**:
+Send metadata only; **no ZIP or third-party asset upload is required**:
 
-- The `.character-report.json` file, or open it in Notepad and paste its text.
-- The original download/product URL, creator name, and license/README text.
-  If this is your own model, say so and distinguish any third-party animation
-  or texture sources. “Free download” alone does not establish modification or
-  redistribution rights.
-- The main base-color texture PNG, if you can attach it separately, and a front
-  screenshot showing the T-shirt. Keep a copy in the external `textures` folder;
-  do not convert/repaint the only original. If image files are packed only in
-  the `.blend`, report that first rather than unpacking over existing files.
-- Optionally a screenshot of the **Outliner** and **Dope Sheet → Action Editor**,
-  showing whether Idle/Walk/Run/Attack animations already exist.
+- The `.character-report.json` text, reviewed for private local paths, or just
+  its `meshes` and `armatures` sections first.
+- The full filename/extensions revealed in Explorer and any local script error.
+- Confirm that the license retained with your download matches the listing;
+  source URL/creator and temporary-only intent are already recorded above.
 
-If attachments do not arrive, paste the report and license text first. That is
-enough to choose the next export step; I will not claim to have received the
-mesh itself. Keep the large editable `.blend` in your external art workspace,
-not this source-code Git branch or a disposable `build-runtime-*` folder.
+Keep both texture PNGs and the large editable `.blend` in your external art
+workspace, not in this conversation, this Git branch or `build-runtime-*`.
+For a later shirt pilot we can provide deterministic local mask/recolor tools
+once material/UV metadata establishes the contract; no AI recolor is planned.
+The screenshot is not the mesh itself, and no actual character export is claimed.
 
 ## 4. How player two, an enemy and the rig will be handled
 
 **Player two's T-shirt:** create a separate skin/atlas copy using the actual
 shirt UV/material region, not a global hue swap that recolors skin, hair and
 weapons. Assign skins independently per player so co-op identities stay distinct.
-The exact alternate shirt color is still your choice. No recolor has been made
-without seeing the atlas/mask.
+The exact alternate shirt color is still your choice. No recolor has been made. Atlas/mask selection will be checked locally,
+not by uploading the NoAI texture into a generative service.
 
 **Enemy variation:** reuse permitted geometry/rig but create a visibly different
 skin/silhouette/equipment treatment in separate asset slots. Do not replace every
