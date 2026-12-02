@@ -98,3 +98,13 @@ Verification for this milestone: **127 tests run, 126 passed, 1 optional Blender
 test skipped**. `ninja -C build` and `ninja -C build-camera-no-ui` pass. Preview/
 command/disconnect, existing dummy disconnect and the actual renderer validator
 harnesses pass ASan+UBSan. No new Windows/Blender acceptance is claimed.
+
+## Follow-up: select and hold the imported sword
+
+The separate [equipment milestone](sword-equipment.md) now adds per-player menu
+selection, a temporary right-hand attachment and primary-attack timed training
+swings. This extends the static import/preview path without replacing its assets
+or requiring a new export. The user reports their sword imported in-game; live
+held-weapon fit and new primary routing still need their own focused check.
+This is not final skeletal hand animation, mesh-driven damage or a first-person
+viewmodel. Existing standalone previews remain available.

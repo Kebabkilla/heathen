@@ -41,6 +41,7 @@ static void multicast(const vec3_t origin,multicast_t to) {}
 /* ANGLES */
 /* SWORD_MODULE */
 /* COMMAND */
+void G_ClearSwordEquipment(edict_t *ent) { assert(ent==&edicts[1]); }
 /* DISCONNECT */
 static void reset(void) {
     memset(edicts,0,sizeof(edicts));memset(clients,0,sizeof(clients));memset(&level,0,sizeof(level));

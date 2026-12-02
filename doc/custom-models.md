@@ -233,3 +233,13 @@ converting/registering with `static_model.py`, explicit staging and the server
 static path. Runtime outputs are ignored/regenerable; sources stay in an external
 art workspace. This deliberately does not replace the current player model or
 implement a held weapon, inventory item, skeletal rig or animation controller.
+
+## Follow-up: select and hold the imported sword
+
+The separate [equipment milestone](sword-equipment.md) now adds per-player menu
+selection, a temporary right-hand attachment and primary-attack timed training
+swings. This extends the static import/preview path without replacing its assets
+or requiring a new export. The user reports their sword imported in-game; live
+held-weapon fit and new primary routing still need their own focused check.
+This is not final skeletal hand animation, mesh-driven damage or a first-person
+viewmodel. Existing standalone previews remain available.

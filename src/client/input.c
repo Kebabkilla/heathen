@@ -359,7 +359,14 @@ static void IN_StrafeUp(void) { KeyUp(&in_strafe); }
 
 static void IN_AttackDown(void)
 {
+    bool was_down = in_attack.state & 1;
+
     KeyDown(&in_attack);
+    // Selection is acknowledged by the server; never replace the user's bind
+    // or usercmd/prediction buttons. One preference request per fresh press.
+    if (!was_down && (in_attack.state & 1) && cls.state == ca_active && !cls.demo.playback &&
+        cl.frame.ps.stats[STAT_HEATHEN_EQUIPMENT] == HEATHEN_EQUIP_SWORD)
+        Cbuf_AddText(&cmd_buffer, "swordattack\n");
 
     if (cl_instantpacket->integer && cls.state == ca_active && !cls.demo.playback) {
         cl.sendPacketNow = true;

@@ -183,6 +183,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
     print('Map:', map_name)
     print('Registered imported textures:', len(imports))
     print('Registered sky studies:', len(skies))
+    print('Sword asset:', 'registered custom pilot' if sword else 'generated fallback (no custom pilot registered)')
     print('Host / standalone launch:', destination / 'launch-test.cmd')
     print('Join-only launch (use a separate runtime folder):', destination / 'launch-join.cmd')
     print('Verify this snapshot in-game; existing runtimes and map sources are unchanged.')

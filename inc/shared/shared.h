@@ -1315,6 +1315,12 @@ enum {
     STAT_SPECTATOR,
 };
 
+// Heathen opt-in equipment acknowledgement inside the existing stats array.
+// Magic values avoid treating an ordinary mod's small stat value as equipment.
+#define STAT_HEATHEN_EQUIPMENT 31
+#define HEATHEN_EQUIP_SWORD    0x4853
+#define HEATHEN_EQUIP_UNARMED  0x4855
+
 #define MAX_STATS_OLD   32
 #define MAX_STATS_NEW   64
 

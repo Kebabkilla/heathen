@@ -437,3 +437,13 @@ collision-driven sword trails, a weapon item/pickup, skills, stamina or parrying
 Those need game code and separate acceptance, not a last-minute rename of the
 preview model. You do not need to finish the lesson or send screenshots before
 unrelated game development can continue.
+
+## Follow-up: select and hold the imported sword
+
+The separate [equipment milestone](sword-equipment.md) now adds per-player menu
+selection, a temporary right-hand attachment and primary-attack timed training
+swings. This extends the static import/preview path without replacing its assets
+or requiring a new export. The user reports their sword imported in-game; live
+held-weapon fit and new primary routing still need their own focused check.
+This is not final skeletal hand animation, mesh-driven damage or a first-person
+viewmodel. Existing standalone previews remain available.

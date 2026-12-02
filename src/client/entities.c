@@ -685,6 +685,35 @@ CL_AddPacketEntities
 
 ===============
 */
+// Fixed sword slot uses skinnum only as an owner tag; ordinary previews use 0.
+// Cosmetic translation follows local prediction without touching pmove or the
+// server attachment/damage origin. No child is drawn without its current owner.
+static int CL_SetupHeldSword(entity_t *draw, const centity_state_t *state)
+{
+    const centity_t *owner;
+    vec3_t origin, delta;
+    int number = state->skinnum;
+
+    if (number < 1 || number > MAX_CLIENTS || state->modelindex <= 0 ||
+        state->modelindex >= cl.csr.max_models ||
+        Q_strcasecmp(cl.configstrings[cl.csr.models + state->modelindex], "models/heathen_sword/model.md2"))
+        return 0;
+    owner = &cl_entities[number];
+    if (owner->serverframe != cl.frame.number || owner->current.modelindex != MODELINDEX_PLAYER)
+        return -1;
+    draw->skinnum = 0;
+    draw->frame = draw->oldframe = 0;
+    if (number == cl.frame.clientNum + 1) {
+        if (!cl.thirdPersonView)
+            return -1; // A first-person sword viewmodel is a separate milestone.
+        LerpVector(owner->prev.origin, owner->current.origin, cl.lerpfrac, origin);
+        VectorSubtract(cl.playerEntityOrigin, origin, delta);
+        VectorAdd(draw->origin, delta, draw->origin);
+        VectorAdd(draw->oldorigin, delta, draw->oldorigin);
+    }
+    return number;
+}
+
 static void CL_AddPacketEntities(void)
 {
     entity_t                ent;
@@ -1017,6 +1046,10 @@ static void CL_AddPacketEntities(void)
                 ent.alpha = 0.3f;
         }
 
+        int sword_owner = CL_SetupHeldSword(&ent, s1);
+        if (sword_owner < 0)
+            goto skip;
+
         // custom alpha overrides any derived value
         custom_alpha = 1.0f;
         custom_flags = 0;
@@ -1027,7 +1060,8 @@ static void CL_AddPacketEntities(void)
             has_alpha = true;
         }
 
-        if (s1->number == cl.frame.clientNum + 1 && cl.thirdPersonView && cl.thirdPersonAlpha != 1.0f) {
+        if ((s1->number == cl.frame.clientNum + 1 || sword_owner == cl.frame.clientNum + 1) &&
+            cl.thirdPersonView && cl.thirdPersonAlpha != 1.0f) {
             custom_alpha *= cl.thirdPersonAlpha;
             has_alpha = true;
         }

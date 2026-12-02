@@ -246,3 +246,20 @@ attacks between forward and return sample order. It snapshots the choice per
 attack, preserves the same nine directions/reach/timing, resets on cancellation
 and keeps player sequences independent. Default off, no automatic attacks or
 animation/damage bonus. See [alternating sweep rules/tests](doc/alternating-melee-test.md).
+
+## Selectable imported sword (equipped prototype)
+
+The user reports their original Blender sword is now imported/visible. The
+[next equipment milestone](doc/sword-equipment.md) adds **Escape → Equipment →
+Select sword / Unarmed / Restore stock weapon**, per player. Host
+`g_swordequip 1` enables the option; `g_meleetest 2` enables its primary-attack
+timed training swings. The registered sword is held at a temporary placeholder
+hand anchor and visibly sweeps; normal +attack binds need no replacement.
+Unarmed suppresses stock firing; Stock restores the previous weapon. No persistent
+inventory/pickup or player damage is added. This is not skeletal animation or
+mesh-driven collision, and held first-person rendering remains deferred.
+
+Fresh staging explicitly prints `registered custom pilot` or `generated fallback`;
+check it before launching so the user's existing sword is used. No re-export
+is required for an already registered pilot. The new held attachment/primary
+routing require a focused Windows check; prior guard/pose baselines remain accepted.

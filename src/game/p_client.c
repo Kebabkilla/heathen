@@ -1462,6 +1462,7 @@ void ClientDisconnect(edict_t *ent)
     G_CancelMeleeTest(ent);
     G_ClearMeleeTestTargets(ent);
     G_ClearSwordPreview(ent);
+    G_ClearSwordEquipment(ent);
     ent->client->pose_subscribed = false;
     gi.bprintf(PRINT_HIGH, "%s disconnected\n", ent->client->pers.netname);
 

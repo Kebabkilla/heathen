@@ -1056,6 +1056,32 @@ static void Cmd_MeleeTarget_f(edict_t *ent)
     G_MeleeTestTarget(ent, clear);
 }
 
+static void Cmd_SwordSelect_f(edict_t *ent)
+{
+    const char *choice = gi.argv(1);
+    int selection;
+
+    if (gi.argc() != 2 || (strcmp(choice, "sword") && strcmp(choice, "unarmed") && strcmp(choice, "stock"))) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd swordselect sword|unarmed|stock\n");
+        return;
+    }
+    selection = !strcmp(choice, "sword") ? SWORD_EQUIP_SWORD :
+                !strcmp(choice, "unarmed") ? SWORD_EQUIP_UNARMED : SWORD_EQUIP_STOCK;
+    G_SelectSword(ent, selection);
+}
+
+static void Cmd_SwordAttack_f(edict_t *ent)
+{
+    if (!g_swordequip->value || !ent->client || ent->client->sword_selection != SWORD_EQUIP_SWORD)
+        return;
+    if (g_meleetest->value != 2) {
+        gi.cprintf(ent, PRINT_HIGH, "Sword attacks require host g_meleetest 2 (training targets only).\n");
+        return;
+    }
+    // Same bounded camera-preference request, same authoritative query/timing.
+    Cmd_MeleeTest_f(ent);
+}
+
 // Art-only command: strict arguments and no client-provided model path.
 static void Cmd_SwordPreview_f(edict_t *ent)
 {
@@ -1258,6 +1284,10 @@ void ClientCommand(edict_t *ent)
         Cmd_MeleeTest_f(ent);
     else if (Q_stricmp(cmd, "meleetarget") == 0)
         Cmd_MeleeTarget_f(ent);
+    else if (Q_stricmp(cmd, "swordselect") == 0)
+        Cmd_SwordSelect_f(ent);
+    else if (Q_stricmp(cmd, "swordattack") == 0)
+        Cmd_SwordAttack_f(ent);
     else if (Q_stricmp(cmd, "swordpreview") == 0)
         Cmd_SwordPreview_f(ent);
     else if (Q_stricmp(cmd, "cameraaimcheck") == 0)

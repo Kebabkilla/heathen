@@ -10,12 +10,14 @@ color disabled #808080
 
 begin main
     title "Heathen's Fate"
+    action "Equipment" pushmenu equipment
     action "Options" pushmenu options
     action "Close" forcemenuoff
 end
 
 begin game
     title "Heathen's Fate"
+    action "Equipment" pushmenu equipment
     action "Options" pushmenu options
     action "Resume" forcemenuoff
 end
@@ -23,5 +25,14 @@ end
 begin options
     title "Options"
     action "Camera" pushmenu camera
+    action "Back" popmenu
+end
+
+begin equipment
+    title "Equipment"
+    action "Select sword" cmd swordselect sword
+    action "Unarmed" cmd swordselect unarmed
+    action "Restore stock weapon" cmd swordselect stock
+    action "Resume" forcemenuoff
     action "Back" popmenu
 end

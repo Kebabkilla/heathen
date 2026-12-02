@@ -657,6 +657,8 @@ void SpawnEntities(const char *mapname, const char *entities, const char *spawnp
         game.clients[i].cameraaim_reported = false;
         game.clients[i].cameraaim_report_frame = 0;
         memset(&game.clients[i].melee_attack, 0, sizeof(game.clients[i].melee_attack));
+        game.clients[i].sword_selection = 0;
+        game.clients[i].ps.stats[STAT_HEATHEN_EQUIPMENT] = 0;
         game.clients[i].melee_next_reverse = false;
         game.clients[i].melee_swung = false;
         game.clients[i].melee_swing_frame = 0;
