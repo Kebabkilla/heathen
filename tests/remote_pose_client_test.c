@@ -66,7 +66,7 @@ int main(void) {
     expected = ent; expected.model = 14; VectorSet(expected.angles,0,180,0);
     expected.frame += 594; expected.oldframe += 594;
     assert(!memcmp(&expected,&rendered[0],sizeof(ent)));
-    expected = ent; expected.model = 12; expected.angles[PITCH] = expected.angles[ROLL] = 0;
+    expected = ent; expected.model = 12; expected.angles[ROLL] = 0;
     assert(!memcmp(&expected,&rendered[1],sizeof(ent)));
     assert(!memcmp(&ent,&before,sizeof(ent)));
     draws = 0;

@@ -81,7 +81,7 @@ void G_UpdateSwordEquipment(edict_t *ent)
 {
     gclient_t *client = ent->client;
     edict_t *held = NULL;
-    vec3_t angles = { 0 }, forward, right;
+    vec3_t angles = { 0 }, forward, right, up;
     float sweep = 0, pitch = 0;
 
     if (!client)
@@ -118,6 +118,7 @@ void G_UpdateSwordEquipment(edict_t *ent)
         held->s.skinnum = ent - g_edicts;
     }
     angles[YAW] = client->v_angle[YAW];
+    pitch = (client->v_angle[PITCH] > 180 ? client->v_angle[PITCH] - 360 : client->v_angle[PITCH]) / 3;
     if (client->melee_attack.active) {
         const melee_test_attack_t *attack = &client->melee_attack;
         int age = level.framenum - attack->start_frame;
@@ -142,11 +143,14 @@ void G_UpdateSwordEquipment(edict_t *ent)
     }
     held->s.frame = client->melee_attack.active ? 1 : 0;
     // Grip follows the current upper body even while blade facing is committed.
-    vec3_t hand_angles = { 0, client->v_angle[YAW], 0 };
-    AngleVectors(hand_angles, forward, right, NULL);
+    vec3_t hand_angles = {
+        (client->v_angle[PITCH] > 180 ? client->v_angle[PITCH] - 360 : client->v_angle[PITCH]) / 3,
+        client->v_angle[YAW], 0
+    };
+    AngleVectors(hand_angles, forward, right, up);
     VectorMA(ent->s.origin, 5, forward, held->s.origin);
     VectorMA(held->s.origin, 13, right, held->s.origin);
-    held->s.origin[2] += client->ps.pmove.pm_flags & PMF_DUCKED ? -16 : -8;
+    VectorMA(held->s.origin, client->ps.pmove.pm_flags & PMF_DUCKED ? -16 : -8, up, held->s.origin);
     held->s.angles[YAW] = angles[YAW] + sweep;
     held->s.angles[PITCH] = pitch;
     held->s.angles[ROLL] = 0;

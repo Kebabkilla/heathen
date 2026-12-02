@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ServerAimCheckTests(unittest.TestCase):
-    def test_server_opt_in_and_dispatch_without_attack_binding(self):
+    def test_server_opt_in_and_dispatch_without_diagnostic_binding(self):
         main = (ROOT / 'src/game/g_main.c').read_text()
         registration = re.search(r'gi\.cvar\("g_aimcheck", "([^"]+)", ([^)]+)\)', main)
         self.assertIsNotNone(registration)
@@ -26,7 +26,7 @@ class ServerAimCheckTests(unittest.TestCase):
                         dispatch.index('Cmd_AimCheck_f(ent);'))
         for path in (ROOT / 'mygame').glob('*.cfg'):
             self.assertNotRegex(path.read_text(), r'(?m)^\s*(?:seta?\s+)?g_aimcheck\s')
-            self.assertNotRegex(path.read_text(), r'(?m)^\s*bind\s+\S+\s+"?\+attack')
+            self.assertNotRegex(path.read_text(), r'(?m)^\s*bind\s+\S+\s+"?aimcheck')
 
     def test_authority_boundary_and_diagnostic_only_scope(self):
         source = (ROOT / 'src/game/g_cmds.c').read_text()

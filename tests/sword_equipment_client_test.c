@@ -64,6 +64,17 @@ int main(void) {
     CL_SetupHeldSword(&draw,&state);assert(fabsf(draw.origin[0]-103.25f)<.001f);
     pose.backlerp=0;CL_CacheSwordOwner(&pose,1);CL_SetupHeldSword(&draw,&state);assert(draw.origin[0]==103);
     pose.frame=pose.oldframe=135;CL_CacheSwordOwner(&pose,1);CL_SetupHeldSword(&draw,&state);assert(draw.origin[2]==14);
+    // Full pitched basis keeps the grip on the same rendered hand, in both
+    // look directions, without consulting a differently timed child origin.
+    for(int pitch=-30;pitch<=30;pitch+=60) {
+        vec3_t f,r,u,expected;
+        pose.angles[PITCH]=pitch;CL_CacheSwordOwner(&pose,1);
+        AngleVectors(pose.angles,f,r,u);
+        VectorMA(pose.origin,5,f,expected);VectorMA(expected,13,r,expected);VectorMA(expected,-16,u,expected);
+        CL_SetupHeldSword(&draw,&state);
+        assert(Distance(draw.origin,expected)<.001f && draw.angles[PITCH]==pitch);
+    }
+    pose.angles[PITCH]=0;CL_CacheSwordOwner(&pose,1);
     // Committed blade rotation survives even though the grip follows live upper yaw.
     state.frame=1;VectorSet(draw.angles,80,33.75f,0);
     CL_SetupHeldSword(&draw,&state);assert(draw.angles[PITCH]==80 && draw.angles[YAW]==33.75f);

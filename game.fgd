@@ -57,3 +57,5 @@
 
 // swordpractice start|reset|stop: opt-in repeatable dummy training, not a map key/entity.
 // Runtime practice dummies carry an internal style marker for save/load cleanup.
+
+// Equipped sword grip follows upper-body pitch/yaw; lower-body locomotion stays upright.

@@ -244,3 +244,13 @@ intermediate Windows rebuild/checkpoint was requested. Automated regressions cov
 cached roots, independent child-snapshot noise, torso yaw, smooth/stepped right
 arm movement, crouch, remote owner presence and committed blade rotation.
 Live movement-jitter resolution remains pending the combined update.
+
+## Accepted movement / pitch and input follow-up
+
+The user confirmed that the sword now follows the player normally and that the
+practice checkpoint is fine. The shared launcher controls now bind MOUSE1 to
++attack by default. Split upper bodies retain the engine's normal one-third
+look pitch; legs remain upright. The hand offset and idle blade share the exact
+upper-body pitched basis, including remote interpolation. Active blade rotation
+still follows the committed server stroke. No prediction or damage change is
+made by the pitch fix; runtime re-staging picks up the default left-click bind.

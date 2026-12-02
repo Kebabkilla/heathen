@@ -20,7 +20,8 @@ class AimDebugTests(unittest.TestCase):
         for path in (ROOT / 'mygame').glob('*.cfg'):
             self.assertNotRegex(path.read_text(), r'(?m)^(?:seta?\s+)?cl_aimdebug\s')
         config = (ROOT / 'mygame/heathen-client-test.cfg').read_text()
-        self.assertNotRegex(config, r'(?m)^bind .*"\+attack"')
+        self.assertIn('bind "MOUSE1" "+attack"', config)
+        self.assertNotRegex(config, r'(?m)^bind .*aimdebug')
 
     def test_update_precedes_camera_and_overlay_is_independent_of_hidden_hud(self):
         entities = (ROOT / 'src/client/entities.c').read_text()

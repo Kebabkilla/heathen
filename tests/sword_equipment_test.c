@@ -52,6 +52,13 @@ int main(void) {
     assert(fabsf(held->s.origin[0]-113)<.001f && fabsf(held->s.origin[1]-5)<.001f);
     assert(held->s.angles[YAW]==90 && edicts[1].s.angles[YAW]==180);
     clients[0].ps.pmove.pm_flags=PMF_DUCKED;G_UpdateSwordEquipment(&edicts[1]);assert(held->s.origin[2]==-16);
+    for(int angle=90;angle<=270;angle+=180) {
+        clients[0].v_angle[PITCH]=angle;G_UpdateSwordEquipment(&edicts[1]);
+        float pitch=angle==90 ? 30 : -30;
+        assert(fabsf(held->s.angles[PITCH]-pitch)<.001f);
+        assert(fabsf(held->s.origin[2]-(-5*sinf(DEG2RAD(pitch))-16*cosf(DEG2RAD(pitch))))<.001f);
+    }
+    clients[0].v_angle[PITCH]=0;
     // Visible swing is committed to attack direction; cannot steer damage/aim.
     clients[0].melee_attack.active=true;clients[0].melee_attack.start_frame=10;
     VectorSet(clients[0].melee_attack.direction,1,0,0);

@@ -633,7 +633,7 @@ static bool CL_AddSplitBodyPreview(const entity_t *ent, int number, int modelind
         return false;
 
     part = *ent;
-    // Both parts are yaw-only at the same root; no pitch seam at the waist.
+    // Legs remain upright; the upper body follows the normal scaled aim pitch.
     part.angles[PITCH] = part.angles[ROLL] = 0;
     part.model = cl.splitBodyLower;
     part.angles[YAW] = cl.bodyTurnYaw;
@@ -649,7 +649,7 @@ static bool CL_AddSplitBodyPreview(const entity_t *ent, int number, int modelind
     }
     V_AddEntity(&part);
     part = *ent;  // Upper frames must never inherit a lower-body bank offset.
-    part.angles[PITCH] = part.angles[ROLL] = 0;
+    part.angles[ROLL] = 0;
     part.model = cl.splitBodyUpper;
     part.angles[YAW] = cl.playerEntityAngles[YAW];
     CL_CacheSwordOwner(&part, number);
@@ -696,7 +696,7 @@ static bool CL_AddRemoteBodyPreview(const entity_t *ent, int number, int modelin
     CL_ApplyLegMotionFrames(&part, pose->flags & 3, (pose->flags & HEATHEN_POSE_MOVING) != 0);
     V_AddEntity(&part);
     part = *ent;
-    part.angles[PITCH] = part.angles[ROLL] = 0;
+    part.angles[ROLL] = 0;
     part.model = cl.splitBodyUpper;
     // Interpolated entity yaw is still server aim, not lower-body facing.
     CL_CacheSwordOwner(&part, number);
@@ -717,7 +717,7 @@ static int CL_SetupHeldSword(entity_t *draw, const centity_state_t *state)
 {
     const centity_t *owner;
     const entity_t *pose;
-    vec3_t angles = { 0 }, forward, right;
+    vec3_t angles, forward, right, up;
     float hand_x, hand_z, old_z;
     bool was_active = false;
     int number = state->skinnum;
@@ -733,8 +733,8 @@ static int CL_SetupHeldSword(entity_t *draw, const centity_state_t *state)
     if (number == cl.frame.clientNum + 1 && !cl.thirdPersonView)
         return -1;
     pose = &cl.swordOwnerDraw[number - 1];
-    angles[YAW] = pose->angles[YAW];
-    AngleVectors(angles, forward, right, NULL);
+    VectorCopy(pose->angles, angles);
+    AngleVectors(angles, forward, right, up);
     hand_x = CL_SwordHandX(pose->frame) * (1 - pose->backlerp) +
              CL_SwordHandX(pose->oldframe) * pose->backlerp;
     hand_z = pose->frame >= 135 && pose->frame <= 177 ? -16 : -8;
@@ -742,13 +742,12 @@ static int CL_SetupHeldSword(entity_t *draw, const centity_state_t *state)
     hand_z = hand_z * (1 - pose->backlerp) + old_z * pose->backlerp;
     VectorMA(pose->origin, hand_x, forward, draw->origin);
     VectorMA(draw->origin, 13, right, draw->origin);
-    draw->origin[2] += hand_z;
+    VectorMA(draw->origin, hand_z, up, draw->origin);
     VectorCopy(draw->origin, draw->oldorigin);
     if (state->number > 0 && state->number < MAX_EDICTS)
         was_active = cl_entities[state->number].prev.frame == 1;
     if (!state->frame && !was_active) {
-        VectorClear(draw->angles);
-        draw->angles[YAW] = angles[YAW];
+        VectorCopy(angles, draw->angles);
     }
     // Frame 1 is a private active-stroke marker, not an MD2 animation index.
     // Active blade angles still come from the committed server visual stroke.

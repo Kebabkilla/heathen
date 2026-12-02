@@ -117,7 +117,7 @@ int main(void) {
  assert(registrations==3 && drawcount==2);
  expected=ent; expected.model=13; VectorSet(expected.angles,0,90,0);
  assert(!memcmp(&expected,&draws[0],sizeof(expected)));
- expected.model=12; expected.angles[YAW]=120;
+ expected.model=12; expected.angles[YAW]=120; expected.angles[PITCH]=ent.angles[PITCH];
  assert(!memcmp(&expected,&draws[1],sizeof(expected)));
  assert(cl.swordOwnerDrawValid[0] && !memcmp(&expected,&cl.swordOwnerDraw[0],sizeof(expected)));
  assert(!memcmp(&before,&ent,sizeof(ent))); // caller never mutated
