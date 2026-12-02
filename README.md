@@ -231,3 +231,12 @@ non-solid art prop, one per requester, cleaned up on disconnect. No held weapon,
 pickup, animation, damage or change to player/split models is implied. See the
 [code/preview checkpoint](doc/sword-preview-test.md); no art completion or repeat
 of accepted guard/melee tests is needed before further development.
+
+## Grounded training knockback
+
+Host `g_meleetestpush 1` optionally gives surviving, actually damaged dummies a
+bounded ground shove (120 units/s initial speed, 36 units maximum on level clear
+floor). Full-box sweeps stop at blockers and require walkable world/brush support;
+no player motion, stock physics/weapon change, launch, sound or new asset. Guarded
+contacts produce no new impulse. Default off; see [rules and automated coverage](doc/dummy-push-test.md).
+Development does not wait for this optional Windows smoke check.

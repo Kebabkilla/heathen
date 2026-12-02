@@ -68,6 +68,7 @@ cvar_t  *g_aimcheck;
 cvar_t  *g_cameraaimcheck;
 cvar_t  *g_meleetest;
 cvar_t  *g_meleetestguard;
+cvar_t  *g_meleetestpush;
 cvar_t  *g_swordpreview;
 cvar_t  *g_meleearcdebug;
 cvar_t  *g_posecheck;
@@ -150,6 +151,7 @@ static void InitGame(void)
     g_cameraaimcheck = gi.cvar("g_cameraaimcheck", "0", 0);
     g_meleetest = gi.cvar("g_meleetest", "0", 0);
     g_meleetestguard = gi.cvar("g_meleetestguard", "0", 0);
+    g_meleetestpush = gi.cvar("g_meleetestpush", "0", 0);
     g_swordpreview = gi.cvar("g_swordpreview", "0", 0);
     g_meleearcdebug = gi.cvar("g_meleearcdebug", "0", 0);
     g_posecheck = gi.cvar("g_posecheck", "0", 0);
@@ -339,6 +341,7 @@ static void ClientEndServerFrames(void)
         ClientEndServerFrame(ent);
         G_UpdateMeleeTest(ent);
     }
+    G_UpdateMeleeDummies();
     G_SendPlayerPoses();
 }
 

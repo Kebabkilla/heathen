@@ -537,12 +537,14 @@ extern  cvar_t  *g_aimcheck;
 extern  cvar_t  *g_cameraaimcheck;
 extern  cvar_t  *g_meleetest;
 extern  cvar_t  *g_meleetestguard;
+extern  cvar_t  *g_meleetestpush;
 extern  cvar_t  *g_swordpreview;
 extern  cvar_t  *g_meleearcdebug;
 
 int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward);
 void G_MeleeTestTarget(edict_t *ent, bool clear);
 void G_ClearMeleeTestTargets(edict_t *ent);
+void G_UpdateMeleeDummies(void);
 void G_ClearSwordPreview(edict_t *ent);
 void G_SwordPreview(edict_t *ent);
 bool G_StartMeleeTest(edict_t *ent, const vec3_t forward);

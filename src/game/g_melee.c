@@ -35,6 +35,77 @@ static bool MeleeTest_Guarded(const edict_t *target, const vec3_t eye)
     return (x * facing[0] + y * facing[1]) >= 0.5f * distance;
 }
 
+// Training-only grounded shove, independent of stock damage knockback/physics.
+// MOVETYPE_NONE avoids gravity, water sounds or a newly saved think callback.
+static void MeleeTest_Push(edict_t *target, const vec3_t eye)
+{
+    vec3_t away;
+    float length;
+
+    if (!g_meleetestpush->value || !MeleeTest_IsDummy(target) || target->health <= 0)
+        return;
+    VectorSubtract(target->s.origin, eye, away);
+    away[2] = 0;
+    length = VectorLength(away);
+    if (!isfinite(length) || length < 0.01f)
+        return;
+    // Replace rather than add impulses: simultaneous hits cannot launch a prop.
+    VectorScale(away, 120.0f / length, target->velocity);
+}
+
+void G_UpdateMeleeDummies(void)
+{
+    for (int i = game.maxclients + 1; i < globals.num_edicts; i++) {
+        edict_t *dummy = &g_edicts[i];
+        vec3_t end, down;
+        trace_t path, floor;
+        float speed;
+        bool valid = true;
+
+        if (!MeleeTest_IsDummy(dummy))
+            continue;
+        for (int j = 0; j < 3; j++)
+            if (!isfinite(dummy->s.origin[j]) || !isfinite(dummy->velocity[j]))
+                valid = false;
+        speed = VectorLength(dummy->velocity);
+        if (!valid || !isfinite(speed) || !g_meleetestpush->value ||
+            (g_meleetest->value != 1 && g_meleetest->value != 2) ||
+            level.intermission_framenum || dummy->health <= 0 ||
+            dummy->movetype != MOVETYPE_NONE || dummy->solid != SOLID_BBOX ||
+            dummy->velocity[2] != 0 || speed > 120.01f) {
+            VectorClear(dummy->velocity);
+            continue;
+        }
+        if (!speed)
+            continue;
+        VectorMA(dummy->s.origin, FRAMETIME, dummy->velocity, end);
+        path = gi.trace(dummy->s.origin, dummy->mins, dummy->maxs, end, dummy, MASK_PLAYERSOLID);
+        // Conservative all-or-nothing steps. No sliding around or tunneling
+        // through a blocker and no speculative movement to a partial endpoint.
+        if (path.startsolid || path.allsolid || path.fraction < 1) {
+            VectorClear(dummy->velocity);
+            continue;
+        }
+        VectorCopy(end, down);
+        down[2] -= 8;
+        floor = gi.trace(end, dummy->mins, dummy->maxs, down, dummy, MASK_PLAYERSOLID);
+        if (floor.startsolid || floor.allsolid || floor.fraction == 1 ||
+            floor.plane.normal[2] < 0.7f || !floor.ent ||
+            (floor.ent != g_edicts && floor.ent->solid != SOLID_BSP)) {
+            VectorClear(dummy->velocity);
+            continue;
+        }
+        VectorCopy(floor.endpos, dummy->s.origin);
+        gi.linkentity(dummy);
+        // Linear damping at server tick rate: 12+9.6+7.2+4.8+2.4 = 36 units
+        // maximum on an unobstructed level floor at the normal 10Hz game tick.
+        if (speed <= 240 * FRAMETIME)
+            VectorClear(dummy->velocity);
+        else
+            VectorScale(dummy->velocity, (speed - 240 * FRAMETIME) / speed, dummy->velocity);
+    }
+}
+
 // Reuse the standard 100ms asset-free beam effect only as collision geometry.
 // It is not a projectile, damage message, hit confirmation or a final weapon.
 static void MeleeTest_DebugLine(const vec3_t start, const vec3_t end)
@@ -103,6 +174,7 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
     for (int i = 0; i < count; i++) {
         edict_t *target = hits[i].target;
         int number = target - g_edicts;
+        int old_health = target->health;
 
         if (hits[i].guarded) {
             (*blocked_count)++;
@@ -112,6 +184,8 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
         damaged++;
         T_Damage(target, ent, ent, hits[i].direction, hits[i].trace.endpos,
                  hits[i].trace.plane.normal, MELEE_DAMAGE, 0, 0, MOD_HIT);
+        if (target->inuse && target->health < old_health)
+            MeleeTest_Push(target, eye);
         gi.cprintf(ent, PRINT_HIGH, "MELEE dummy=%d hp=%d\n", number,
                    target->inuse ? target->health : 0);
     }
@@ -205,12 +279,14 @@ void G_UpdateMeleeTest(edict_t *ent)
 
 /*QUAKED misc_heathen_dummy (1 .6 0) (-16 -16 -24) (16 16 32)
 Original placeholder training dummy. Fixed 100 HP; disappears when destroyed.
-No AI, loot, XP, sounds, knockback or friendly-fire behavior. Origin is player-height.
+No AI, loot, XP, sounds or friendly fire. Optional g_meleetestpush ground shove.
+Origin is player-height; stock damage knockback remains disabled.
 */
 void SP_misc_heathen_dummy(edict_t *ent)
 {
     ent->classname = "misc_heathen_dummy";
     ent->movetype = MOVETYPE_NONE;
+    VectorClear(ent->velocity);
     ent->solid = SOLID_BBOX;
     VectorSet(ent->mins, -16, -16, -24);
     VectorSet(ent->maxs, 16, 16, 32);
