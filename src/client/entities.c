@@ -504,8 +504,25 @@ static float lerp_entity_alpha(const centity_t *ent)
 // prediction. Keep backlerp intact: it can also participate in origin lerping.
 static void CL_ApplyPlayerFrameStyle(entity_t *ent)
 {
-    if (cl_player_stepframes->integer)
+    if (cl_player_stepframes->integer || (PlayerRollFrame(ent->oldframe) && !PlayerRollFrame(ent->frame)))
         ent->oldframe = ent->frame;
+}
+
+// Reserved entity-frame tag selects a procedural tumble of the original
+// crouched placeholder, not an out-of-range MD2 frame or a new collision hull.
+static bool CL_ApplyRogueRoll(entity_t *ent, const centity_state_t *state)
+{
+    vec3_t offset;
+    float phase;
+
+    if (strcmp(cl.gamedir, "mygame") || state->modelindex != MODELINDEX_PLAYER || !PlayerRollFrame(state->frame))
+        return false;
+    phase = (state->frame - HEATHEN_ROLL_FRAME + .5f) / HEATHEN_ROLL_FRAMES;
+    PlayerPose_Roll(state->angles[YAW], state->angles[ROLL], phase, ent->angles, offset);
+    VectorAdd(ent->origin, offset, ent->origin);
+    VectorAdd(ent->oldorigin, offset, ent->oldorigin);
+    ent->frame = ent->oldframe = 135;
+    return true;
 }
 
 // Soft idle cone: small aim changes leave the mesh facing still. Outside
@@ -741,6 +758,8 @@ static int CL_SetupHeldSword(entity_t *draw, const centity_state_t *state)
         return -1;
     if (number == cl.frame.clientNum + 1 && !cl.thirdPersonView)
         return -1;
+    if (!strcmp(cl.gamedir, "mygame") && PlayerRollFrame(owner->current.frame))
+        return -1; // Stow the blade while tumbling; never a detached floating sword.
     pose = &cl.swordOwnerDraw[number - 1];
     VectorCopy(pose->angles, angles);
     AngleVectors(angles, forward, right, up);
@@ -1139,9 +1158,11 @@ static void CL_AddPacketEntities(void)
 
         ent.scale = s1->scale;
 
+        // Roll is a full-body draw; split legs must not remain upright beneath it.
+        bool rolling_body = CL_ApplyRogueRoll(&ent, s1);
         // Optional split replaces only the main draw, never linked effects.
-        if (!CL_AddSplitBodyPreview(&ent, s1->number, s1->modelindex, effects) &&
-            !CL_AddRemoteBodyPreview(&ent, s1->number, s1->modelindex, effects)) {
+        if (rolling_body || (!CL_AddSplitBodyPreview(&ent, s1->number, s1->modelindex, effects) &&
+            !CL_AddRemoteBodyPreview(&ent, s1->number, s1->modelindex, effects))) {
             if (s1->modelindex == MODELINDEX_PLAYER)
                 CL_CacheSwordOwner(&ent, s1->number);
             V_AddEntity(&ent);

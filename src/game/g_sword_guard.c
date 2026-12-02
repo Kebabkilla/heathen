@@ -1,6 +1,6 @@
 /* Server-validated sword block/parry from normal usercmd input.
  * Opt-in Rogue evade shares the input/lifecycle, not the Warrior timing.
- * GPL-2.0-or-later. No client hit claim or movement/prediction modification.
+ * GPL-2.0-or-later. Roll movement is replayed by shared Pmove.
  */
 #include "g_local.h"
 
@@ -20,8 +20,8 @@ static bool SwordGuard_Eligible(const edict_t *ent)
     return true;
 }
 
-// Prototype timing only. Final class resources and dodge movement are separate
-// milestones; this never teleports, accelerates or rolls a client-predicted body.
+// Bounded class-defense slice. Resources are still separate from these timings.
+// Movement direction enters snapshots as velocity; no client position/hit claim.
 #define ROGUE_EVADE_FRAMES 3
 #define ROGUE_EVADE_REARM 12
 
@@ -29,6 +29,52 @@ static bool RogueEvade_Mode(const edict_t *ent)
 {
     return g_rogueevade->value && g_progression->value && ent->client &&
            ent->client->pers.character.class_id == 2;
+}
+
+static bool MageRepulse_Mode(const edict_t *ent)
+{
+    return g_magerepulse->value && g_progression->value && ent->client &&
+           ent->client->pers.character.class_id == 3;
+}
+
+bool G_RogueRolling(const edict_t *ent)
+{
+    return SwordGuard_Eligible(ent) && RogueEvade_Mode(ent) &&
+           !(ent->client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)) &&
+           level.framenum >= ent->client->sword_guard.evade_frame &&
+           level.framenum < ent->client->sword_guard.roll_until;
+}
+
+static bool RogueRoll_CanStart(const edict_t *ent)
+{
+    return ent->groundentity && ent->waterlevel < 2 &&
+           !(ent->client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND));
+}
+
+static void RogueRoll_Start(edict_t *ent)
+{
+    sword_guard_t *guard = &ent->client->sword_guard;
+    float forward = (guard->input_forward > 0) - (guard->input_forward < 0);
+    float side = (guard->input_side > 0) - (guard->input_side < 0);
+    float yaw = DEG2RAD(ent->client->v_angle[YAW]);
+    float x, y, length;
+
+    if (!forward && !side)
+        forward = -1;
+    x = cosf(yaw) * forward + sinf(yaw) * side;
+    y = sinf(yaw) * forward - cosf(yaw) * side;
+    length = hypotf(x, y);
+    guard->roll_yaw = RAD2DEG(atan2f(y, x));
+    guard->evade_frame = level.framenum;
+    guard->evade_until = level.framenum + ROGUE_EVADE_FRAMES;
+    guard->evade_ready_frame = level.framenum + ROGUE_EVADE_REARM;
+    guard->roll_until = level.framenum + HEATHEN_ROLL_FRAMES;
+    ent->velocity[0] = x * 240 / length;
+    ent->velocity[1] = y * 240 / length;
+    for (int i = 0; i < 2; i++)
+        ent->client->ps.pmove.velocity[i] = COORD2SHORT(ent->velocity[i]);
+    ent->client->ps.pmove.pm_type = PM_HEATHEN_ROLL;
+    ent->client->ps.pmove.pm_time = 600 >> PM_TIME_SHIFT;
 }
 
 bool G_RogueEvading(const edict_t *ent)
@@ -39,18 +85,34 @@ bool G_RogueEvading(const edict_t *ent)
         (ent->client->melee_attack.active && !ent->client->melee_attack.defense_cancelled))
         return false;
     guard = &ent->client->sword_guard;
-    return guard->evade_until > level.framenum && level.framenum >= guard->evade_frame;
+    return G_RogueRolling(ent) && guard->evade_until > level.framenum && level.framenum >= guard->evade_frame;
 }
 
-void G_UpdateRogueEvade(edict_t *ent)
+void G_UpdateClassDefense(edict_t *ent)
 {
     sword_guard_t *guard = &ent->client->sword_guard;
 
     ent->client->ps.stats[STAT_HEATHEN_EVADE] = 0;
     ent->client->ps.stats[STAT_HEATHEN_EVADE_WAIT] = 0;
-    if (!SwordGuard_Eligible(ent) || !RogueEvade_Mode(ent)) {
-        guard->evade_until = 0;
+    if (!SwordGuard_Eligible(ent)) {
+        G_ClearSwordGuard(ent);
         return;
+    }
+    if (!RogueEvade_Mode(ent) && !MageRepulse_Mode(ent)) {
+        guard->evade_until = guard->roll_until = 0;
+        return; // Never clear the Warrior's recorded hold/parry during HUD update.
+    }
+    if (MageRepulse_Mode(ent)) {
+        int wait = Q_clip(guard->repulse_ready_frame - level.framenum, 0, 20);
+        ent->client->ps.stats[STAT_HEATHEN_EVADE] = wait ? HEATHEN_REPULSE_WAIT : HEATHEN_REPULSE_READY;
+        ent->client->ps.stats[STAT_HEATHEN_EVADE_WAIT] = wait;
+        return;
+    }
+    if (G_RogueRolling(ent)) {
+        ent->client->ps.pmove.pm_type = PM_HEATHEN_ROLL;
+        ent->client->ps.pmove.pm_time = ((guard->roll_until - level.framenum) * 100) >> PM_TIME_SHIFT;
+    } else if (ent->client->ps.pmove.pm_type == PM_HEATHEN_ROLL) {
+        G_ClearSwordGuard(ent); // Preserve native timers on an interrupted roll.
     }
     if (G_RogueEvading(ent)) {
         ent->client->ps.stats[STAT_HEATHEN_EVADE] = HEATHEN_EVADE_ACTIVE;
@@ -73,6 +135,17 @@ void G_ClearSwordGuard(edict_t *ent)
     // unlimited fresh parries. Map/spawn/load explicitly zero the full state.
     ent->client->sword_guard.raised_frame = 0;
     ent->client->sword_guard.evade_until = 0;
+    ent->client->sword_guard.roll_until = 0;
+    if (ent->client->ps.pmove.pm_type == PM_HEATHEN_ROLL) {
+        ent->client->ps.pmove.pm_type = PM_NORMAL;
+        if (!(ent->client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND))) {
+            ent->client->ps.pmove.pm_time = 0;
+            for (int i = 0; i < 2; i++) {
+                ent->velocity[i] = 0;
+                ent->client->ps.pmove.velocity[i] = 0;
+            }
+        }
+    }
     ent->client->ps.stats[STAT_HEATHEN_EVADE] = 0;
     ent->client->ps.stats[STAT_HEATHEN_EVADE_WAIT] = 0;
 }
@@ -92,8 +165,20 @@ void G_RecordSwordGuard(edict_t *ent)
     if (ent->client->melee_attack.active && !ent->client->melee_attack.defense_cancelled &&
         (ent->client->buttons & BUTTON_USE) && !(ent->client->oldbuttons & BUTTON_USE)) {
         int age = level.framenum - ent->client->melee_attack.start_frame;
-        if (age >= 5 && age < 8 && (!RogueEvade_Mode(ent) || level.framenum >= guard->evade_ready_frame))
+        if (age >= 5 && age < 8 &&
+            (!RogueEvade_Mode(ent) || (level.framenum >= guard->evade_ready_frame && RogueRoll_CanStart(ent))) &&
+            (!MageRepulse_Mode(ent) || level.framenum >= guard->repulse_ready_frame))
             ent->client->melee_attack.defense_cancelled = true;
+    }
+    if (MageRepulse_Mode(ent)) {
+        guard->held = guard->parry_live = false;
+        if ((!ent->client->melee_attack.active || ent->client->melee_attack.defense_cancelled) &&
+            (ent->client->buttons & BUTTON_USE) && !(ent->client->oldbuttons & BUTTON_USE) &&
+            level.framenum >= guard->repulse_ready_frame) {
+            guard->repulse_ready_frame = level.framenum + 20;
+            G_RepelSentinel(ent);
+        }
+        return;
     }
     if (RogueEvade_Mode(ent)) {
         guard->held = guard->parry_live = false;
@@ -103,10 +188,8 @@ void G_RecordSwordGuard(edict_t *ent)
             return;
         }
         if ((ent->client->buttons & BUTTON_USE) && !(ent->client->oldbuttons & BUTTON_USE) &&
-            level.framenum >= guard->evade_ready_frame) {
-            guard->evade_frame = level.framenum;
-            guard->evade_until = level.framenum + ROGUE_EVADE_FRAMES;
-            guard->evade_ready_frame = level.framenum + ROGUE_EVADE_REARM;
+            level.framenum >= guard->evade_ready_frame && RogueRoll_CanStart(ent)) {
+            RogueRoll_Start(ent);
         }
         return; // Releasing does not cancel the window; holding never repeats it.
     }
@@ -132,7 +215,7 @@ sword_defense_t G_CheckSwordGuard(edict_t *ent, const vec3_t attacker)
     float length;
     int age;
 
-    if (!SwordGuard_Eligible(ent) || RogueEvade_Mode(ent) || !(ent->client->buttons & BUTTON_USE) ||
+    if (!SwordGuard_Eligible(ent) || RogueEvade_Mode(ent) || MageRepulse_Mode(ent) || !(ent->client->buttons & BUTTON_USE) ||
         !ent->client->sword_guard.held || (ent->client->melee_attack.active && !ent->client->melee_attack.defense_cancelled))
         return SWORD_DEFENSE_NONE;
     VectorSubtract(attacker, ent->s.origin, delta);

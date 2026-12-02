@@ -254,6 +254,7 @@ bool G_StartMeleeTest(edict_t *ent, const vec3_t forward)
     float length = VectorLength(forward);
 
     if (g_meleetest->value != 2 || !MeleeTest_ActivePlayer(ent) ||
+        ent->client->ps.pmove.pm_type == PM_HEATHEN_ROLL ||
         !isfinite(length) || fabsf(length - 1) > 0.001f || ent->client->melee_attack.active ||
         (ent->client->sword_selection == SWORD_EQUIP_SWORD &&
          ((ent->client->buttons & BUTTON_USE) ||
@@ -274,6 +275,7 @@ bool G_StartMeleeTest(edict_t *ent, const vec3_t forward)
     VectorCopy(forward, attack->direction);
     VectorCopy(ent->s.origin, attack->origin);
     if (ent->client->sword_selection == SWORD_EQUIP_SWORD &&
+        ent->client->ps.pmove.pm_type != PM_HEATHEN_ROLL &&
         !(ent->client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND))) {
         ent->client->ps.pmove.pm_type = PM_HEATHEN_ATTACK;
         ent->client->ps.pmove.pm_time = 800 >> PM_TIME_SHIFT;
@@ -328,6 +330,7 @@ void G_UpdateMeleeTest(edict_t *ent)
         return;
     }
     if (ent->client->sword_selection == SWORD_EQUIP_SWORD &&
+        ent->client->ps.pmove.pm_type != PM_HEATHEN_ROLL &&
         !(ent->client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND))) {
         ent->client->ps.pmove.pm_type = PM_HEATHEN_ATTACK;
         ent->client->ps.pmove.pm_time = ((8 - age) * 100) >> PM_TIME_SHIFT;

@@ -925,7 +925,7 @@ void ReadGame(const char *filename)
         memset(&game.clients[i].sword_practice, 0, sizeof(game.clients[i].sword_practice));
         game.clients[i].sword_selection = 0;
         game.clients[i].sword_initialized = false;
-        if (game.clients[i].ps.pmove.pm_type == PM_HEATHEN_ATTACK) {
+        if (game.clients[i].ps.pmove.pm_type == PM_HEATHEN_ATTACK || game.clients[i].ps.pmove.pm_type == PM_HEATHEN_ROLL) {
             game.clients[i].ps.pmove.pm_type = PM_NORMAL;
             if (!(game.clients[i].ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)))
                 game.clients[i].ps.pmove.pm_time = 0;
@@ -1058,6 +1058,8 @@ void ReadLevel(const char *filename)
     for (i = 0; i < game.maxclients; i++) {
         ent = &g_edicts[i + 1];
         ent->client = game.clients + i;
+        if (PlayerRollFrame(ent->s.frame))
+            ent->s.frame = 0;
         memset(&ent->client->pose, 0, sizeof(ent->client->pose));
         ent->client->pose_subscribed = false;
         ent->client->pose_reported = false;
@@ -1072,7 +1074,7 @@ void ReadLevel(const char *filename)
         G_StopSwordPractice(ent);
         ent->client->sword_selection = 0;
         ent->client->sword_initialized = false;
-        if (ent->client->ps.pmove.pm_type == PM_HEATHEN_ATTACK) {
+        if (ent->client->ps.pmove.pm_type == PM_HEATHEN_ATTACK || ent->client->ps.pmove.pm_type == PM_HEATHEN_ROLL) {
             ent->client->ps.pmove.pm_type = PM_NORMAL;
             if (!(ent->client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)))
                 ent->client->ps.pmove.pm_time = 0;

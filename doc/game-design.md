@@ -480,30 +480,46 @@ animation, final resource cost, projectile immunity or global damage immunity.
 Warrior block/parry stays unchanged. Mage defense remains the shared prototype
 until a separate repulsion slice. See [Rogue evade](rogue-evade.md).
 
-### Current milestone: commitment and defense recovery cancels
+### Accepted milestone: commitment and defense recovery cancels
 
 Following user acceptance of evasion (screenshot 113), sword attacks gain a small
 collision-swept forward step and predicted movement commitment. A fresh defense
 can cancel the visual recovery only after the damaging phase, while movement
 and next-attack lock remain until the original end. Fresh staged launchers enable
 the tested systems and auto-equip the sword; encounters remain menu actions.
-See [attack commitment](attack-commitment.md). Its live acceptance is pending.
+See [attack commitment](attack-commitment.md). The user subsequently reported
+that everything works; no routine guest launch/retest is required.
+
+### Current milestone: directional Rogue roll and Mage repulsion
+
+The timing-only Rogue defense is now a grounded directional roll: no movement
+input defaults backward, held WASD chooses cardinal/normalized diagonal travel.
+Shared Pmove owns the collision-swept 0.6-second movement; the existing
+0.3-second i-frame window and 1.2-second rearm remain separate. The placeholder
+body tumbles without spinning the camera or changing the hull. A ready grounded
+roll deliberately replaces sword recovery movement from tick 5, without allowing
+an early next attack.
+
+Mage receives the next planned slice: one visible frontal sentinel within
+112 units can be pushed up to 64 units onto safe floor, interrupting its attack
+for 0.6 seconds. Cast attempts have a 2-second cooldown; no player shove,
+damage/XP, general immunity or finalized resource cost. Warrior mechanics remain
+unchanged. Prototype constants are tunable, not settled class balance. See
+[roll and repulsion](roll-and-repulse.md) for limits and verification.
 
 ### Proposed subsequent order (recommendation)
 
-1. Mage single-target repulsion with collision-safe bounded knockback; distinct
-   defense feedback without rewriting the accepted Warrior mechanics.
-2. Starter weapon variants and explicit weapon definitions, then class equipment
+1. Starter weapon variants and explicit weapon definitions, then class equipment
    policies; preserve neutral weapon access. No fake axe merely relabeling a sword.
-3. Small per-class resource prototypes with measured costs/regen and saved-state
+2. Small per-class resource prototypes with measured costs/regen and saved-state
    policy, followed by a decision on class progression and prototype-rank migration.
-4. Searchable loot bags, inventory/storage and explicit save round trips; one
+3. Searchable loot bags, inventory/storage and explicit save round trips; one
    ingredient/consumable loop before large crafting/shop systems.
-5. Opening-village vertical slice: home, dog interaction, neighbor quest, farm
+4. Opening-village vertical slice: home, dog interaction, neighbor quest, farm
    bugs, tutorial, chest and a return path, with shared co-op quest credit.
-6. Dialogue/quest state and evolving hub persistence, then vessel travel and a
+5. Dialogue/quest state and evolving hub persistence, then vessel travel and a
    portal-book visual prototype independent of final destination policy.
-7. Prediction-aware traversal/grapple prototype; one approved class interaction
+6. Prediction-aware traversal/grapple prototype; one approved class interaction
    at a time. Later class skills, biomes and bosses grow from these tested pieces.
 
 No further design answers are required before completing the next bounded

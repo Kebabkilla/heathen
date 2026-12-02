@@ -4,6 +4,9 @@
 > [Attack commitment and defaults](attack-commitment.md) now adds post-contact
 > defense cancels, predicted sword stepping and automatic launcher setup.
 > Its launch instructions supersede the manual gates/equip steps below.
+> **Current behavior:** [directional roll and Mage repulsion](roll-and-repulse.md)
+> replaces the stationary evade with a physical, body-animated roll. That guide
+> supersedes this historical timing-only behavior and uses the main launcher only.
 
 This milestone follows the accepted progression/save-load menu checkpoint
 (screenshots 111–112). It implements one bounded part of the consolidated

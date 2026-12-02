@@ -907,17 +907,18 @@ typedef enum {
     PM_GIB,     // different bounding box
     PM_FREEZE,
     // Heathen-only bundled-engine commitment; existing numeric types unchanged.
-    PM_HEATHEN_ATTACK
+    PM_HEATHEN_ATTACK,
+    PM_HEATHEN_ROLL
 } pmtype_t;
 
 static inline bool PM_PlayerMovement(int type)
 {
-    return type == PM_NORMAL || type == PM_HEATHEN_ATTACK;
+    return type == PM_NORMAL || type == PM_HEATHEN_ATTACK || type == PM_HEATHEN_ROLL;
 }
 
 static inline bool PM_LiveMovement(int type)
 {
-    return type < PM_DEAD || type == PM_HEATHEN_ATTACK;
+    return type < PM_DEAD || type == PM_HEATHEN_ATTACK || type == PM_HEATHEN_ROLL;
 }
 
 // pmove->pm_flags
@@ -1341,6 +1342,17 @@ enum {
 #define HEATHEN_EVADE_READY    0x48e1
 #define HEATHEN_EVADE_ACTIVE   0x48e2
 #define HEATHEN_EVADE_RECOVER  0x48e3
+#define HEATHEN_REPULSE_READY  0x48e4
+#define HEATHEN_REPULSE_WAIT   0x48e5
+
+// Entity presentation tags. Updated clients remap to a tucked existing pose;
+// these are not additional MD2 frames or a collision/hitbox declaration.
+#define HEATHEN_ROLL_FRAME     198
+#define HEATHEN_ROLL_FRAMES    6
+static inline bool PlayerRollFrame(int frame)
+{
+    return frame >= HEATHEN_ROLL_FRAME && frame < HEATHEN_ROLL_FRAME + HEATHEN_ROLL_FRAMES;
+}
 
 // Heathen opt-in equipment acknowledgement inside the existing stats array.
 // Magic values avoid treating an ordinary mod's small stat value as equipment.

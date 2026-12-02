@@ -23,23 +23,23 @@ class RogueEvadeTests(unittest.TestCase):
 int main(void) {
  reset();progression.value=evade.value=1;clients[0].pers.character.class_id=2;
  edict_t *p=&edicts[1];vec3_t incoming={0,0,0};
- G_UpdateRogueEvade(p);assert(clients[0].ps.stats[STAT_HEATHEN_EVADE]==HEATHEN_EVADE_READY);
+ G_UpdateClassDefense(p);assert(clients[0].ps.stats[STAT_HEATHEN_EVADE]==HEATHEN_EVADE_READY);
  clients[0].buttons=BUTTON_USE;G_RecordSwordGuard(p);
  assert(G_RogueEvading(p) && !G_RogueEvading(&edicts[2]));
  assert(!clients[0].sword_guard.held && G_CheckSwordGuard(p,incoming)==SWORD_DEFENSE_NONE);
- G_UpdateRogueEvade(p);assert(clients[0].ps.stats[STAT_HEATHEN_EVADE]==HEATHEN_EVADE_ACTIVE);
+ G_UpdateClassDefense(p);assert(clients[0].ps.stats[STAT_HEATHEN_EVADE]==HEATHEN_EVADE_ACTIVE);
  assert(clients[0].ps.stats[STAT_HEATHEN_EVADE_WAIT]==3);
  clients[0].oldbuttons=BUTTON_USE;clients[0].buttons=0;G_RecordSwordGuard(p);
  assert(G_RogueEvading(p)); // Releasing does not cancel; no held block required.
  level.framenum=102;assert(G_RogueEvading(p));
  level.framenum=103;assert(!G_RogueEvading(p));
- G_UpdateRogueEvade(p);assert(clients[0].ps.stats[STAT_HEATHEN_EVADE]==HEATHEN_EVADE_RECOVER);
+ G_UpdateClassDefense(p);assert(clients[0].ps.stats[STAT_HEATHEN_EVADE]==HEATHEN_EVADE_RECOVER);
  assert(clients[0].ps.stats[STAT_HEATHEN_EVADE_WAIT]==9);
  clients[0].oldbuttons=0;clients[0].buttons=BUTTON_USE;G_RecordSwordGuard(p);
  assert(!G_RogueEvading(p) && clients[0].sword_guard.evade_ready_frame==112);
  level.framenum=112;clients[0].oldbuttons=BUTTON_USE;G_RecordSwordGuard(p);
  assert(!G_RogueEvading(p)); // Holding beyond recovery never auto-repeats.
- G_UpdateRogueEvade(p);assert(clients[0].ps.stats[STAT_HEATHEN_EVADE]==HEATHEN_EVADE_READY);
+ G_UpdateClassDefense(p);assert(clients[0].ps.stats[STAT_HEATHEN_EVADE]==HEATHEN_EVADE_READY);
  clients[0].oldbuttons=0;G_RecordSwordGuard(p);assert(G_RogueEvading(p));
  level.framenum=111;assert(!G_RogueEvading(p)); // Not before its recorded start.
  level.framenum=112;G_ClearSwordGuard(p);
@@ -80,7 +80,7 @@ int main(void) {
    case 16: clients[0].sword_selection=SWORD_EQUIP_UNARMED;break;
    case 17: clients[0].pers.character.class_id=1;break;
   }
-  assert(!G_RogueEvading(p));G_UpdateRogueEvade(p);
+  assert(!G_RogueEvading(p));G_UpdateClassDefense(p);
   assert(!clients[0].ps.stats[STAT_HEATHEN_EVADE] && !clients[0].sword_guard.evade_until);
  }
  reset();progression.value=evade.value=1;clients[0].pers.character.class_id=2;
@@ -90,7 +90,9 @@ int main(void) {
  assert(!G_RogueEvading(p)); // Failed activation during recovery is not buffered.
  clients[0].oldbuttons=0;G_RecordSwordGuard(p);assert(G_RogueEvading(p));
  assert(!G_StartMeleeTest(p,dir)); // Holding secondary still excludes attacking.
- clients[0].buttons=0;assert(G_StartMeleeTest(p,dir));assert(!G_RogueEvading(p));
+ clients[0].buttons=0;assert(!G_StartMeleeTest(p,dir)); // Can't attack during the physical roll.
+ level.framenum+=6;G_UpdateClassDefense(p);
+ assert(G_StartMeleeTest(p,dir));assert(!G_RogueEvading(p));
  G_CancelMeleeTest(p);clients[0].buttons=BUTTON_USE;G_RecordSwordGuard(p);
  assert(!G_RogueEvading(p)); // Attack cancellation cannot refresh the cooldown.
  level.framenum=103;assert(G_CheckSwordGuard(p,incoming)==SWORD_DEFENSE_NONE);
@@ -158,14 +160,14 @@ int main(void) {
 
     def test_lifecycle_save_compatibility_host_authority_and_no_prediction_changes(self):
         guard = (ROOT / 'src/game/g_sword_guard.c').read_text()
-        for forbidden in ('rand(', 'random(', 'velocity[', 's.origin[0] =', 'PMF_NO_PREDICTION',
+        for forbidden in ('rand(', 'random(', 's.origin[0] =', 'PMF_NO_PREDICTION',
                           'gi.cvar_set', 'gi.trace(', 'T_Damage(', 'ucmd->', 'FL_GODMODE'):
             self.assertNotIn(forbidden, guard)
         main = (ROOT / 'src/game/g_main.c').read_text()
         self.assertIn('gi.cvar("g_rogueevade", "0", 0)', main)
         flow = extract_function(main, 'static void ClientEndServerFrames(')
-        self.assertLess(flow.index('G_UpdateSwordEquipment(ent);'), flow.index('G_UpdateRogueEvade(ent);'))
-        self.assertLess(flow.index('G_UpdateRogueEvade(ent);'), flow.index('G_UpdateSentinels();'))
+        self.assertLess(flow.index('G_UpdateSwordEquipment(ent);'), flow.index('G_UpdateClassDefense(ent);'))
+        self.assertLess(flow.index('G_UpdateClassDefense(ent);'), flow.index('G_UpdateSentinels();'))
         save = (ROOT / 'src/game/g_save.c').read_text()
         fields = save.split('static const save_field_t clientfields[] = {')[1].split('};', 1)[0]
         self.assertNotIn('sword_guard', fields)
@@ -197,7 +199,7 @@ int main(void) {
  cl.frame.ps.stats[STAT_HEALTH]=100;
  cl.frame.ps.stats[STAT_HEATHEN_CHARACTER]=HEATHEN_CLASS_BASE+2;
  cl.frame.ps.stats[STAT_HEATHEN_EVADE]=HEATHEN_EVADE_READY;
- SCR_DrawSwordStatus();assert(strings==3 && strstr(drawn[0],"RMB EVADE") && strstr(drawn[1],"EVADE READY"));
+ SCR_DrawSwordStatus();assert(strings==3 && strstr(drawn[0],"RMB ROLL") && strstr(drawn[1],"ROLL READY"));
  strings=0;cl.frame.ps.stats[STAT_HEATHEN_EVADE]=HEATHEN_EVADE_ACTIVE;
  cl.frame.ps.stats[STAT_HEATHEN_EVADE_WAIT]=3;
  SCR_DrawSwordStatus();assert(strstr(drawn[1],"ACTIVE | 0.3s"));

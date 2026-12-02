@@ -2433,6 +2433,7 @@ static void SCR_DrawSwordStatus(void)
     int id = cl.frame.ps.stats[STAT_HEATHEN_CHARACTER] - HEATHEN_CLASS_BASE;
     bool character = id >= 1 && id <= 3;
     int evade = cl.frame.ps.stats[STAT_HEATHEN_EVADE];
+    bool mage_repulse = character && id == 3 && (evade == HEATHEN_REPULSE_READY || evade == HEATHEN_REPULSE_WAIT);
     bool rogue_evade = character && id == 2 && evade >= HEATHEN_EVADE_READY && evade <= HEATHEN_EVADE_RECOVER;
 
     if (!cl.frame.valid || !cl.bsp || cl.frame.ps.stats[STAT_SPECTATOR] ||
@@ -2443,15 +2444,22 @@ static void SCR_DrawSwordStatus(void)
     R_ClearColor();
     R_DrawFill32(4, y - 4, min(r_config.width - 8, 376), character ? 40 : 28, MakeColor(0, 0, 0, 160));
     Q_snprintf(text, sizeof(text), "HEALTH %d | LMB ATTACK | RMB %s", cl.frame.ps.stats[STAT_HEALTH],
-               rogue_evade ? "EVADE" : "GUARD");
+               rogue_evade ? "ROLL" : mage_repulse ? "REPULSE" : "GUARD");
     R_DrawString(8, y, 0, MAX_STRING_CHARS, text, scr.font_pic);
     if (rogue_evade) {
         int wait = Q_clip(cl.frame.ps.stats[STAT_HEATHEN_EVADE_WAIT], 0, 12);
         if (evade == HEATHEN_EVADE_READY)
-            Q_snprintf(text, sizeof(text), "EVADE READY | TAP RMB BEFORE IMPACT");
+            Q_snprintf(text, sizeof(text), "ROLL READY | WASD / DEFAULT BACK");
         else
             Q_snprintf(text, sizeof(text), "EVADE %s | %d.%ds", evade == HEATHEN_EVADE_ACTIVE ? "ACTIVE" : "RECOVERY",
                        wait / 10, wait % 10);
+        R_DrawString(8, y + 10, 0, MAX_STRING_CHARS, text, scr.font_pic);
+    } else if (mage_repulse) {
+        int wait = Q_clip(cl.frame.ps.stats[STAT_HEATHEN_EVADE_WAIT], 0, 20);
+        if (evade == HEATHEN_REPULSE_READY)
+            Q_snprintf(text, sizeof(text), "REPULSE READY | FACE A NEARBY ENEMY");
+        else
+            Q_snprintf(text, sizeof(text), "REPULSE RECOVERY | %d.%ds", wait / 10, wait % 10);
         R_DrawString(8, y + 10, 0, MAX_STRING_CHARS, text, scr.font_pic);
     } else {
         R_DrawString(8, y + 10, 0, MAX_STRING_CHARS,

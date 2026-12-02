@@ -29,13 +29,17 @@ int main(void) {
   for(int i=0;i<age;i++){level.framenum++;G_UpdateMeleeTest(&edicts[1]);}
   clients[0].buttons=BUTTON_USE;G_RecordSwordGuard(&edicts[1]);
   assert(clients[0].melee_attack.defense_cancelled==(age>=5));
-  assert(clients[0].melee_attack.active && clients[0].ps.pmove.pm_type==PM_HEATHEN_ATTACK);
+  assert(clients[0].melee_attack.active && clients[0].ps.pmove.pm_type==(rogue && age>=5?PM_HEATHEN_ROLL:PM_HEATHEN_ATTACK));
   assert(!G_StartMeleeTest(&edicts[1],direction));
   if(rogue)assert(G_RogueEvading(&edicts[1])==(age>=5));
   else assert((G_CheckSwordGuard(&edicts[1],incoming)==SWORD_DEFENSE_PARRY)==(age>=5));
   while(level.framenum<108){level.framenum++;G_UpdateMeleeTest(&edicts[1]);}
-  assert(!clients[0].melee_attack.active && clients[0].ps.pmove.pm_type==PM_NORMAL);
-  assert(!clients[0].ps.pmove.pm_time);
+  assert(!clients[0].melee_attack.active);
+  if(rogue && age>=5) {
+   assert(clients[0].ps.pmove.pm_type==PM_HEATHEN_ROLL);
+   level.framenum=100+age+6;G_UpdateClassDefense(&edicts[1]);
+  }
+  assert(clients[0].ps.pmove.pm_type==PM_NORMAL && !clients[0].ps.pmove.pm_time);
  }
  // Native teleport/waterjump/landing timers must never become a frozen flag
  // with a zero timer when combat is canceled or starting is rejected.
@@ -78,7 +82,7 @@ int main(void) {
   level.framenum++;G_UpdateMeleeTest(&edicts[1]);G_UpdateSentinels();
   assert(!player_damage && edicts[1].health==100 && enemy_damage==1);
   assert(enemy->sentinel.phase==(rogue?SENTINEL_RECOVER:SENTINEL_STAGGER));
-  assert(clients[0].melee_attack.active && clients[0].ps.pmove.pm_type==PM_HEATHEN_ATTACK);
+  assert(clients[0].melee_attack.active && clients[0].ps.pmove.pm_type==(rogue?PM_HEATHEN_ROLL:PM_HEATHEN_ATTACK));
  }
  return 0;
 }

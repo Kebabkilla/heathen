@@ -1011,6 +1011,14 @@ void ClientEndServerFrame(edict_t *ent)
 
     G_UpdatePlayerPose(ent);
     G_SetClientFrame(ent);
+    if (G_RogueRolling(ent)) {
+        ent->s.frame = HEATHEN_ROLL_FRAME + Q_clip(level.framenum - ent->client->sword_guard.evade_frame, 0, HEATHEN_ROLL_FRAMES - 1);
+        ent->s.angles[ROLL] = ent->client->sword_guard.roll_yaw;
+    } else if (PlayerRollFrame(ent->s.frame)) {
+        ent->s.frame = FRAME_stand01;
+        ent->client->anim_priority = ANIM_BASIC;
+        ent->client->anim_end = FRAME_stand40;
+    }
 
     VectorCopy(ent->velocity, ent->client->oldvelocity);
     VectorCopy(ent->client->ps.viewangles, ent->client->oldviewangles);

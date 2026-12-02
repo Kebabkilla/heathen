@@ -74,7 +74,7 @@ static void Character_Status(edict_t *ent)
     const heathen_character_t *character = &ent->client->pers.character;
     int level = G_CharacterLevel(character);
 
-    gi.centerprintf(ent, "%s - level %d\nXP %d / %d | free points %d\nMight %d | Fortitude %d | Technique %d\nClass kits incomplete; Rogue evade is a host opt-in.\n",
+    gi.centerprintf(ent, "%s - level %d\nXP %d / %d | free points %d\nMight %d | Fortitude %d | Technique %d\nRogue roll / Mage repulse; full class kits incomplete.\n",
                     Character_ClassName(character->class_id), level, character->xp,
                     level < CHARACTER_MAX_LEVEL ? 50 * level * (level + 1) : CHARACTER_MAX_XP,
                     Character_Points(character), character->might, character->fortitude, character->technique);
@@ -106,7 +106,8 @@ void G_CharacterCommand(edict_t *ent)
         gi.centerprintf(ent, "Character changes require a living, active player.\nStatus remains available after loading.\n");
         return;
     }
-    if (ent->client->melee_attack.active || (ent->client->buttons & BUTTON_USE)) {
+    if (ent->client->melee_attack.active || ent->client->ps.pmove.pm_type == PM_HEATHEN_ROLL ||
+        (ent->client->buttons & BUTTON_USE)) {
         gi.centerprintf(ent, "Finish recovery and lower guard before character changes.\n");
         return;
     }

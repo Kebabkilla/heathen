@@ -317,8 +317,9 @@ open resource/portal questions; the roadmap does not claim future systems exist.
 The [Rogue evade milestone](doc/rogue-evade.md) adds host-opt-in `g_rogueevade 1`
 (with progression enabled): a fresh right-click gives a short, deterministic
 sentinel-melee evade window with a cooldown and server-acknowledged HUD. Warrior
-block/parry is unchanged. This is timing groundwork, not a finished animated roll,
-forced movement, resource economy or general damage immunity. Progression saves
+block/parry is unchanged. This was the timing groundwork; the current directional
+roll and Mage repulsion update below extends it, without adding a final resource
+economy or general damage immunity. Progression saves
 remain compatible at version 9 / 0x101. The guide includes one Windows update and
 save-transfer procedure.
 
@@ -334,5 +335,21 @@ restore walking or permit another attack before the original swing ends.
 Fresh staged launchers now enable the accepted combat/progression/body-animation
 systems and equip the sword automatically. Encounters are deliberate menu actions;
 no enable-command checklist or automatic enemy spawning. Stored camera settings
-are untouched. Update both host/guest engine and game together. The guide covers
-save transfer, compatibility and the focused live checkpoint.
+are untouched. Use matching updated engine/game builds for participants; no
+routine guest launch is required. The guide covers save transfer and compatibility.
+
+## Directional roll and Mage repulsion
+
+The [current class-defense update](doc/roll-and-repulse.md) makes the Rogue tumble
+and move in held WASD directions, defaulting backward with no movement input.
+The body rolls without spinning the camera; shared Pmove preserves collision
+and prediction. The 0.6-second roll retains only the original 0.3-second evade
+window and 1.2-second cooldown. A ready grounded roll can replace late sword
+recovery, but cannot enable an early next attack.
+
+Mage right-click now repels one nearby visible sentinel with collision-safe,
+floor-supported displacement and a short attack interrupt. Its 2-second cooldown
+does not grant damage immunity or Warrior block. Fresh launchers enable both
+class defenses; no new map entity, asset import or console setup is needed.
+The linked guide uses the main launcher only and records tests and prototype
+limits. Full class kits and resource costs remain future work.

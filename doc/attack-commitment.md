@@ -1,10 +1,15 @@
 # Committed sword attacks, defense cancels and launcher defaults
 
+> **Accepted:** the user subsequently reported everything working. No repeat
+> guest launch is requested. The [roll and repulsion update](roll-and-repulse.md)
+> now lets ready grounded Rogue defense replace recovery with committed roll
+> movement, adds Mage repulsion, and contains the current main-launcher guide.
+
 The user accepted Rogue evasion (report and screenshot 113) and requested a
 forward attack step, post-damage defense cancels and fewer console commands.
 This checkpoint implements those changes. It supersedes the manual-enable
 instructions in earlier combat/progression/evade guides for **fresh staged
-Heathen launchers**. It does not merge PR11 or claim this new slice is live-tested.
+Heathen launchers**. It does not merge PR11. The later user acceptance is recorded above.
 
 ## Attack commitment
 
@@ -183,4 +188,5 @@ Verification: **161 tests run, 160 passed, one optional Blender integration skip
 Standard build and UI-disabled / variable-FPS / new-game-API build both pass
 without warnings. **23 actual-C groups / 26 compiled ASan + UBSan runs pass**,
 including all three Pmove variants and both save-codec layouts. Diff check passes.
-Live Windows acceptance of **this** movement/cancel slice remains pending.
+The user subsequently reported this movement/cancel slice working. The newer
+roll/repulsion slice has separate verification and is not yet claimed live-tested.

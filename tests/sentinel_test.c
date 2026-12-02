@@ -10,8 +10,8 @@ game_import_t gi;
 game_export_t globals;
 game_locals_t game;
 level_locals_t level;
-static cvar_t gate, equipment, melee, guard, push, alternate, debug, progression, evade;
-cvar_t *g_progression = &progression, *g_rogueevade = &evade;
+static cvar_t gate, equipment, melee, guard, push, alternate, debug, progression, evade, repulse;
+cvar_t *g_progression = &progression, *g_rogueevade = &evade, *g_magerepulse = &repulse;
 cvar_t *g_sentinels = &gate, *g_swordequip = &equipment, *g_meleetest = &melee;
 cvar_t *g_meleetestguard = &guard, *g_meleetestpush = &push;
 cvar_t *g_meleetestalternate = &alternate, *g_meleearcdebug = &debug;
@@ -105,11 +105,12 @@ static void reset(void)
     hidden[0] = hidden[1] = false; sword_contact = last_damaged = NULL;
     gate.value = equipment.value = 1; melee.value = 2;
     guard.value = push.value = alternate.value = debug.value = 0;
-    progression.value = evade.value = 0;
+    progression.value = evade.value = repulse.value = 0;
     level.framenum = 100; game.maxclients = 2; globals.num_edicts = 32;
     args = 2; action = "start"; screen[0] = 0;
     for (int i = 1; i <= 2; i++) {
         edicts[i].inuse = true; edicts[i].client = &clients[i - 1]; edicts[i].health = 100;
+        edicts[i].groundentity = edicts;
         edicts[i].takedamage = DAMAGE_YES; edicts[i].viewheight = 22;
         clients[i - 1].pers.connected = true; clients[i - 1].sword_selection = SWORD_EQUIP_SWORD;
         edicts[i].s.origin[0] = i == 1 ? 60 : 200;

@@ -1571,6 +1571,9 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
             client->ps.pmove.pm_type = PM_GIB;
         else if (ent->deadflag)
             client->ps.pmove.pm_type = PM_DEAD;
+        else if (G_RogueRolling(ent) &&
+                 !(client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)))
+            client->ps.pmove.pm_type = PM_HEATHEN_ROLL;
         else if (client->melee_attack.active && client->sword_selection == SWORD_EQUIP_SWORD &&
                  !(client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)))
             client->ps.pmove.pm_type = PM_HEATHEN_ATTACK;
@@ -1663,6 +1666,8 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
 
     client->oldbuttons = client->buttons;
     client->buttons = ucmd->buttons;
+    client->sword_guard.input_forward = ucmd->forwardmove;
+    client->sword_guard.input_side = ucmd->sidemove;
     G_RecordSwordGuard(ent);
     client->latched_buttons |= client->buttons & ~client->oldbuttons;
 

@@ -63,7 +63,7 @@ void G_SelectSword(edict_t *ent, int selection)
         gi.cprintf(ent, PRINT_HIGH, "Equipment disabled; host must set g_swordequip 1.\n");
         return;
     }
-    if (client->melee_attack.active || client->grenade_framenum || client->weaponstate == WEAPON_FIRING) {
+    if (client->melee_attack.active || client->ps.pmove.pm_type == PM_HEATHEN_ROLL || client->grenade_framenum || client->weaponstate == WEAPON_FIRING) {
         gi.cprintf(ent, PRINT_HIGH, "Finish the current attack before changing equipment.\n");
         return;
     }
