@@ -74,7 +74,7 @@ void G_SelectSword(edict_t *ent, int selection)
     client->sword_selection = (sword_equipment_t)selection;
     G_UpdateSwordEquipment(ent);
     gi.cprintf(ent, PRINT_HIGH, "Equipment: %s.\n",
-               selection == SWORD_EQUIP_SWORD ? "sword (primary: timed melee; secondary: guard)" :
+               selection == SWORD_EQUIP_SWORD ? "sword (primary: timed melee; secondary: defense)" :
                selection == SWORD_EQUIP_UNARMED ? "unarmed (no attack yet)" : "stock weapon restored");
 }
 

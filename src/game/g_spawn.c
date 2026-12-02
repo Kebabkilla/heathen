@@ -659,6 +659,8 @@ void SpawnEntities(const char *mapname, const char *entities, const char *spawnp
         game.clients[i].cameraaim_report_frame = 0;
         memset(&game.clients[i].melee_attack, 0, sizeof(game.clients[i].melee_attack));
         memset(&game.clients[i].sword_guard, 0, sizeof(game.clients[i].sword_guard));
+        game.clients[i].ps.stats[STAT_HEATHEN_EVADE] = 0;
+        game.clients[i].ps.stats[STAT_HEATHEN_EVADE_WAIT] = 0;
         memset(&game.clients[i].sword_practice, 0, sizeof(game.clients[i].sword_practice));
         game.clients[i].sword_selection = 0;
         game.clients[i].ps.stats[STAT_HEATHEN_EQUIPMENT] = 0;

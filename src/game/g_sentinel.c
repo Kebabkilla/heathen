@@ -206,6 +206,10 @@ static void Sentinel_Strike(edict_t *self)
     hit = gi.trace(eye, NULL, NULL, end, self, MASK_SHOT);
     if (hit.startsolid || hit.allsolid || hit.ent != target)
         return; // Any wall, player or prop blocks: no retargeting mid-stroke.
+    if (G_RogueEvading(target)) {
+        gi.centerprintf(target, "EVADE - sentinel missed!\nYour health %d\n", target->health);
+        return;
+    }
     sword_defense_t defense = G_CheckSwordGuard(target, self->s.origin);
     if (defense == SWORD_DEFENSE_PARRY) {
         self->sentinel.phase = SENTINEL_STAGGER;

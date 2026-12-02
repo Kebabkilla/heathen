@@ -1323,6 +1323,13 @@ enum {
 #define STAT_HEATHEN_POINTS    28
 #define HEATHEN_CLASS_BASE     0x4800
 
+// Server-owned Rogue defense acknowledgement, not client ability authority.
+#define STAT_HEATHEN_EVADE     29
+#define STAT_HEATHEN_EVADE_WAIT 30
+#define HEATHEN_EVADE_READY    0x48e1
+#define HEATHEN_EVADE_ACTIVE   0x48e2
+#define HEATHEN_EVADE_RECOVER  0x48e3
+
 // Heathen opt-in equipment acknowledgement inside the existing stats array.
 // Magic values avoid treating an ordinary mod's small stat value as equipment.
 #define STAT_HEATHEN_EQUIPMENT 31

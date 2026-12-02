@@ -10,7 +10,8 @@ game_import_t gi;
 game_export_t globals;
 game_locals_t game;
 level_locals_t level;
-static cvar_t gate, equipment, melee, guard, push, alternate, debug;
+static cvar_t gate, equipment, melee, guard, push, alternate, debug, progression, evade;
+cvar_t *g_progression = &progression, *g_rogueevade = &evade;
 cvar_t *g_sentinels = &gate, *g_swordequip = &equipment, *g_meleetest = &melee;
 cvar_t *g_meleetestguard = &guard, *g_meleetestpush = &push;
 cvar_t *g_meleetestalternate = &alternate, *g_meleearcdebug = &debug;
@@ -104,6 +105,7 @@ static void reset(void)
     hidden[0] = hidden[1] = false; sword_contact = last_damaged = NULL;
     gate.value = equipment.value = 1; melee.value = 2;
     guard.value = push.value = alternate.value = debug.value = 0;
+    progression.value = evade.value = 0;
     level.framenum = 100; game.maxclients = 2; globals.num_edicts = 32;
     args = 2; action = "start"; screen[0] = 0;
     for (int i = 1; i <= 2; i++) {

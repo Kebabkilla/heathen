@@ -1,4 +1,5 @@
 /* Server-validated sword block/parry from normal usercmd input.
+ * Opt-in Rogue evade shares the input/lifecycle, not the Warrior timing.
  * GPL-2.0-or-later. No client hit claim or movement/prediction modification.
  */
 #include "g_local.h"
@@ -19,6 +20,48 @@ static bool SwordGuard_Eligible(const edict_t *ent)
     return true;
 }
 
+// Prototype timing only. Final class resources and dodge movement are separate
+// milestones; this never teleports, accelerates or rolls a client-predicted body.
+#define ROGUE_EVADE_FRAMES 3
+#define ROGUE_EVADE_REARM 12
+
+static bool RogueEvade_Mode(const edict_t *ent)
+{
+    return g_rogueevade->value && g_progression->value && ent->client &&
+           ent->client->pers.character.class_id == 2;
+}
+
+bool G_RogueEvading(const edict_t *ent)
+{
+    const sword_guard_t *guard;
+
+    if (!SwordGuard_Eligible(ent) || !RogueEvade_Mode(ent) || ent->client->melee_attack.active)
+        return false;
+    guard = &ent->client->sword_guard;
+    return guard->evade_until > level.framenum && level.framenum >= guard->evade_frame;
+}
+
+void G_UpdateRogueEvade(edict_t *ent)
+{
+    sword_guard_t *guard = &ent->client->sword_guard;
+
+    ent->client->ps.stats[STAT_HEATHEN_EVADE] = 0;
+    ent->client->ps.stats[STAT_HEATHEN_EVADE_WAIT] = 0;
+    if (!SwordGuard_Eligible(ent) || !RogueEvade_Mode(ent)) {
+        guard->evade_until = 0;
+        return;
+    }
+    if (G_RogueEvading(ent)) {
+        ent->client->ps.stats[STAT_HEATHEN_EVADE] = HEATHEN_EVADE_ACTIVE;
+        ent->client->ps.stats[STAT_HEATHEN_EVADE_WAIT] = guard->evade_until - level.framenum;
+    } else if (level.framenum < guard->evade_ready_frame) {
+        ent->client->ps.stats[STAT_HEATHEN_EVADE] = HEATHEN_EVADE_RECOVER;
+        ent->client->ps.stats[STAT_HEATHEN_EVADE_WAIT] = min(ROGUE_EVADE_REARM, guard->evade_ready_frame - level.framenum);
+    } else {
+        ent->client->ps.stats[STAT_HEATHEN_EVADE] = HEATHEN_EVADE_READY;
+    }
+}
+
 void G_ClearSwordGuard(edict_t *ent)
 {
     if (!ent->client)
@@ -28,6 +71,9 @@ void G_ClearSwordGuard(edict_t *ent)
     // Keep rearm time across equipment changes: menu toggling cannot provide
     // unlimited fresh parries. Map/spawn/load explicitly zero the full state.
     ent->client->sword_guard.raised_frame = 0;
+    ent->client->sword_guard.evade_until = 0;
+    ent->client->ps.stats[STAT_HEATHEN_EVADE] = 0;
+    ent->client->ps.stats[STAT_HEATHEN_EVADE_WAIT] = 0;
 }
 
 // Called after buttons/oldbuttons are assigned for every accepted usercmd.
@@ -36,7 +82,27 @@ void G_RecordSwordGuard(edict_t *ent)
 {
     sword_guard_t *guard = &ent->client->sword_guard;
 
-    if (!SwordGuard_Eligible(ent) || !(ent->client->buttons & BUTTON_USE)) {
+    if (!SwordGuard_Eligible(ent)) {
+        G_ClearSwordGuard(ent);
+        return;
+    }
+    if (RogueEvade_Mode(ent)) {
+        guard->held = guard->parry_live = false;
+        guard->raised_frame = 0;
+        if (ent->client->melee_attack.active) {
+            guard->evade_until = 0;
+            return;
+        }
+        if ((ent->client->buttons & BUTTON_USE) && !(ent->client->oldbuttons & BUTTON_USE) &&
+            level.framenum >= guard->evade_ready_frame) {
+            guard->evade_frame = level.framenum;
+            guard->evade_until = level.framenum + ROGUE_EVADE_FRAMES;
+            guard->evade_ready_frame = level.framenum + ROGUE_EVADE_REARM;
+        }
+        return; // Releasing does not cancel the window; holding never repeats it.
+    }
+    guard->evade_until = 0;
+    if (!(ent->client->buttons & BUTTON_USE)) {
         G_ClearSwordGuard(ent);
         return;
     }
@@ -56,7 +122,7 @@ sword_defense_t G_CheckSwordGuard(edict_t *ent, const vec3_t attacker)
     float length;
     int age;
 
-    if (!SwordGuard_Eligible(ent) || !(ent->client->buttons & BUTTON_USE) ||
+    if (!SwordGuard_Eligible(ent) || RogueEvade_Mode(ent) || !(ent->client->buttons & BUTTON_USE) ||
         !ent->client->sword_guard.held || ent->client->melee_attack.active)
         return SWORD_DEFENSE_NONE;
     VectorSubtract(attacker, ent->s.origin, delta);

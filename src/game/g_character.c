@@ -74,7 +74,7 @@ static void Character_Status(edict_t *ent)
     const heathen_character_t *character = &ent->client->pers.character;
     int level = G_CharacterLevel(character);
 
-    gi.centerprintf(ent, "%s - level %d\nXP %d / %d | free points %d\nMight %d | Fortitude %d | Technique %d\nClass ability kits are not implemented yet.\n",
+    gi.centerprintf(ent, "%s - level %d\nXP %d / %d | free points %d\nMight %d | Fortitude %d | Technique %d\nClass kits incomplete; Rogue evade is a host opt-in.\n",
                     Character_ClassName(character->class_id), level, character->xp,
                     level < CHARACTER_MAX_LEVEL ? 50 * level * (level + 1) : CHARACTER_MAX_XP,
                     Character_Points(character), character->might, character->fortitude, character->technique);

@@ -251,6 +251,9 @@ bool G_StartMeleeTest(edict_t *ent, const vec3_t forward)
         !isfinite(length) || fabsf(length - 1) > 0.001f || ent->client->melee_attack.active ||
         (ent->client->sword_selection == SWORD_EQUIP_SWORD && (ent->client->buttons & BUTTON_USE)))
         return false;
+    // Starting an attack after releasing evade sacrifices its remaining i-frames.
+    // Keep the cooldown: attack/equipment toggling must not refresh defense.
+    ent->client->sword_guard.evade_until = 0;
     attack = &ent->client->melee_attack;
     memset(attack, 0, sizeof(*attack));
     attack->active = true;

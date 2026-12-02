@@ -17,8 +17,9 @@ finished class kits or a claim of finished RPG progression.
   be changed by your command.
 - **Warrior / Rogue / Mage identity**: choose before earning your first XP.
   Warrior is the default. Switching a label does not grant equipment, reset XP,
-  respec skills or heal the player. All three currently share the accepted
-  sword/guard prototype; class-specific spells/stealth/abilities come later.
+  respec skills or heal the player. The default configuration still shares the accepted
+  sword/guard prototype. The later [Rogue evade slice](rogue-evade.md) optionally
+  specializes Rogue defense; spells, stealth and full ability kits come later.
 - **Confirmed sentinel deaths award 50 XP** to each eligible nearby live co-op
   player. A live connected player must cause the kill; the recipient must be
   within 512 units of the enemy with unobstructed world/brush line of sight.
@@ -267,12 +268,19 @@ A renderer-helper test checks hidden-HUD/menu fallback, latest-menu-reply
 selection, normal-HUD duplicate avoidance, and invalid/loading-state exclusion.
 Both build configurations pass without new warnings. Seven focused test groups
 (eight compiled runs, including both save-codec layouts) pass ASan + UBSan.
-### Potwierdzenie testu w Windows — zrzuty 111–112
+### Windows confirmation — screenshots 111–112
 
-Użytkownik potwierdził, że poprawka działa po wczytaniu zapisu. W obu oknach
-menu Postać wyświetla teraz odpowiedź serwera. Zrzuty pokazują zachowane,
-odrębne dane: Łotrzyk — poziom 2, 200/300 PD, Technika 1, zero wolnych punktów;
-Mag — poziom 1, 50/100 PD, wszystkie rangi 0, zero wolnych punktów. Potwierdzono
-usunięcie zgłoszonego problemu z menu po wczytaniu. Nie jest to osobny dowód
-zakupu kolejnej umiejętności po wczytaniu: obie widoczne postacie nie mają
-wolnego punktu. PR11 nadal wymaga osobnej zgody użytkownika na scalenie.
+The user confirmed that the fix works after loading. Both Character menus now
+show the server response. Screenshots preserve distinct records: Rogue, level 2,
+200/300 XP, Technique 1, zero free points; Mage, level 1, 50/100 XP, all ranks 0,
+zero free points. This confirms the reported post-load menu issue is resolved.
+It is not separate evidence of another post-load skill purchase: neither shown
+character has an available point. PR11 still needs explicit approval to merge.
+
+## Subsequent design and development
+
+The [consolidated design](game-design.md) records the user's full draft and latest
+corrections in English, separating decisions from recommendations. Class resource
+and progression-tree details remain provisional. The next bounded playable
+milestone is [Rogue evade timing](rogue-evade.md); it does not reset saved XP,
+prototype ranks, class identity or the accepted Warrior defense.

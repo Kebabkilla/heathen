@@ -305,3 +305,19 @@ class ability kits and persistent account/inventory systems are not claimed.
 Progress survives co-op respawn, map travel and host saves, not unauthenticated
 slot reuse. **The save format changes: start a fresh snapshot rather than
 loading a pre-progression save.** Accepted controls/art/prediction remain unchanged.
+
+
+## Consolidated game design and Rogue evasion
+
+The [English design baseline](doc/game-design.md) consolidates the campaign,
+mentor/ending arc, classes, equipment, traversal and the user's explicit
+corrections. It separates decided requirements from optional recommendations and
+open resource/portal questions; the roadmap does not claim future systems exist.
+
+The [Rogue evade milestone](doc/rogue-evade.md) adds host-opt-in `g_rogueevade 1`
+(with progression enabled): a fresh right-click gives a short, deterministic
+sentinel-melee evade window with a cooldown and server-acknowledged HUD. Warrior
+block/parry is unchanged. This is timing groundwork, not a finished animated roll,
+forced movement, resource economy or general damage immunity. Progression saves
+remain compatible at version 9 / 0x101. The guide includes one Windows update and
+save-transfer procedure.

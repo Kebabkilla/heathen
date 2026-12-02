@@ -120,11 +120,10 @@ int main(void) {
             source = source[:source.index('int main(void)')]
             source = source.replace('queries++; t.fraction = 1; VectorCopy(end, t.endpos);',
                                     'queries++; t.fraction = 1; VectorCopy(end, t.endpos);\n    if (mask==MASK_SOLID) return t;')
-            source += '\nstatic cvar_t progression={.value=1};\ncvar_t *g_progression=&progression;\n'
             source += (ROOT / 'src/game/g_character.c').read_text().replace('#include "g_local.h"', '')
             source += r'''
 int main(void) {
- reset();edict_t *e=spawn();sword_contact=e;
+ reset();progression.value=1;edict_t *e=spawn();sword_contact=e;
  for(int kill=0;kill<2;kill++) {
   for(int i=0;i<6;i++)swing(&edicts[1+i%2]);
   assert(!e->inuse && clients[0].pers.character.xp==50*(kill+1));

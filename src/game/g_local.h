@@ -543,6 +543,7 @@ extern  cvar_t  *g_swordpreview;
 extern  cvar_t  *g_swordequip;
 extern  cvar_t  *g_sentinels;
 extern  cvar_t  *g_progression;
+extern  cvar_t  *g_rogueevade;
 extern  cvar_t  *g_meleearcdebug;
 
 int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward);
@@ -561,10 +562,15 @@ typedef struct {
     bool parry_live;
     int raised_frame;
     int ready_frame;
+    int evade_frame;
+    int evade_until;
+    int evade_ready_frame;
 } sword_guard_t;
 
 void G_RecordSwordGuard(edict_t *ent);
 void G_ClearSwordGuard(edict_t *ent);
+bool G_RogueEvading(const edict_t *ent);
+void G_UpdateRogueEvade(edict_t *ent);
 sword_defense_t G_CheckSwordGuard(edict_t *ent, const vec3_t attacker);
 void G_UpdateSentinels(void);
 void G_ResetSentinel(edict_t *ent);

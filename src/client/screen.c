@@ -2432,6 +2432,8 @@ static void SCR_DrawSwordStatus(void)
     int y = r_config.height - 72;
     int id = cl.frame.ps.stats[STAT_HEATHEN_CHARACTER] - HEATHEN_CLASS_BASE;
     bool character = id >= 1 && id <= 3;
+    int evade = cl.frame.ps.stats[STAT_HEATHEN_EVADE];
+    bool rogue_evade = character && id == 2 && evade >= HEATHEN_EVADE_READY && evade <= HEATHEN_EVADE_RECOVER;
 
     if (!cl.frame.valid || !cl.bsp || cl.frame.ps.stats[STAT_SPECTATOR] ||
         cl.frame.ps.stats[STAT_HEATHEN_EQUIPMENT] != HEATHEN_EQUIP_SWORD ||
@@ -2440,10 +2442,21 @@ static void SCR_DrawSwordStatus(void)
     R_SetScale(1);
     R_ClearColor();
     R_DrawFill32(4, y - 4, min(r_config.width - 8, 376), character ? 40 : 28, MakeColor(0, 0, 0, 160));
-    Q_snprintf(text, sizeof(text), "HEALTH %d | LMB ATTACK | RMB GUARD", cl.frame.ps.stats[STAT_HEALTH]);
+    Q_snprintf(text, sizeof(text), "HEALTH %d | LMB ATTACK | RMB %s", cl.frame.ps.stats[STAT_HEALTH],
+               rogue_evade ? "EVADE" : "GUARD");
     R_DrawString(8, y, 0, MAX_STRING_CHARS, text, scr.font_pic);
-    R_DrawString(8, y + 10, 0, MAX_STRING_CHARS,
-                 "PARRY: RAISE GUARD JUST BEFORE IMPACT", scr.font_pic);
+    if (rogue_evade) {
+        int wait = Q_clip(cl.frame.ps.stats[STAT_HEATHEN_EVADE_WAIT], 0, 12);
+        if (evade == HEATHEN_EVADE_READY)
+            Q_snprintf(text, sizeof(text), "EVADE READY | TAP RMB BEFORE IMPACT");
+        else
+            Q_snprintf(text, sizeof(text), "EVADE %s | %d.%ds", evade == HEATHEN_EVADE_ACTIVE ? "ACTIVE" : "RECOVERY",
+                       wait / 10, wait % 10);
+        R_DrawString(8, y + 10, 0, MAX_STRING_CHARS, text, scr.font_pic);
+    } else {
+        R_DrawString(8, y + 10, 0, MAX_STRING_CHARS,
+                     "PARRY: RAISE GUARD JUST BEFORE IMPACT", scr.font_pic);
+    }
     if (character) {
         const char *name = id == 2 ? "ROGUE" : id == 3 ? "MAGE" : "WARRIOR";
         if (cl.frame.ps.stats[STAT_HEATHEN_NEXT_XP] > 0)
