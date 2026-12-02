@@ -213,3 +213,21 @@ path. Defaults off; no player blocking/damage or movement changes. Basic Windows
 front/rear guard behavior is accepted: damaging contacts reduced HP to 75/50,
 then a confirmed front block preserved HP 50 (`hits=0 blocked=1`). Prior
 unguarded melee remains accepted; no repeat baseline or guard check is needed.
+
+## Static sword art pipeline and game preview
+
+The [complete beginner sword follow-up](doc/blender-sword-to-game.md) now covers
+UVs, pixel painting, saving the image, export, import, staging and viewing the
+actual textured mesh in-game. `tools/blender_export_sword.py` exports selected
+static Blender meshes to bounded JSON; `tools/static_model.py` converts/registers
+one MD2/TGA sword pilot with source hashes and author/license notes. No third-party
+Blender add-on or game dependency is required. Blender 5.3 UI/export remains
+unverified here (the optional Blender API smoke check lacks sandbox system libs).
+
+Fresh staged runtimes include an original fallback sword, or explicitly stage
+the validated custom pilot at `models/heathen_sword/`. Host `g_swordpreview 1`
+enables `cmd swordpreview` and `cmd swordpreview clear`. This creates a replicated
+non-solid art prop, one per requester, cleaned up on disconnect. No held weapon,
+pickup, animation, damage or change to player/split models is implied. See the
+[code/preview checkpoint](doc/sword-preview-test.md); no art completion or repeat
+of accepted guard/melee tests is needed before further development.

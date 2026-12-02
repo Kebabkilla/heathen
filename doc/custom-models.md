@@ -96,8 +96,9 @@ modeling experience, define unfamiliar words, give exact keys/menu actions,
 explain what should appear and show how to undo a mistake. Do not substitute
 "just rig/UV/export it" for instructions. The overview below describes the larger
 plan; [the first sword lesson](blender-first-sword.md) is the hands-on starting point.
-Exporter-specific instructions still require verification against the reported
-Blender 5.3 installation and the chosen add-on.
+The full sword follow-up now supplies our own static exporter script, without
+an add-on. Blender 5.3 UI/API compatibility is not yet live-verified; other model
+formats/add-ons still require their own compatibility checks.
 
 ### 1. Keep source art separate and backed up
 
@@ -194,8 +195,9 @@ which trade-off is acceptable.
 ## Current staging warning
 
 `tools/stage_runtime.py` deliberately stages generated original placeholders,
-explicit runtime configs, validated map files and registered textures/skies. It
-is **not** a recursive arbitrary-model importer. Merely dropping a model into
+explicit runtime configs, validated map files, registered textures/skies and one
+validated static sword pilot (or an original fallback). It is **not** a recursive
+arbitrary-model importer. Merely dropping a model into
 `mygame/models` does not mean a fresh snapshot will include or spawn it.
 
 Do not manually overwrite `players/male/tris.md2` or the `heathen_preview` meshes.
@@ -203,9 +205,11 @@ The current split adapter identifies the reserved placeholder path/handle, not
 an arbitrary mesh's actual geometry. Overwriting it can combine a custom full
 model with unrelated generated upper/legs and mislead testing.
 
-An actual import milestone needs a validated isolated model path, explicit safe
-staging/provenance and a test entity/viewer, plus FGD updates if an entity is
-added. No custom model has been imported or an exporter installed by this guide.
+The sword pilot provides a validated isolated path, explicit staging/provenance,
+a server-owned test prop and FGD documentation. No user-authored custom model has yet been imported/visually accepted here.
+The repository now supplies its own static Blender JSON exporter and bounded
+MD2/TGA converter for the isolated sword preview. This does not establish a
+humanoid, animated-model or general third-party-asset pipeline.
 
 ## What to provide for the first real import
 
@@ -219,3 +223,13 @@ humanoid with a conventional rig and one texture, not a huge multi-material
 character with a proprietary animation controller. If no asset is chosen, we
 can keep coding gameplay with the accepted placeholders; final art is not a
 prerequisite for game-DLL work.
+
+## Implemented first art pilot
+
+The [full beginner sword lesson](blender-sword-to-game.md) continues through UVs,
+painting/saving an opaque 128-square atlas, running `blender_export_sword.py`,
+converting/registering with `static_model.py`, explicit staging and the server
+`swordpreview` command. No external Blender exporter add-on is needed for this
+static path. Runtime outputs are ignored/regenerable; sources stay in an external
+art workspace. This deliberately does not replace the current player model or
+implement a held weapon, inventory item, skeletal rig or animation controller.

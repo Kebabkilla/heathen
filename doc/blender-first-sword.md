@@ -207,19 +207,17 @@ art folder stating that you authored it, which external resources (if any) were
 used and what reuse license you choose. Do not claim that textures/meshes copied
 from a tutorial/download are original simply because they were edited in Blender.
 
-## 8. Stop here for the first art checkpoint
+## 8. Continue through texturing and in-game import
 
-You have made source geometry, **not yet a game-ready weapon**. Next art stages:
+You have made source geometry. Continue with the full hands-on lesson:
 
-1. Decide the actual grip attachment point and export axes/scale.
-2. UV unwrap (lay the surfaces out flat so texture pixels have places to go).
-3. Paint a small original atlas, in the same beginner-friendly style as our
-   texture workflow.
-4. Validate one exporter against your actual Blender version and the engine.
-5. Audition the model in isolation without overwriting the current player meshes.
-6. Attach/animate it only after the import path is proven.
+**[Part 2: UVs, pixel texture and a real in-game preview](blender-sword-to-game.md).**
 
-No game file needs changing while you do this exercise. A screenshot of the
-Blender sword would help tailor the next art lesson **when you choose to do it**;
-it is not a prerequisite for continuing game-code work. See
-[the model pipeline overview](custom-models.md) for format/license constraints.
+It covers a safe export copy, flat normals, UV unwrapping, a small painted atlas,
+image saving, the repository's Blender export script, validated MD2/TGA import,
+fresh host/guest runtime staging and the `swordpreview` command. No downloaded
+model or third-party Blender add-on is required.
+
+This is an actual static art-import path, not yet a held/animated melee weapon.
+It keeps the generated player/split models intact. You can follow the art lesson
+at your own pace; gameplay development does not wait for art or screenshots.

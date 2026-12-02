@@ -1052,6 +1052,42 @@ static void Cmd_MeleeTarget_f(edict_t *ent)
     G_MeleeTestTarget(ent, clear);
 }
 
+// Art-only command: strict arguments and no client-provided model path.
+static void Cmd_SwordPreview_f(edict_t *ent)
+{
+    bool clear;
+
+    if (gi.argc() != 1 && (gi.argc() != 2 || strcmp(gi.argv(1), "clear"))) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd swordpreview [clear]\n");
+        return;
+    }
+    if (!ent->inuse || !ent->client || !ent->client->pers.connected ||
+        ent->health <= 0 || ent->deadflag || ent->client->resp.spectator ||
+        ent->client->ps.pmove.pm_type != PM_NORMAL || level.intermission_framenum)
+        return;
+    clear = gi.argc() == 2;
+    if (clear) {
+        G_ClearSwordPreview(ent);
+        return;
+    }
+    if (!g_swordpreview->value) {
+        gi.cprintf(ent, PRINT_HIGH, "Sword preview disabled; host must set g_swordpreview 1.\n");
+        return;
+    }
+    for (int i = 0; i < 3; i++)
+        if (!isfinite(ent->s.origin[i]) || !isfinite(ent->client->v_angle[i]))
+            return;
+    // Reuse the diagnostic rate limit without changing movement or combat.
+    if (ent->client->melee_attack.active)
+        return;
+    if (ent->client->melee_swung && level.framenum >= ent->client->melee_swing_frame &&
+        level.framenum - ent->client->melee_swing_frame < (BASE_FRAMERATE * 3 / 5))
+        return;
+    ent->client->melee_swung = true;
+    ent->client->melee_swing_frame = level.framenum;
+    G_SwordPreview(ent);
+}
+
 static void Cmd_AimCheck_f(edict_t *ent)
 {
     vec3_t eye, forward, right, end, offset, muzzle;
@@ -1218,6 +1254,8 @@ void ClientCommand(edict_t *ent)
         Cmd_MeleeTest_f(ent);
     else if (Q_stricmp(cmd, "meleetarget") == 0)
         Cmd_MeleeTarget_f(ent);
+    else if (Q_stricmp(cmd, "swordpreview") == 0)
+        Cmd_SwordPreview_f(ent);
     else if (Q_stricmp(cmd, "cameraaimcheck") == 0)
         Cmd_CameraAimCheck_f(ent);
     else if (Q_stricmp(cmd, "aimcheck") == 0)

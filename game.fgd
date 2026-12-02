@@ -42,3 +42,7 @@
 [
     angle(integer) : "Facing yaw (degrees)" : 0
 ]
+
+// g_swordpreview / cmd swordpreview [clear] create an art-only runtime prop.
+// heathen_sword_preview is not map-spawnable: no pickup, collision or damage.
+// It uses a fixed registered/fallback asset, never an arbitrary map model path.
