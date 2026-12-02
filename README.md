@@ -321,3 +321,18 @@ block/parry is unchanged. This is timing groundwork, not a finished animated rol
 forced movement, resource economy or general damage immunity. Progression saves
 remain compatible at version 9 / 0x101. The guide includes one Windows update and
 save-transfer procedure.
+
+
+## Current combat launcher defaults and attack commitment
+
+The [commitment update](doc/attack-commitment.md) makes a sword swing step slightly
+forward and commit movement through recovery, using shared server/client Pmove
+rather than a server-only freeze. After the damaging phase, a fresh secondary
+input can cut the animation into block/parry or ready Rogue evade, but cannot
+restore walking or permit another attack before the original swing ends.
+
+Fresh staged launchers now enable the accepted combat/progression/body-animation
+systems and equip the sword automatically. Encounters are deliberate menu actions;
+no enable-command checklist or automatic enemy spawning. Stored camera settings
+are untouched. Update both host/guest engine and game together. The guide covers
+save transfer, compatibility and the focused live checkpoint.

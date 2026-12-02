@@ -1,5 +1,10 @@
 # Rogue evade — first class-specific defense slice
 
+> **Later update:** the user accepted this evasion slice (report/screenshot 113).
+> [Attack commitment and defaults](attack-commitment.md) now adds post-contact
+> defense cancels, predicted sword stepping and automatic launcher setup.
+> Its launch instructions supersede the manual gates/equip steps below.
+
 This milestone follows the accepted progression/save-load menu checkpoint
 (screenshots 111–112). It implements one bounded part of the consolidated
 [game design](game-design.md), not the entire Rogue tree.
@@ -23,7 +28,9 @@ This gate is not saved per character and is not enabled by a client menu.
 - No random chance. Any qualifying sentinel contact during the window is
   avoided, including a rear attack or two simultaneous enemies. This does not
   stagger the enemy or grant a fresh parry.
-- Starting during attack/recovery fails and is not buffered. After releasing
+- In this original timing slice, starting during attack/recovery fails and is
+  not buffered. The later commitment update permits a fresh recovery cancel
+  after tick 4; see the linked guide above. After releasing
   secondary, starting an attack cancels remaining evade protection without
   refunding the cooldown. Holding secondary still prevents a sword attack.
 - The health strip says **RMB EVADE** and shows **READY**, **ACTIVE**, or
@@ -175,3 +182,11 @@ Delivered automated verification:
 
 Live Windows host/guest acceptance of this new slice is separate from the already
 accepted save/load fix; it is not claimed by these tests.
+
+## Live acceptance
+
+The user confirmed this evade slice works, with screenshot 113 showing the Rogue
+at level 3, 300/600 XP, one free point and the active evasion control/readiness
+strip. This records the user's acceptance, not a claim that the screenshot alone
+captures every contact boundary. The subsequent movement/cancel behavior remains
+a separate checkpoint.

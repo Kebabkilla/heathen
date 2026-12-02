@@ -15,7 +15,7 @@ static bool Sentinel_Player(const edict_t *ent)
 {
     if (!ent || !ent->inuse || !ent->client || !ent->client->pers.connected ||
         ent->health <= 0 || ent->deadflag || ent->client->resp.spectator ||
-        ent->client->ps.pmove.pm_type != PM_NORMAL || level.intermission_framenum ||
+        !PM_PlayerMovement(ent->client->ps.pmove.pm_type) || level.intermission_framenum ||
         ent->s.event == EV_PLAYER_TELEPORT || ent->s.event == EV_OTHER_TELEPORT ||
         (ent->client->ps.pmove.pm_flags & PMF_TIME_TELEPORT))
         return false;

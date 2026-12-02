@@ -55,7 +55,7 @@ class LegMotionTests(unittest.TestCase):
         screen = (ROOT / 'src/client/screen.c').read_text()
         self.assertIn('LEG PLAN: %s (SNAPSHOT / PREVIEW ONLY)', screen)
         for config in (ROOT / 'mygame').glob('*.cfg'):
-            self.assertNotIn('cl_legmotionpreview', config.read_text())
+            self.assertEqual('set cl_legmotionpreview 1' in config.read_text(), config.name == 'heathen-client-test.cfg')
 
     @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
     def test_actual_target_hysteresis_and_frame_remap(self):

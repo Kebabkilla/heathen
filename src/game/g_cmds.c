@@ -954,7 +954,7 @@ static void Cmd_CameraAimCheck_f(edict_t *ent)
     }
     thirdperson = !strcmp(gi.argv(1), "1");
     if (!ent->inuse || !client || !client->pers.connected || ent->health <= 0 ||
-        ent->deadflag || client->resp.spectator || client->ps.pmove.pm_type != PM_NORMAL ||
+        ent->deadflag || client->resp.spectator || !PM_PlayerMovement(client->ps.pmove.pm_type) ||
         level.intermission_framenum) {
         gi.cprintf(ent, PRINT_HIGH, "Camera aim check requires a living, active player.\n");
         return;
@@ -992,7 +992,7 @@ static void Cmd_MeleeTest_f(edict_t *ent)
     }
     thirdperson = !strcmp(gi.argv(1), "1");
     if (!ent->inuse || !client || !client->pers.connected || ent->health <= 0 ||
-        ent->deadflag || client->resp.spectator || client->ps.pmove.pm_type != PM_NORMAL ||
+        ent->deadflag || client->resp.spectator || !PM_PlayerMovement(client->ps.pmove.pm_type) ||
         level.intermission_framenum) {
         gi.cprintf(ent, PRINT_HIGH, "Melee test requires a living, active player.\n");
         return;
@@ -1040,7 +1040,7 @@ static void Cmd_MeleeTarget_f(edict_t *ent)
         return;
     }
     if (!ent->inuse || !client || !client->pers.connected || ent->health <= 0 ||
-        ent->deadflag || client->resp.spectator || client->ps.pmove.pm_type != PM_NORMAL ||
+        ent->deadflag || client->resp.spectator || !PM_PlayerMovement(client->ps.pmove.pm_type) ||
         level.intermission_framenum)
         return;
     for (int i = 0; i < 3; i++)
@@ -1127,7 +1127,7 @@ static void Cmd_SwordPreview_f(edict_t *ent)
     }
     if (!ent->inuse || !ent->client || !ent->client->pers.connected ||
         ent->health <= 0 || ent->deadflag || ent->client->resp.spectator ||
-        ent->client->ps.pmove.pm_type != PM_NORMAL || level.intermission_framenum)
+        !PM_PlayerMovement(ent->client->ps.pmove.pm_type) || level.intermission_framenum)
         return;
     clear = gi.argc() == 2;
     if (clear) {
@@ -1166,7 +1166,7 @@ static void Cmd_AimCheck_f(edict_t *ent)
         return;
     }
     if (!ent->inuse || !ent->client || ent->health <= 0 || ent->deadflag ||
-        ent->client->resp.spectator || ent->client->ps.pmove.pm_type != PM_NORMAL ||
+        ent->client->resp.spectator || !PM_PlayerMovement(ent->client->ps.pmove.pm_type) ||
         level.intermission_framenum) {
         gi.cprintf(ent, PRINT_HIGH, "Aim check requires a living, active player.\n");
         return;

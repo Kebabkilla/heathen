@@ -544,6 +544,7 @@ extern  cvar_t  *g_swordequip;
 extern  cvar_t  *g_sentinels;
 extern  cvar_t  *g_progression;
 extern  cvar_t  *g_rogueevade;
+extern  cvar_t  *g_combatdefaults;
 extern  cvar_t  *g_meleearcdebug;
 
 int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward);
@@ -966,6 +967,7 @@ typedef struct {
 // deduplication: even a replacement dummy in the same slot is not hit twice.
 typedef struct {
     bool        active;
+    bool        defense_cancelled; // Animation only: movement/attack lock remains.
     int         start_frame;
     int         last_frame;
     int         spawn_frame;
@@ -1081,6 +1083,7 @@ struct gclient_s {
     edict_t     *chase_target;      // player we are chasing
     bool        update_chase;       // need to update chase info?
 
+    bool sword_initialized; // Explicit equipment choice suppresses auto-equip.
     sword_guard_t sword_guard; // Transient usercmd-driven frontal defense.
     sword_practice_t sword_practice; // Transient session, never serialized.
     sword_equipment_t sword_selection; // Transient override, not inventory.

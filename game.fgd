@@ -79,3 +79,10 @@
 // Fresh +use: 0.3s sentinel-melee i-frames, 1.2s rearm; held input never repeats.
 // No movement/prediction changes, new map keys, general immunity or random dodge.
 // Warrior block/parry stays unchanged; Mage still uses prototype sword defense.
+
+// Current isolated launcher enables accepted combat/progression/body animation.
+// g_combatdefaults 1 auto-selects the sword until an explicit equipment choice.
+// Sword attacks use predicted PM_HEATHEN_ATTACK: ~12-unit forward step followed
+// by movement commitment; fresh defense may cut recovery from tick 5, not walk
+// or attack again before tick 8. Both engine and game DLL must be updated.
+// These are runtime controls/behavior changes, not new map entities or keys.

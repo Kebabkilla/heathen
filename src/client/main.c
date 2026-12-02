@@ -2889,6 +2889,7 @@ static void CL_InitLocal(void)
     cl_aimdebug = Cvar_Get("cl_aimdebug", "0", 0);
     cl_cameraaimdebug = Cvar_Get("cl_cameraaimdebug", "0", 0);
     cl_orientdebug = Cvar_Get("cl_orientdebug", "0", 0);
+    Cvar_Get("cl_heathen_defaults", "0", 0);
     cl_bodyturnpreview = Cvar_Get("cl_bodyturnpreview", "0", 0);
     cl_splitbodypreview = Cvar_Get("cl_splitbodypreview", "0", 0);
     cl_legmotionpreview = Cvar_Get("cl_legmotionpreview", "0", 0);

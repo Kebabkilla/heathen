@@ -38,7 +38,7 @@ static bool Character_Player(const edict_t *ent)
 {
     if (!ent || !ent->inuse || !ent->client || !ent->client->pers.connected ||
         ent->health <= 0 || ent->deadflag || ent->client->resp.spectator ||
-        ent->client->ps.pmove.pm_type != PM_NORMAL || level.intermission_framenum)
+        !PM_PlayerMovement(ent->client->ps.pmove.pm_type) || level.intermission_framenum)
         return false;
     for (int i = 0; i < 3; i++)
         if (!isfinite(ent->s.origin[i]) || !isfinite(ent->client->v_angle[i]))

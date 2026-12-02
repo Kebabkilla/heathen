@@ -471,7 +471,7 @@ and visible post-load Character status (user screenshots 111–112).
 Might/Fortitude/Technique are **prototype shared ranks**, not the final class trees.
 Do not discard or silently convert existing saved ranks while progression is open.
 
-### Next milestone: Rogue evasion timing foundation
+### Accepted milestone: Rogue evasion timing foundation
 
 An opt-in, host-owned active evade against the existing sentinel melee, with a
 short deterministic i-frame window, rearm delay, authoritative status, edge-trigger
@@ -479,6 +479,15 @@ input and lifecycle tests. No random dodge, forced displacement, complete roll
 animation, final resource cost, projectile immunity or global damage immunity.
 Warrior block/parry stays unchanged. Mage defense remains the shared prototype
 until a separate repulsion slice. See [Rogue evade](rogue-evade.md).
+
+### Current milestone: commitment and defense recovery cancels
+
+Following user acceptance of evasion (screenshot 113), sword attacks gain a small
+collision-swept forward step and predicted movement commitment. A fresh defense
+can cancel the visual recovery only after the damaging phase, while movement
+and next-attack lock remain until the original end. Fresh staged launchers enable
+the tested systems and auto-equip the sword; encounters remain menu actions.
+See [attack commitment](attack-commitment.md). Its live acceptance is pending.
 
 ### Proposed subsequent order (recommendation)
 

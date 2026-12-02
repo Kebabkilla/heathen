@@ -1841,7 +1841,7 @@ static inline int entity_flags(mvd_t *mvd, edict_t *ent)
         flags |= MSG_ES_REMOVE;
     } else if (ent->s.number <= mvd->maxclients) {
         mvd_player_t *player = &mvd->players[ent->s.number - 1];
-        if (player->inuse && player->ps.pmove.pm_type == PM_NORMAL)
+        if (player->inuse && PM_PlayerMovement(player->ps.pmove.pm_type))
             flags |= MSG_ES_FIRSTPERSON;
     }
 

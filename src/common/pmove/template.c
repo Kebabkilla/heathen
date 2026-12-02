@@ -848,7 +848,9 @@ static void PM_CheckDuck(void)
 
     if (pm->s.pm_type == PM_DEAD) {
         pm->s.pm_flags |= PMF_DUCKED;
-    } else if (pm->cmd.upmove < 0 && (pm->s.pm_flags & PMF_ON_GROUND)) {
+    } else if ((pm->s.pm_type == PM_HEATHEN_ATTACK && (pm->s.pm_flags & PMF_DUCKED)) ||
+               (pm->cmd.upmove < 0 && (pm->s.pm_flags & PMF_ON_GROUND))) {
+        // Preserve an existing crouch during commitment; no forced stand-up.
         // duck
         pm->s.pm_flags |= PMF_DUCKED;
     } else {
@@ -1071,8 +1073,52 @@ void PMOVE_FUNC(PMOVE_TYPE *pmove, const pmoveParams_t *params)
     if (pm->snapinitial)
         PM_InitialSnapPosition();
 
+    // Categorization may apply a landing timer. Attack owns its timer instead.
+    int attack_time = pm->s.pm_time;
     // set groundentity, watertype, and waterlevel
     PM_CategorizePosition();
+    if (pm->s.pm_type == PM_HEATHEN_ATTACK) {
+        pm->s.pm_time = attack_time;
+        pm->s.pm_flags &= ~PMF_TIME_LAND;
+    }
+
+    // Authoritative state is also replayed by client prediction. No direct origin
+    // edits: the small grounded step uses the ordinary swept player hull.
+    if (pm->s.pm_type == PM_HEATHEN_ATTACK) {
+        int remaining = pm->s.pm_time << PMOVE_TIME_SHIFT;
+        int elapsed = max(1, pm->cmd.msec >> PMOVE_TIME_SHIFT);
+        float step = pm->cmd.msec ? Q_clip(remaining - 600, 0, pm->cmd.msec) / (float)pm->cmd.msec : 0;
+        float speed = hypotf(pml.velocity[0], pml.velocity[1]);
+
+        // First 0.2s: a 60-unit/s forward step (~12 units). The remaining
+        // recovery is rooted. Air/water attacks do not gain a flying lunge.
+        if (!pm->groundentity || pm->waterlevel >= 2)
+            step = 0;
+        // Direction comes from the accepted attack's snapshot velocity, not
+        // new view angles or backward/strafe input. A wall may stop the step.
+        if (speed > 0) {
+            float scale = min(speed, 60) * step / speed;
+            pml.velocity[0] *= scale;
+            pml.velocity[1] *= scale;
+        }
+        if (pm->groundentity)
+            pml.velocity[2] = min(0, pml.velocity[2]);
+        else
+            pml.velocity[2] -= pm->s.gravity * pml.frametime;
+        PM_StepSlideMove();
+        if (elapsed >= pm->s.pm_time) {
+            pm->s.pm_time = 0;
+            pm->s.pm_type = PM_NORMAL;
+        } else {
+            pm->s.pm_time -= elapsed;
+        }
+        attack_time = pm->s.pm_time;
+        PM_CategorizePosition();
+        pm->s.pm_time = attack_time;
+        pm->s.pm_flags &= ~PMF_TIME_LAND;
+        PM_SnapPosition();
+        return;
+    }
 
     if (pm->s.pm_type == PM_DEAD)
         PM_DeadMove();

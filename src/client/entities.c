@@ -37,7 +37,7 @@ static inline bool entity_is_optimized(const centity_state_t *state)
 {
     return cls.serverProtocol == PROTOCOL_VERSION_Q2PRO
         && state->number == cl.frame.clientNum + 1
-        && cl.frame.ps.pmove.pm_type < PM_DEAD;
+        && PM_LiveMovement(cl.frame.ps.pmove.pm_type);
 }
 
 static inline void
@@ -247,6 +247,15 @@ static void set_active_state(void)
 {
     cls.state = ca_active;
 
+    // Launcher opt-in, gated to the Heathen game and its class acknowledgement.
+    // Never negotiate a private channel on an arbitrary server or during demos.
+    if (!cls.demo.playback && !strcmp(cl.gamedir, "mygame") && Cvar_VariableInteger("cl_heathen_defaults") &&
+        cl.frame.ps.stats[STAT_HEATHEN_CHARACTER] >= HEATHEN_CLASS_BASE + 1 &&
+        cl.frame.ps.stats[STAT_HEATHEN_CHARACTER] <= HEATHEN_CLASS_BASE + 3) {
+        cl.poseFollow = true;
+        CL_ClientCommand("posecap 1");
+    }
+
     cl.serverdelta = Q_align_down(cl.frame.number, CL_FRAMEDIV);
     cl.time = cl.servertime = 0; // set time, needed for demos
 #if USE_FPS
@@ -272,7 +281,7 @@ static void set_active_state(void)
         // set initial cl.predicted_origin and cl.predicted_angles
         VectorScale(cl.frame.ps.pmove.origin, 0.125f, cl.predicted_origin);
         VectorScale(cl.frame.ps.pmove.velocity, 0.125f, cl.predicted_velocity);
-        if (cl.frame.ps.pmove.pm_type < PM_DEAD &&
+        if (PM_LiveMovement(cl.frame.ps.pmove.pm_type) &&
             cls.serverProtocol > PROTOCOL_VERSION_DEFAULT) {
             // enhanced servers don't send viewangles
             CL_PredictAngles();
@@ -521,7 +530,7 @@ static void CL_UpdateBodyTurnPreview(void)
     cl.legMotionActive = false;
     if (!cl_bodyturnpreview->integer || !cl.frame.valid || !cl.bsp ||
         !cl.thirdPersonView || cls.demo.playback ||
-        cl.frame.ps.pmove.pm_type != PM_NORMAL || cl.frame.ps.stats[STAT_HEALTH] <= 0) {
+        !PM_PlayerMovement(cl.frame.ps.pmove.pm_type) || cl.frame.ps.stats[STAT_HEALTH] <= 0) {
         cl.bodyTurnValid = false;
         return;
     }
@@ -1575,7 +1584,7 @@ static void CL_UpdateAimDebug(void)
 
     cl.aimDebugValid = false;
     if (!cl_aimdebug->integer || !cl.frame.valid || !cl.bsp ||
-        cl.frame.ps.pmove.pm_type != PM_NORMAL || cl.frame.ps.stats[STAT_HEALTH] <= 0)
+        !PM_PlayerMovement(cl.frame.ps.pmove.pm_type) || cl.frame.ps.stats[STAT_HEALTH] <= 0)
         return;
 
     VectorMA(cl.refdef.vieworg, 8192, cl.v_forward, end);
@@ -1748,10 +1757,10 @@ void CL_CalcViewValues(void)
             LerpAngles(ops->viewangles, ps->viewangles, lerp,
                        cl.refdef.viewangles);
         }
-    } else if (ps->pmove.pm_type < PM_DEAD) {
+    } else if (PM_LiveMovement(ps->pmove.pm_type)) {
         // use predicted values
         VectorCopy(cl.predicted_angles, cl.refdef.viewangles);
-    } else if (ops->pmove.pm_type < PM_DEAD && cls.serverProtocol > PROTOCOL_VERSION_DEFAULT) {
+    } else if (PM_LiveMovement(ops->pmove.pm_type) && cls.serverProtocol > PROTOCOL_VERSION_DEFAULT) {
         // lerp from predicted angles, since enhanced servers
         // do not send viewangles each frame
         LerpAngles(cl.predicted_angles, ps->viewangles, lerp, cl.refdef.viewangles);

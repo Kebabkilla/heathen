@@ -182,7 +182,7 @@ int main(void) {
         self.assertIn('memset(client, 0, sizeof(*client));', extract_function(client, 'void PutClientInServer(edict_t *ent)\n'))
         self.assertIn('g_rogueevade', (ROOT / 'game.fgd').read_text())
         for path in (ROOT / 'mygame').glob('*.cfg'):
-            self.assertNotIn('g_rogueevade', path.read_text())
+            self.assertEqual('set g_rogueevade 1' in path.read_text(), path.name == 'heathen-test.cfg')
         self.assertNotIn('set g_rogueevade', (ROOT / 'mygame/q2pro.menu').read_text())
 
     @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')

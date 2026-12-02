@@ -663,6 +663,12 @@ void SpawnEntities(const char *mapname, const char *entities, const char *spawnp
         game.clients[i].ps.stats[STAT_HEATHEN_EVADE_WAIT] = 0;
         memset(&game.clients[i].sword_practice, 0, sizeof(game.clients[i].sword_practice));
         game.clients[i].sword_selection = 0;
+        game.clients[i].sword_initialized = false;
+        if (game.clients[i].ps.pmove.pm_type == PM_HEATHEN_ATTACK) {
+            game.clients[i].ps.pmove.pm_type = PM_NORMAL;
+            if (!(game.clients[i].ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)))
+                game.clients[i].ps.pmove.pm_time = 0;
+        }
         game.clients[i].ps.stats[STAT_HEATHEN_EQUIPMENT] = 0;
         game.clients[i].melee_next_reverse = false;
         game.clients[i].melee_swung = false;

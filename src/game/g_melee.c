@@ -1,5 +1,6 @@
 /* Heathen dummy-only melee prototype. GPL-2.0-or-later.
- * Character-origin collision, no client hit claims or movement changes.
+ * Character-origin collision, no client hit claims. Sword commitment is
+ * carried by the bundled engine's shared/predicted movement type.
  */
 #include "g_local.h"
 
@@ -225,6 +226,11 @@ int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward)
 void G_CancelMeleeTest(edict_t *ent)
 {
     if (ent->client) {
+        if (ent->client->ps.pmove.pm_type == PM_HEATHEN_ATTACK) {
+            ent->client->ps.pmove.pm_type = PM_NORMAL;
+            if (!(ent->client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)))
+                ent->client->ps.pmove.pm_time = 0;
+        }
         memset(&ent->client->melee_attack, 0, sizeof(ent->client->melee_attack));
         ent->client->melee_next_reverse = false;
     }
@@ -234,7 +240,7 @@ static bool MeleeTest_ActivePlayer(const edict_t *ent)
 {
     if (!ent->inuse || !ent->client || !ent->client->pers.connected || ent->health <= 0 ||
         ent->deadflag || ent->client->resp.spectator ||
-        ent->client->ps.pmove.pm_type != PM_NORMAL || level.intermission_framenum)
+        !PM_PlayerMovement(ent->client->ps.pmove.pm_type) || level.intermission_framenum)
         return false;
     for (int i = 0; i < 3; i++)
         if (!isfinite(ent->s.origin[i]) || !isfinite(ent->client->v_angle[i]))
@@ -249,7 +255,9 @@ bool G_StartMeleeTest(edict_t *ent, const vec3_t forward)
 
     if (g_meleetest->value != 2 || !MeleeTest_ActivePlayer(ent) ||
         !isfinite(length) || fabsf(length - 1) > 0.001f || ent->client->melee_attack.active ||
-        (ent->client->sword_selection == SWORD_EQUIP_SWORD && (ent->client->buttons & BUTTON_USE)))
+        (ent->client->sword_selection == SWORD_EQUIP_SWORD &&
+         ((ent->client->buttons & BUTTON_USE) ||
+          (ent->client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)))))
         return false;
     // Starting an attack after releasing evade sacrifices its remaining i-frames.
     // Keep the cooldown: attack/equipment toggling must not refresh defense.
@@ -265,6 +273,16 @@ bool G_StartMeleeTest(edict_t *ent, const vec3_t forward)
     attack->spawn_frame = ent->client->respawn_framenum;
     VectorCopy(forward, attack->direction);
     VectorCopy(ent->s.origin, attack->origin);
+    if (ent->client->sword_selection == SWORD_EQUIP_SWORD &&
+        !(ent->client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND))) {
+        ent->client->ps.pmove.pm_type = PM_HEATHEN_ATTACK;
+        ent->client->ps.pmove.pm_time = 800 >> PM_TIME_SHIFT;
+        float length_xy = hypotf(forward[0], forward[1]);
+        for (int i = 0; i < 2; i++) {
+            ent->velocity[i] = length_xy > .001f ? forward[i] * 60 / length_xy : 0;
+            ent->client->ps.pmove.velocity[i] = COORD2SHORT(ent->velocity[i]);
+        }
+    }
     return true;
 }
 
@@ -308,6 +326,11 @@ void G_UpdateMeleeTest(edict_t *ent)
         G_CancelMeleeTest(ent);
         ent->client->melee_next_reverse = next_reverse;
         return;
+    }
+    if (ent->client->sword_selection == SWORD_EQUIP_SWORD &&
+        !(ent->client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND))) {
+        ent->client->ps.pmove.pm_type = PM_HEATHEN_ATTACK;
+        ent->client->ps.pmove.pm_time = ((8 - age) * 100) >> PM_TIME_SHIFT;
     }
     if (age >= 2 && age < 5) {
         // Aim is committed at request time, but reach follows the current

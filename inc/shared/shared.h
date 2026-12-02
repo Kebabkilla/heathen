@@ -905,8 +905,20 @@ typedef enum {
     // no acceleration or turning
     PM_DEAD,
     PM_GIB,     // different bounding box
-    PM_FREEZE
+    PM_FREEZE,
+    // Heathen-only bundled-engine commitment; existing numeric types unchanged.
+    PM_HEATHEN_ATTACK
 } pmtype_t;
+
+static inline bool PM_PlayerMovement(int type)
+{
+    return type == PM_NORMAL || type == PM_HEATHEN_ATTACK;
+}
+
+static inline bool PM_LiveMovement(int type)
+{
+    return type < PM_DEAD || type == PM_HEATHEN_ATTACK;
+}
 
 // pmove->pm_flags
 #define PMF_DUCKED          BIT(0)

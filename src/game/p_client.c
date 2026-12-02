@@ -1571,6 +1571,9 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
             client->ps.pmove.pm_type = PM_GIB;
         else if (ent->deadflag)
             client->ps.pmove.pm_type = PM_DEAD;
+        else if (client->melee_attack.active && client->sword_selection == SWORD_EQUIP_SWORD &&
+                 !(client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)))
+            client->ps.pmove.pm_type = PM_HEATHEN_ATTACK;
         else
             client->ps.pmove.pm_type = PM_NORMAL;
 

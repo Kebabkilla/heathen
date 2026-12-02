@@ -1,5 +1,9 @@
 # Character progression: first server-owned foundation
 
+> **Current launcher workflow:** see [attack commitment/defaults](attack-commitment.md).
+> Fresh staged launchers now enable tested systems and equip the sword automatically;
+> this guide retains the original milestone's manual-enable procedure for reference.
+
 The previous combat checkpoint was accepted by the user on **both host and
 client** (screenshots 104–105/user report). PR #10 is merged as
 `d53597d77d117918a23ee9eadaee0d07689acacb`. The accepted camera, mouse controls,

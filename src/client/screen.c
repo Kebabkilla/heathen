@@ -2327,7 +2327,7 @@ static void SCR_DrawCameraAimDebug(void)
     int x, y;
 
     if (!cl_cameraaimdebug->integer || !cl.frame.valid || !cl.bsp ||
-        cl.frame.ps.pmove.pm_type != PM_NORMAL || cl.frame.ps.stats[STAT_HEALTH] <= 0 ||
+        !PM_PlayerMovement(cl.frame.ps.pmove.pm_type) || cl.frame.ps.stats[STAT_HEALTH] <= 0 ||
         cl.refdef.width < 16 || cl.refdef.height < 16)
         return;
     x = cl.refdef.x + cl.refdef.width / 2;
@@ -2386,7 +2386,7 @@ static void SCR_DrawOrientationDebug(void)
     bool moving;
 
     if (!cl_orientdebug->integer || !cl.frame.valid || !cl.bsp ||
-        cl.frame.ps.pmove.pm_type != PM_NORMAL || cl.frame.ps.stats[STAT_HEALTH] <= 0)
+        !PM_PlayerMovement(cl.frame.ps.pmove.pm_type) || cl.frame.ps.stats[STAT_HEALTH] <= 0)
         return;
     // Same pre-shoulder yaw used for the local player; never final camera yaw.
     aim = cl.playerEntityAngles[YAW];

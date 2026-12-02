@@ -766,7 +766,7 @@ static void G_UpdatePlayerPose(edict_t *ent)
     bool reset;
 
     if ((!g_posecheck->value && !g_posebroadcast->value) || !ent->inuse || ent->health <= 0 || ent->deadflag ||
-        client->resp.spectator || client->ps.pmove.pm_type != PM_NORMAL ||
+        client->resp.spectator || !PM_PlayerMovement(client->ps.pmove.pm_type) ||
         ent->s.modelindex != MODELINDEX_PLAYER || level.intermission_framenum) {
         pose->valid = false;
         return;
