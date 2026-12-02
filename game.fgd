@@ -52,3 +52,5 @@
 // g_swordequip / swordselect sword|unarmed|stock: transient per-player equipment.
 // Runtime heathen_sword_held is a non-solid fixed-path hand attachment, not map-spawnable.
 // swordattack reuses timed dummy-only melee validation; blade artwork never determines damage.
+
+// Held sword frame 1 is an active visual-stroke tag; the client always renders MD2 frame 0.

@@ -585,6 +585,29 @@ static void CL_ApplyLegMotionFrames(entity_t *part, int bank, bool moving)
     part->oldframe += bank * 198;
 }
 
+static void CL_CacheSwordOwner(const entity_t *draw, int number)
+{
+    if (number < 1 || number > MAX_CLIENTS)
+        return;
+    cl.swordOwnerDraw[number - 1] = *draw;
+    cl.swordOwnerDrawValid[number - 1] = true;
+}
+
+// Right arm (box 4) follows the original generated walking_pose stride.
+// Use the rendered frame/backlerp, so stepped and interpolated bodies retain
+// exactly the same hand attachment instead of a second animation clock.
+static float CL_SwordHandX(int frame)
+{
+    static const int standing[] = { 0, -1, -2, 0, 1, 2 };
+    static const int crouched[] = { 0, -1, -1, 0, 1, 1 };
+
+    if (frame >= 40 && frame <= 45)
+        return 5 + standing[frame - 40];
+    if (frame >= 154 && frame <= 159)
+        return 5 + crouched[frame - 154];
+    return 5;
+}
+
 // Development-only replacement of a local default body. Copy the completed
 // render entity so alpha, frame stepping, interpolation and origin stay intact.
 // No server entity, hitbox, player aim or caller transform is modified.
@@ -629,6 +652,7 @@ static bool CL_AddSplitBodyPreview(const entity_t *ent, int number, int modelind
     part.angles[PITCH] = part.angles[ROLL] = 0;
     part.model = cl.splitBodyUpper;
     part.angles[YAW] = cl.playerEntityAngles[YAW];
+    CL_CacheSwordOwner(&part, number);
     V_AddEntity(&part);
     return true;
 }
@@ -675,6 +699,7 @@ static bool CL_AddRemoteBodyPreview(const entity_t *ent, int number, int modelin
     part.angles[PITCH] = part.angles[ROLL] = 0;
     part.model = cl.splitBodyUpper;
     // Interpolated entity yaw is still server aim, not lower-body facing.
+    CL_CacheSwordOwner(&part, number);
     V_AddEntity(&part);
     return true;
 }
@@ -685,13 +710,16 @@ CL_AddPacketEntities
 
 ===============
 */
-// Fixed sword slot uses skinnum only as an owner tag; ordinary previews use 0.
-// Cosmetic translation follows local prediction without touching pmove or the
-// server attachment/damage origin. No child is drawn without its current owner.
+// Fixed sword slot uses skinnum as an owner tag; ordinary previews use 0.
+// Rebuild the cosmetic grip from the exact upper-body draw, never from an
+// independently interpolated child origin. Damage remains entirely server-side.
 static int CL_SetupHeldSword(entity_t *draw, const centity_state_t *state)
 {
     const centity_t *owner;
-    vec3_t origin, delta;
+    const entity_t *pose;
+    vec3_t angles = { 0 }, forward, right;
+    float hand_x, hand_z, old_z;
+    bool was_active = false;
     int number = state->skinnum;
 
     if (number < 1 || number > MAX_CLIENTS || state->modelindex <= 0 ||
@@ -699,18 +727,33 @@ static int CL_SetupHeldSword(entity_t *draw, const centity_state_t *state)
         Q_strcasecmp(cl.configstrings[cl.csr.models + state->modelindex], "models/heathen_sword/model.md2"))
         return 0;
     owner = &cl_entities[number];
-    if (owner->serverframe != cl.frame.number || owner->current.modelindex != MODELINDEX_PLAYER)
+    if (owner->serverframe != cl.frame.number || owner->current.modelindex != MODELINDEX_PLAYER ||
+        !cl.swordOwnerDrawValid[number - 1])
         return -1;
+    if (number == cl.frame.clientNum + 1 && !cl.thirdPersonView)
+        return -1;
+    pose = &cl.swordOwnerDraw[number - 1];
+    angles[YAW] = pose->angles[YAW];
+    AngleVectors(angles, forward, right, NULL);
+    hand_x = CL_SwordHandX(pose->frame) * (1 - pose->backlerp) +
+             CL_SwordHandX(pose->oldframe) * pose->backlerp;
+    hand_z = pose->frame >= 135 && pose->frame <= 177 ? -16 : -8;
+    old_z = pose->oldframe >= 135 && pose->oldframe <= 177 ? -16 : -8;
+    hand_z = hand_z * (1 - pose->backlerp) + old_z * pose->backlerp;
+    VectorMA(pose->origin, hand_x, forward, draw->origin);
+    VectorMA(draw->origin, 13, right, draw->origin);
+    draw->origin[2] += hand_z;
+    VectorCopy(draw->origin, draw->oldorigin);
+    if (state->number > 0 && state->number < MAX_EDICTS)
+        was_active = cl_entities[state->number].prev.frame == 1;
+    if (!state->frame && !was_active) {
+        VectorClear(draw->angles);
+        draw->angles[YAW] = angles[YAW];
+    }
+    // Frame 1 is a private active-stroke marker, not an MD2 animation index.
+    // Active blade angles still come from the committed server visual stroke.
     draw->skinnum = 0;
     draw->frame = draw->oldframe = 0;
-    if (number == cl.frame.clientNum + 1) {
-        if (!cl.thirdPersonView)
-            return -1; // A first-person sword viewmodel is a separate milestone.
-        LerpVector(owner->prev.origin, owner->current.origin, cl.lerpfrac, origin);
-        VectorSubtract(cl.playerEntityOrigin, origin, delta);
-        VectorAdd(draw->origin, delta, draw->origin);
-        VectorAdd(draw->oldorigin, delta, draw->oldorigin);
-    }
     return number;
 }
 
@@ -738,6 +781,7 @@ static void CL_AddPacketEntities(void)
     autobob = 5 * sinf(cl.time / 400.0f);
 
     memset(&ent, 0, sizeof(ent));
+    memset(cl.swordOwnerDrawValid, 0, sizeof(cl.swordOwnerDrawValid));
 
     for (pnum = 0; pnum < cl.frame.numEntities; pnum++) {
         i = (cl.frame.firstEntity + pnum) & PARSE_ENTITIES_MASK;
@@ -1085,8 +1129,11 @@ static void CL_AddPacketEntities(void)
 
         // Optional split replaces only the main draw, never linked effects.
         if (!CL_AddSplitBodyPreview(&ent, s1->number, s1->modelindex, effects) &&
-            !CL_AddRemoteBodyPreview(&ent, s1->number, s1->modelindex, effects))
+            !CL_AddRemoteBodyPreview(&ent, s1->number, s1->modelindex, effects)) {
+            if (s1->modelindex == MODELINDEX_PLAYER)
+                CL_CacheSwordOwner(&ent, s1->number);
             V_AddEntity(&ent);
+        }
 
         // color shells generate a separate entity for the main model
         if (effects & EF_COLOR_SHELL) {

@@ -139,7 +139,10 @@ void G_UpdateSwordEquipment(edict_t *ent)
         pitch += RAD2DEG(atan2f(-attack->direction[2],
                                hypotf(attack->direction[0], attack->direction[1]))) * (pitch / 80);
     }
-    AngleVectors(angles, forward, right, NULL);
+    held->s.frame = client->melee_attack.active ? 1 : 0;
+    // Grip follows the current upper body even while blade facing is committed.
+    vec3_t hand_angles = { 0, client->v_angle[YAW], 0 };
+    AngleVectors(hand_angles, forward, right, NULL);
     VectorMA(ent->s.origin, 5, forward, held->s.origin);
     VectorMA(held->s.origin, 13, right, held->s.origin);
     held->s.origin[2] += client->ps.pmove.pm_flags & PMF_DUCKED ? -16 : -8;

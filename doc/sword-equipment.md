@@ -217,3 +217,26 @@ without new compiler warnings. Selection/attachment/stock suppression, equipped
 camera-validated attack, input/render and camera-snapshot harnesses pass ASan+UBSan.
 The user's existing imported art is not available in this checkout and is not
 modified or claimed as visually verified by these tests.
+
+## Attachment follow-up (bundled update)
+
+Screenshots 102–103/user report establish the imported sword is equipped and
+visible to the second player. They do not establish a successful primary hit;
+the user reported missing target-practice access and movement jitter.
+
+The grip now uses the exact cached upper-body **render entity**, for local,
+remote split and fallback body draws. Its origin/yaw and the generated right
+arm's frame/backlerp offsets are evaluated together, rather than subtracting a
+second interpolation of the parent from an independently interpolated child.
+Idle blade yaw follows that same upper-body pose. Active blade angles retain
+the committed server visual stroke; held frame 1 marks active, always rendered
+as MD2 frame 0. The hand follows the current upper body while blade direction
+remains committed. Per-pass cache invalidation prevents old POV/PVS/teleport
+roots from being reused. No prediction, collision, damage or gait setting changes.
+
+The Equipment menu also exposes target placement/clearing. These are being
+bundled with the following repeatable-practice milestone; no intermediate
+Windows rebuild/checkpoint is requested. Automated regressions cover exact
+cached roots, independent child-snapshot noise, torso yaw, smooth/stepped right
+arm movement, crouch, remote owner presence and committed blade rotation.
+Live movement-jitter resolution remains pending the combined update.

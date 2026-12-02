@@ -87,6 +87,9 @@ int main(void) {
         source=(ROOT/'tests/sword_equipment_client_test.c').read_text().replace(
             '../src/client/client.h',str(ROOT/'src/client/client.h'))
         for marker,filename,signature in (
+                ('ANGLES','src/shared/shared.c','void AngleVectors('),
+                ('OWNER_CACHE','src/client/entities.c','static void CL_CacheSwordOwner('),
+                ('HAND_X','src/client/entities.c','static float CL_SwordHandX('),
                 ('ATTACK_DOWN','src/client/input.c','static void IN_AttackDown('),
                 ('HELD_SETUP','src/client/entities.c','static int CL_SetupHeldSword(')):
             source=source.replace('/* '+marker+' */',extract_function((ROOT/filename).read_text(),signature))

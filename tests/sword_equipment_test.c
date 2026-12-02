@@ -57,7 +57,8 @@ int main(void) {
     VectorSet(clients[0].melee_attack.direction,1,0,0);
     level.framenum=12;G_UpdateSwordEquipment(&edicts[1]);
     assert(held->s.angles[PITCH]==80 && held->s.angles[YAW]==-33.75f);
-    assert(held->s.origin[0]==105 && held->s.origin[1]==-13 && clients[0].v_angle[YAW]==90);
+    assert(fabsf(held->s.origin[0]-113)<.001f && fabsf(held->s.origin[1]-5)<.001f && clients[0].v_angle[YAW]==90);
+    assert(held->s.frame==1);
     clients[0].melee_attack.reverse=true;G_UpdateSwordEquipment(&edicts[1]);assert(held->s.angles[YAW]==33.75f);
     VectorSet(clients[0].melee_attack.direction,.70710678f,0,.70710678f);
     G_UpdateSwordEquipment(&edicts[1]);assert(fabsf(held->s.angles[PITCH]-35)<.001f);

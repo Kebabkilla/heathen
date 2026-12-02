@@ -270,6 +270,9 @@ typedef struct {
     vec3_t      bodyTurnOrigin;
 
     // Development assets only; invalidated by CL_PrepRefresh/level clear.
+    // Per-render-pass upper-body poses, not prediction or wire state.
+    entity_t    swordOwnerDraw[MAX_CLIENTS];
+    bool        swordOwnerDrawValid[MAX_CLIENTS];
     bool        splitBodyRegistered;
     qhandle_t   splitBodyBase;
     qhandle_t   splitBodyUpper;

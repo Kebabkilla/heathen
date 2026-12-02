@@ -33,6 +33,8 @@ begin equipment
     action "Select sword" cmd swordselect sword
     action "Unarmed" cmd swordselect unarmed
     action "Restore stock weapon" cmd swordselect stock
+    action "Place practice target" cmd meleetarget
+    action "Clear practice target" cmd meleetarget clear
     action "Resume" forcemenuoff
     action "Back" popmenu
 end
