@@ -27,11 +27,6 @@ void G_ValidateCharacter(heathen_character_t *character)
     if (character->class_id < 1 || character->class_id > 3)
         character->class_id = 1;
     character->xp = Q_clip(character->xp, 0, CHARACTER_MAX_XP);
-    character->might = Q_clip(character->might, 0, CHARACTER_MAX_RANK);
-    character->fortitude = Q_clip(character->fortitude, 0, CHARACTER_MAX_RANK);
-    character->technique = Q_clip(character->technique, 0, CHARACTER_MAX_RANK);
-    if (character->might + character->fortitude + character->technique > G_CharacterLevel(character) - 1)
-        character->might = character->fortitude = character->technique = 0;
 }
 
 static bool Character_Player(const edict_t *ent)
@@ -46,18 +41,13 @@ static bool Character_Player(const edict_t *ent)
     return true;
 }
 
-static int Character_Points(const heathen_character_t *character)
-{
-    return G_CharacterLevel(character) - 1 - character->might - character->fortitude - character->technique;
-}
-
 void G_UpdateCharacter(edict_t *ent)
 {
     heathen_character_t *character = &ent->client->pers.character;
     int level;
 
     G_ValidateCharacter(character);
-    for (int i = STAT_HEATHEN_CHARACTER; i <= STAT_HEATHEN_POINTS; i++)
+    for (int i = STAT_HEATHEN_CHARACTER; i <= STAT_HEATHEN_RESERVED; i++)
         ent->client->ps.stats[i] = 0;
     if (!g_progression->value || !ent->client->pers.connected || ent->client->resp.spectator)
         return;
@@ -66,7 +56,35 @@ void G_UpdateCharacter(edict_t *ent)
     ent->client->ps.stats[STAT_HEATHEN_LEVEL] = level;
     ent->client->ps.stats[STAT_HEATHEN_XP] = character->xp;
     ent->client->ps.stats[STAT_HEATHEN_NEXT_XP] = level < CHARACTER_MAX_LEVEL ? 50 * level * (level + 1) : 0;
-    ent->client->ps.stats[STAT_HEATHEN_POINTS] = Character_Points(character);
+}
+
+// No offline/dead/spectator catch-up. Only the small passive floor is free;
+// changing class/equipment cannot refill either saved pool to its capacity.
+void G_UpdateMageResources(edict_t *ent)
+{
+    mage_resources_t *resources = &ent->client->pers.mage_resources;
+    int *tick = &ent->client->mage_resource_tick;
+
+    ent->client->ps.stats[STAT_HEATHEN_RESOURCES] = 0;
+    ent->client->ps.stats[STAT_HEATHEN_MANA] = 0;
+    ent->client->ps.stats[STAT_HEATHEN_CONC] = 0;
+    G_ValidateMageResources(resources);
+    if (!g_progression->value || !Character_Player(ent) || ent->client->pers.character.class_id != 3) {
+        *tick = 0;
+        return;
+    }
+    if (!*tick || level.framenum < *tick - BASE_FRAMERATE)
+        *tick = level.framenum + BASE_FRAMERATE;
+    if (level.framenum >= *tick) {
+        if (resources->mana < MAGE_RESOURCE_FLOOR)
+            resources->mana++;
+        if (resources->concentration < MAGE_RESOURCE_FLOOR)
+            resources->concentration++;
+        *tick = level.framenum + BASE_FRAMERATE;
+    }
+    ent->client->ps.stats[STAT_HEATHEN_RESOURCES] = HEATHEN_MAGE_RESOURCES;
+    ent->client->ps.stats[STAT_HEATHEN_MANA] = resources->mana;
+    ent->client->ps.stats[STAT_HEATHEN_CONC] = resources->concentration;
 }
 
 static void Character_Status(edict_t *ent)
@@ -74,17 +92,18 @@ static void Character_Status(edict_t *ent)
     const heathen_character_t *character = &ent->client->pers.character;
     int level = G_CharacterLevel(character);
 
-    gi.centerprintf(ent, "%s - level %d\nXP %d / %d | free points %d\nMight %d | Fortitude %d | Technique %d\nRogue roll / Mage repulse; full class kits incomplete.\n",
+    gi.centerprintf(ent, "%s - level %d\nXP %d / %d\n"
+                    "Temporary stat ranks have been removed.\n"
+                    "Skill trees and passive bonuses are future work.\n",
                     Character_ClassName(character->class_id), level, character->xp,
-                    level < CHARACTER_MAX_LEVEL ? 50 * level * (level + 1) : CHARACTER_MAX_XP,
-                    Character_Points(character), character->might, character->fortitude, character->technique);
+                    level < CHARACTER_MAX_LEVEL ? 50 * level * (level + 1) : CHARACTER_MAX_XP);
 }
 
 void G_CharacterCommand(edict_t *ent)
 {
     heathen_character_t *character;
     const char *action = gi.argv(1), *choice = gi.argv(2);
-    int id = 0, *rank = NULL;
+    int id;
 
     if (!ent->client || !ent->client->pers.connected)
         return;
@@ -98,8 +117,54 @@ void G_CharacterCommand(edict_t *ent)
         Character_Status(ent);
         return;
     }
-    if (gi.argc() != 3 || (strcmp(action, "class") && strcmp(action, "skill"))) {
-        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd character status | class warrior|rogue|mage | skill might|fortitude|technique\n");
+    if (gi.argc() == 2 && !strcmp(action, "skills")) {
+        gi.centerprintf(ent, "FUTURE SKILL TREE PLAN\n"
+                        "Basic skills at the top; advanced skills below.\n"
+                        "Every 3 points spent in a tree: a passive bonus.\n"
+                        "Trees, bonus choices and values are not implemented.\n");
+        return;
+    }
+    if (gi.argc() == 3 && !strcmp(action, "trial")) {
+        sword_guard_t *guard = &ent->client->sword_guard;
+        int defender = -1, acrobatics = -1;
+
+        if (!Character_Player(ent) || ent->client->melee_attack.active ||
+            ent->client->ps.pmove.pm_type != PM_NORMAL || guard->held ||
+            guard->ready_frame > level.framenum || guard->evade_ready_frame > level.framenum ||
+            guard->repulse_ready_frame > level.framenum || guard->bash_until > level.framenum ||
+            guard->bash_window_until > level.framenum || ent->client->grenade_framenum ||
+            ent->client->weaponstate == WEAPON_FIRING) {
+            gi.centerprintf(ent, "Finish recovery, refill dodge charges and lower block before test changes.\n");
+            return;
+        }
+        if (character->class_id == 1) {
+            if (!strcmp(choice, "block")) defender = 0;
+            else if (!strcmp(choice, "parry")) defender = 1;
+            else if (!strcmp(choice, "bash")) defender = 2;
+        } else if (character->class_id == 2) {
+            if (!strcmp(choice, "locked")) acrobatics = 0;
+            else if (!strcmp(choice, "dodge1")) acrobatics = 1;
+            else if (!strcmp(choice, "dodge2")) acrobatics = 2;
+            else if (!strcmp(choice, "dodge3")) acrobatics = 3;
+        }
+        if (defender < 0 && acrobatics < 0) {
+            gi.centerprintf(ent, "SKILL GAMEPLAY TEST - free, not purchases\n"
+                            "Warrior: block / parry / bash (includes Parry)\n"
+                            "Rogue: locked / dodge1 / dodge2 / dodge3\n"
+                            "Choose your class first. No Mage trial skills yet.\n");
+            return;
+        }
+        if (defender >= 0) ent->client->skill_trial.defender = defender;
+        if (acrobatics >= 0) {
+            ent->client->skill_trial.acrobatics = acrobatics;
+            guard->dodge_initialized = false;
+        }
+        gi.centerprintf(ent, "SKILL GAMEPLAY TEST: %s\nFree selection; no XP or points spent.\n"
+                        "Resets on respawn, map change or load.\n", choice);
+        return;
+    }
+    if (gi.argc() != 3 || strcmp(action, "class")) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd character status|skills | class warrior|rogue|mage | trial choice\n");
         return;
     }
     if (!Character_Player(ent)) {
@@ -107,43 +172,22 @@ void G_CharacterCommand(edict_t *ent)
         return;
     }
     if (ent->client->melee_attack.active || ent->client->ps.pmove.pm_type == PM_HEATHEN_ROLL ||
+        ent->client->sword_guard.bash_until > level.framenum ||
+        ent->client->sword_guard.evade_ready_frame > level.framenum ||
         (ent->client->buttons & BUTTON_USE)) {
         gi.centerprintf(ent, "Finish recovery and lower guard before character changes.\n");
         return;
     }
-    if (!strcmp(action, "class")) {
-        id = !strcmp(choice, "warrior") ? 1 : !strcmp(choice, "rogue") ? 2 : !strcmp(choice, "mage") ? 3 : 0;
-        if (!id) {
-            gi.centerprintf(ent, "Class choices: Warrior / Rogue / Mage.\n");
-            return;
-        }
-        if (id != character->class_id && character->xp) {
-            gi.centerprintf(ent, "Class locked: you have earned XP.\nYour saved class is %s. Loading does not reset it.\n", Character_ClassName(character->class_id));
-            return;
-        }
-        character->class_id = id;
-    } else {
-        if (!strcmp(choice, "might")) rank = &character->might;
-        else if (!strcmp(choice, "fortitude")) rank = &character->fortitude;
-        else if (!strcmp(choice, "technique")) rank = &character->technique;
-        if (!rank) {
-            gi.centerprintf(ent, "Skill choices: Might / Fortitude / Technique.\n");
-            return;
-        }
-        if (*rank >= CHARACTER_MAX_RANK) {
-            gi.centerprintf(ent, "That skill is already at maximum rank 5.\n");
-            return;
-        }
-        if (Character_Points(character) <= 0) {
-            int level = G_CharacterLevel(character);
-            if (level < CHARACTER_MAX_LEVEL)
-                gi.centerprintf(ent, "No free skill points.\nNext point at level %d (%d total XP).\nLoading does not refund spent points.\n", level + 1, 50 * level * (level + 1));
-            else
-                gi.centerprintf(ent, "No free skill points; maximum level reached.\nLoading does not refund spent points.\n");
-            return;
-        }
-        (*rank)++;
+    id = !strcmp(choice, "warrior") ? 1 : !strcmp(choice, "rogue") ? 2 : !strcmp(choice, "mage") ? 3 : 0;
+    if (!id) {
+        gi.centerprintf(ent, "Class choices: Warrior / Rogue / Mage.\n");
+        return;
     }
+    if (id != character->class_id && character->xp) {
+        gi.centerprintf(ent, "Class locked: you have earned XP.\nYour saved class is %s. Loading does not reset it.\n", Character_ClassName(character->class_id));
+        return;
+    }
+    character->class_id = id;
     G_UpdateCharacter(ent);
     Character_Status(ent);
 }
@@ -158,6 +202,7 @@ void G_CharacterKilled(edict_t *target, edict_t *attacker)
         if (!isfinite(target->s.origin[i]))
             return;
     target->count = 1; // Saved sentinel-only death receipt, before any free/reuse.
+    G_DropSentinelLoot(target);
     for (int i = 1; i <= game.maxclients; i++) {
         edict_t *player = &g_edicts[i];
         heathen_character_t *character;
@@ -176,37 +221,9 @@ void G_CharacterKilled(edict_t *target, edict_t *attacker)
         award = min(50, CHARACTER_MAX_XP - character->xp);
         character->xp += award;
         G_UpdateCharacter(player);
-        gi.cprintf(player, PRINT_HIGH, "Character: +%d XP, total %d, level %d, free points %d.\n",
-                   award, character->xp, G_CharacterLevel(character), Character_Points(character));
+        gi.cprintf(player, PRINT_HIGH, "Character: +%d XP, total %d, level %d.\n",
+                   award, character->xp, G_CharacterLevel(character));
         if (G_CharacterLevel(character) > old_level)
-            gi.centerprintf(player, "LEVEL %d - skill point earned!\nEscape > Character to spend.\n", G_CharacterLevel(character));
+            gi.centerprintf(player, "LEVEL %d\nSkill-tree progression is not implemented yet.\n", G_CharacterLevel(character));
     }
-}
-
-static heathen_character_t Character_Read(const edict_t *ent)
-{
-    heathen_character_t character = { 0 };
-
-    if (ent && ent->client && g_progression->value)
-        character = ent->client->pers.character;
-    G_ValidateCharacter(&character);
-    return character;
-}
-
-int G_CharacterSwordDamage(const edict_t *ent, int base)
-{
-    heathen_character_t character = Character_Read(ent);
-    return base + 2 * character.might;
-}
-
-int G_CharacterIncomingDamage(const edict_t *ent, int base)
-{
-    heathen_character_t character = Character_Read(ent);
-    return max(1, base - character.fortitude);
-}
-
-int G_CharacterParryFrames(const edict_t *ent)
-{
-    heathen_character_t character = Character_Read(ent);
-    return BASE_FRAMERATE - character.technique;
 }

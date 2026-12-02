@@ -1328,12 +1328,21 @@ enum {
     STAT_SPECTATOR,
 };
 
+// Read-only Mage pools; 18/19 remain reserved for the engine's extra timer.
+#define STAT_HEATHEN_MANA      20
+#define STAT_HEATHEN_CONC      21
+#define STAT_HEATHEN_RESOURCES 22
+#define HEATHEN_MAGE_RESOURCES 0x486d
+#define STAT_HEATHEN_SKILL_TRIAL 23 // Read-only tagged test skill/charge display.
+#define HEATHEN_SKILL_TRIAL_BASE 0x5000
+#define HEATHEN_EVADE_LOCKED   0x48e7
+
 // Read-only character presentation within the legacy 32-stat envelope.
 #define STAT_HEATHEN_CHARACTER 24
 #define STAT_HEATHEN_LEVEL     25
 #define STAT_HEATHEN_XP        26
 #define STAT_HEATHEN_NEXT_XP   27
-#define STAT_HEATHEN_POINTS    28
+#define STAT_HEATHEN_RESERVED  28 // Retired prototype point counter; always zero.
 #define HEATHEN_CLASS_BASE     0x4800
 
 // Server-owned Rogue defense acknowledgement, not client ability authority.
@@ -1344,6 +1353,7 @@ enum {
 #define HEATHEN_EVADE_RECOVER  0x48e3
 #define HEATHEN_REPULSE_READY  0x48e4
 #define HEATHEN_REPULSE_WAIT   0x48e5
+#define HEATHEN_REPULSE_EMPTY  0x48e6
 
 // Entity presentation tags. Updated clients remap to a tucked existing pose;
 // these are not additional MD2 frames or a collision/hitbox declaration.
@@ -1358,6 +1368,11 @@ static inline bool PlayerRollFrame(int frame)
 // Magic values avoid treating an ordinary mod's small stat value as equipment.
 #define STAT_HEATHEN_EQUIPMENT 31
 #define HEATHEN_EQUIP_SWORD    0x4853
+#define HEATHEN_EQUIP_AXE      0x4854
+static inline bool HeathenMeleeEquipment(int stat)
+{
+    return stat == HEATHEN_EQUIP_SWORD || stat == HEATHEN_EQUIP_AXE;
+}
 #define HEATHEN_EQUIP_UNARMED  0x4855
 
 #define MAX_STATS_OLD   32

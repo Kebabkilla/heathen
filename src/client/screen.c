@@ -2433,18 +2433,19 @@ static void SCR_DrawSwordStatus(void)
     int id = cl.frame.ps.stats[STAT_HEATHEN_CHARACTER] - HEATHEN_CLASS_BASE;
     bool character = id >= 1 && id <= 3;
     int evade = cl.frame.ps.stats[STAT_HEATHEN_EVADE];
-    bool mage_repulse = character && id == 3 && (evade == HEATHEN_REPULSE_READY || evade == HEATHEN_REPULSE_WAIT);
+    bool mage_repulse = character && id == 3 && (evade == HEATHEN_REPULSE_READY || evade == HEATHEN_REPULSE_WAIT || evade == HEATHEN_REPULSE_EMPTY);
     bool rogue_evade = character && id == 2 && evade >= HEATHEN_EVADE_READY && evade <= HEATHEN_EVADE_RECOVER;
 
     if (!cl.frame.valid || !cl.bsp || cl.frame.ps.stats[STAT_SPECTATOR] ||
-        cl.frame.ps.stats[STAT_HEATHEN_EQUIPMENT] != HEATHEN_EQUIP_SWORD ||
+        !HeathenMeleeEquipment(cl.frame.ps.stats[STAT_HEATHEN_EQUIPMENT]) ||
         cl.frame.ps.stats[STAT_HEALTH] <= 0)
         return;
     R_SetScale(1);
     R_ClearColor();
     R_DrawFill32(4, y - 4, min(r_config.width - 8, 376), character ? 40 : 28, MakeColor(0, 0, 0, 160));
-    Q_snprintf(text, sizeof(text), "HEALTH %d | LMB ATTACK | RMB %s", cl.frame.ps.stats[STAT_HEALTH],
-               rogue_evade ? "ROLL" : mage_repulse ? "REPULSE" : "GUARD");
+    Q_snprintf(text, sizeof(text), "HEALTH %d | LMB %s | RMB %s", cl.frame.ps.stats[STAT_HEALTH],
+               cl.frame.ps.stats[STAT_HEATHEN_EQUIPMENT] == HEATHEN_EQUIP_AXE ? "AXE" : "SWORD",
+               evade == HEATHEN_EVADE_LOCKED ? "DODGE LOCKED" : rogue_evade ? "ROLL" : mage_repulse ? "REPULSE" : "GUARD");
     R_DrawString(8, y, 0, MAX_STRING_CHARS, text, scr.font_pic);
     if (rogue_evade) {
         int wait = Q_clip(cl.frame.ps.stats[STAT_HEATHEN_EVADE_WAIT], 0, 12);
@@ -2453,13 +2454,39 @@ static void SCR_DrawSwordStatus(void)
         else
             Q_snprintf(text, sizeof(text), "EVADE %s | %d.%ds", evade == HEATHEN_EVADE_ACTIVE ? "ACTIVE" : "RECOVERY",
                        wait / 10, wait % 10);
+        if (cl.frame.ps.stats[STAT_HEATHEN_SKILL_TRIAL] >= HEATHEN_SKILL_TRIAL_BASE + 16 &&
+            cl.frame.ps.stats[STAT_HEATHEN_SKILL_TRIAL] <= HEATHEN_SKILL_TRIAL_BASE + 31) {
+            int value = cl.frame.ps.stats[STAT_HEATHEN_SKILL_TRIAL] - HEATHEN_SKILL_TRIAL_BASE - 16;
+            Q_snprintf(text, sizeof(text), "DODGE %d/%d | %s | REFILL 1.2s [TEST]",
+                       value % 4, value / 4, evade == HEATHEN_EVADE_ACTIVE ? "I-FRAMES" :
+                       evade == HEATHEN_EVADE_RECOVER ? "RECOVERY" : "READY");
+        }
         R_DrawString(8, y + 10, 0, MAX_STRING_CHARS, text, scr.font_pic);
+    } else if (character && id == 2 && evade == HEATHEN_EVADE_LOCKED) {
+        R_DrawString(8, y + 10, 0, MAX_STRING_CHARS, "DODGE LOCKED | CHARACTER > SKILL GAMEPLAY TEST", scr.font_pic);
+    } else if (character && id == 1 &&
+               cl.frame.ps.stats[STAT_HEATHEN_SKILL_TRIAL] >= HEATHEN_SKILL_TRIAL_BASE &&
+               cl.frame.ps.stats[STAT_HEATHEN_SKILL_TRIAL] <= HEATHEN_SKILL_TRIAL_BASE + 2) {
+        int tier = cl.frame.ps.stats[STAT_HEATHEN_SKILL_TRIAL] - HEATHEN_SKILL_TRIAL_BASE;
+        R_DrawString(8, y + 10, 0, MAX_STRING_CHARS,
+                     tier == 2 ? "PARRY > HOLD LMB + RMB: SHIELD BASH [TEST]" :
+                     tier == 1 ? "PARRY UNLOCKED | TIME RMB AT IMPACT [TEST]" : "BLOCK ONLY | PARRY LOCKED [TEST]", scr.font_pic);
     } else if (mage_repulse) {
         int wait = Q_clip(cl.frame.ps.stats[STAT_HEATHEN_EVADE_WAIT], 0, 20);
         if (evade == HEATHEN_REPULSE_READY)
             Q_snprintf(text, sizeof(text), "REPULSE READY | FACE A NEARBY ENEMY");
         else
             Q_snprintf(text, sizeof(text), "REPULSE RECOVERY | %d.%ds", wait / 10, wait % 10);
+        if (cl.frame.ps.stats[STAT_HEATHEN_RESOURCES] == HEATHEN_MAGE_RESOURCES) {
+            int mana = Q_clip(cl.frame.ps.stats[STAT_HEATHEN_MANA], 0, 100);
+            int concentration = Q_clip(cl.frame.ps.stats[STAT_HEATHEN_CONC], 0, 100);
+            if (evade == HEATHEN_REPULSE_EMPTY)
+                Q_snprintf(text, sizeof(text), "NEED 10 CONC | C %d M %d | FLOOR 10", concentration, mana);
+            else if (evade == HEATHEN_REPULSE_READY)
+                Q_snprintf(text, sizeof(text), "REPULSE READY | C %d M %d / 100", concentration, mana);
+            else
+                Q_snprintf(text, sizeof(text), "REPULSE %d.%ds | C %d M %d / 100", wait / 10, wait % 10, concentration, mana);
+        }
         R_DrawString(8, y + 10, 0, MAX_STRING_CHARS, text, scr.font_pic);
     } else {
         R_DrawString(8, y + 10, 0, MAX_STRING_CHARS,
@@ -2468,13 +2495,12 @@ static void SCR_DrawSwordStatus(void)
     if (character) {
         const char *name = id == 2 ? "ROGUE" : id == 3 ? "MAGE" : "WARRIOR";
         if (cl.frame.ps.stats[STAT_HEATHEN_NEXT_XP] > 0)
-            Q_snprintf(text, sizeof(text), "%s LV %d | XP %d/%d | POINTS %d", name,
+            Q_snprintf(text, sizeof(text), "%s LV %d | XP %d/%d", name,
                        cl.frame.ps.stats[STAT_HEATHEN_LEVEL], cl.frame.ps.stats[STAT_HEATHEN_XP],
-                       cl.frame.ps.stats[STAT_HEATHEN_NEXT_XP], cl.frame.ps.stats[STAT_HEATHEN_POINTS]);
+                       cl.frame.ps.stats[STAT_HEATHEN_NEXT_XP]);
         else
-            Q_snprintf(text, sizeof(text), "%s LV %d | XP %d/MAX | POINTS %d", name,
-                       cl.frame.ps.stats[STAT_HEATHEN_LEVEL], cl.frame.ps.stats[STAT_HEATHEN_XP],
-                       cl.frame.ps.stats[STAT_HEATHEN_POINTS]);
+            Q_snprintf(text, sizeof(text), "%s LV %d | XP %d/MAX", name,
+                       cl.frame.ps.stats[STAT_HEATHEN_LEVEL], cl.frame.ps.stats[STAT_HEATHEN_XP]);
         R_DrawString(8, y + 20, 0, MAX_STRING_CHARS, text, scr.font_pic);
     }
 }

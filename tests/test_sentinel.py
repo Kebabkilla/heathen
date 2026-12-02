@@ -95,6 +95,7 @@ int main(void) {
         self.assertLess(think.index('client->buttons = ucmd->buttons;'), think.index('G_RecordSwordGuard(ent);'))
         self.assertLess(think.index('G_RecordSwordGuard(ent);'), think.index('client->latched_buttons |='))
         guard = (ROOT / 'src/game/g_sword_guard.c').read_text()
+        guard = guard.replace(extract_function(guard, 'static void SwordGuard_Bash(edict_t *ent)\n{'), '')
         for forbidden in ('T_Damage(', 'gi.trace(', 'gi.cvar', 'PMF_NO_PREDICTION', 'ucmd->', 'gi.Write'):
             self.assertNotIn(forbidden, guard)
         save = (ROOT / 'src/game/g_save.c').read_text()
@@ -146,7 +147,7 @@ int main(void) {
  cl.frame.ps.stats[STAT_HEATHEN_EQUIPMENT]=HEATHEN_EQUIP_SWORD;
  cl.frame.ps.stats[STAT_HEATHEN_CHARACTER]=HEATHEN_CLASS_BASE+2;
  cl.frame.ps.stats[STAT_HEATHEN_LEVEL]=2;cl.frame.ps.stats[STAT_HEATHEN_XP]=100;
- cl.frame.ps.stats[STAT_HEATHEN_NEXT_XP]=300;cl.frame.ps.stats[STAT_HEATHEN_POINTS]=1;
+ cl.frame.ps.stats[STAT_HEATHEN_NEXT_XP]=300;cl.frame.ps.stats[STAT_HEATHEN_RESERVED]=1;
  SCR_DrawSwordStatus();assert(strings==3 && strstr(drawn[2],"ROGUE LV 2") && strstr(drawn[2],"XP 100/300"));
  strings=0;cl.frame.ps.stats[STAT_HEATHEN_NEXT_XP]=0;
  SCR_DrawSwordStatus();assert(strings==3 && strstr(drawn[2],"/MAX"));

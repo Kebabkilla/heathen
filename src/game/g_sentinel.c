@@ -36,7 +36,7 @@ bool G_RepelSentinel(edict_t *ent)
 
     if (!g_magerepulse->value || !g_progression->value || !g_sentinels->value ||
         !g_swordequip->value || g_meleetest->value != 2 || !Sentinel_Player(ent) ||
-        ent->client->pers.character.class_id != 3 || ent->client->sword_selection != SWORD_EQUIP_SWORD)
+        ent->client->pers.character.class_id != 3 || !G_MeleeEquipped(ent->client->sword_selection))
         return false;
     angles[YAW] = ent->client->v_angle[YAW];
     AngleVectors(angles, forward, NULL, NULL);
@@ -166,8 +166,8 @@ void G_SentinelEncounter(edict_t *ent, bool clear)
         gi.centerprintf(ent, "Combat needs host settings:\nset g_sentinels 1\nset g_swordequip 1\nset g_meleetest 2\n");
         return;
     }
-    if (ent->client->sword_selection != SWORD_EQUIP_SWORD) {
-        gi.centerprintf(ent, "Select sword in Equipment first.\n");
+    if (!G_MeleeEquipped(ent->client->sword_selection)) {
+        gi.centerprintf(ent, "Select sword or axe in Equipment first.\n");
         return;
     }
     if (ent->client->melee_attack.active || (ent->client->melee_swung &&
@@ -202,7 +202,7 @@ void G_SentinelEncounter(edict_t *ent, bool clear)
     sentinel->style = SENTINEL_RUNTIME_STYLE;
     SP_monster_heathen_sentinel(sentinel);
     sentinel->sentinel.owner_spawn = ent->client->respawn_framenum;
-    gi.centerprintf(ent, "SENTINEL - 150 HP\nSix sword hits to defeat it.\nDodge or guard its red windup, then counterattack.\n");
+    gi.centerprintf(ent, "SENTINEL - 150 HP\nCounterattack between its strikes.\nDodge or guard its red windup, then counterattack.\n");
 }
 
 static edict_t *Sentinel_FindPlayer(edict_t *self)
@@ -292,7 +292,10 @@ static void Sentinel_Strike(edict_t *self)
         self->sentinel.phase_frame = level.framenum + 12;
         self->s.effects = EF_COLOR_SHELL;
         self->s.renderfx = RF_SHELL_BLUE;
-        gi.centerprintf(target, "PARRY - sentinel staggered!\nCounterattack now.\n");
+        if (target->client->skill_trial.defender >= 2 && g_progression->value)
+            gi.centerprintf(target, "PARRY - keep RMB held!\nHold LMB now for a fast shield bash.\n");
+        else
+            gi.centerprintf(target, "PARRY - sentinel staggered!\nCounterattack now.\n");
         return;
     }
     if (defense == SWORD_DEFENSE_BLOCK) {
@@ -300,7 +303,7 @@ static void Sentinel_Strike(edict_t *self)
         return;
     }
     T_Damage(target, self, self, self->sentinel.direction, hit.endpos,
-             hit.plane.normal, G_CharacterIncomingDamage(target, 10), 0, 0, MOD_HIT);
+             hit.plane.normal, 10, 0, 0, MOD_HIT);
     if (target->health > 0)
         gi.centerprintf(target, "SENTINEL HIT - your health %d\n", target->health);
 }
@@ -321,7 +324,7 @@ void G_UpdateSentinels(void)
             (!g_sentinels->value || !g_swordequip->value || g_meleetest->value != 2 ||
              !Sentinel_Player(self->activator) ||
              self->activator->client->respawn_framenum != state->owner_spawn ||
-             self->activator->client->sword_selection != SWORD_EQUIP_SWORD ||
+             !G_MeleeEquipped(self->activator->client->sword_selection) ||
              DistanceSquared(self->activator->s.origin, state->home) > 768 * 768)) {
             G_FreeEdict(self);
             continue;

@@ -19,6 +19,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 
 #include "shared/shared.h"
 #include "shared/player_pose.h"
+#include "g_melee_weapon.h"
+#include "g_mage_resources.h"
 #include "shared/pose_wire.h"
 #include "shared/list.h"
 #include "shared/m_flash.h"
@@ -546,6 +548,7 @@ extern  cvar_t  *g_progression;
 extern  cvar_t  *g_rogueevade;
 extern  cvar_t  *g_combatdefaults;
 extern  cvar_t  *g_magerepulse;
+extern  cvar_t  *g_lootbags;
 extern  cvar_t  *g_meleearcdebug;
 
 int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward);
@@ -572,6 +575,13 @@ typedef struct {
     int input_forward;
     int input_side;
     int repulse_ready_frame;
+    bool dodge_initialized;
+    int dodge_charges;
+    int dodge_recharge_frame;
+    bool bash_attack_released;
+    int bash_window_until;
+    int bash_hold_frame;
+    int bash_until;
 } sword_guard_t;
 
 void G_RecordSwordGuard(edict_t *ent);
@@ -581,6 +591,9 @@ void G_UpdateClassDefense(edict_t *ent);
 bool G_RogueRolling(const edict_t *ent);
 bool G_RepelSentinel(edict_t *ent);
 sword_defense_t G_CheckSwordGuard(edict_t *ent, const vec3_t attacker);
+void G_DropSentinelLoot(edict_t *target);
+void G_UpdateSupplies(void);
+void G_SuppliesCommand(edict_t *ent);
 void G_UpdateSentinels(void);
 void G_ResetSentinel(edict_t *ent);
 void G_ClearSentinels(edict_t *ent);
@@ -884,25 +897,21 @@ void ReadLevel(const char *filename);
 #define ANIM_DEATH      5
 #define ANIM_REVERSE    6
 
+#define HEATHEN_DRAUGHT_CAP 9
+
 #define CHARACTER_MAX_LEVEL 10
 #define CHARACTER_MAX_XP 4500
-#define CHARACTER_MAX_RANK 5
 typedef struct {
     int class_id; // 1 Warrior, 2 Rogue, 3 Mage; no userinfo authority.
-    int xp;       // Cumulative; level/available points are derived.
-    int might;
-    int fortitude;
-    int technique;
+    int xp;       // Cumulative prototype level only; no temporary stat ranks.
 } heathen_character_t;
 
 void G_ValidateCharacter(heathen_character_t *character);
 int G_CharacterLevel(const heathen_character_t *character);
 void G_UpdateCharacter(edict_t *ent);
+void G_UpdateMageResources(edict_t *ent);
 void G_CharacterCommand(edict_t *ent);
 void G_CharacterKilled(edict_t *target, edict_t *attacker);
-int G_CharacterSwordDamage(const edict_t *ent, int base);
-int G_CharacterIncomingDamage(const edict_t *ent, int base);
-int G_CharacterParryFrames(const edict_t *ent);
 
 // client data that stays across multiple level loads
 typedef struct {
@@ -911,6 +920,8 @@ typedef struct {
     int         hand;
 
     heathen_character_t character; // Host-save/session persistence, not an account.
+    mage_resources_t mage_resources;
+    int healing_draughts; // Separate bounded inventory; not stock ammo/item slots.
 
     bool        connected;  // a loadgame will leave valid entities that
                             // just don't have a connection yet
@@ -976,6 +987,7 @@ typedef struct {
 typedef struct {
     bool        active;
     bool        defense_cancelled; // Animation only: movement/attack lock remains.
+    int         weapon_selection; // Accepted definition, immutable during the swing.
     int         start_frame;
     int         last_frame;
     int         spawn_frame;
@@ -1000,12 +1012,6 @@ typedef struct {
     vec3_t anchor;
     float yaw;
 } sword_practice_t;
-
-typedef enum {
-    SWORD_EQUIP_STOCK,
-    SWORD_EQUIP_SWORD,
-    SWORD_EQUIP_UNARMED
-} sword_equipment_t;
 
 struct gclient_s {
     // known to server
@@ -1092,8 +1098,14 @@ struct gclient_s {
     bool        update_chase;       // need to update chase info?
 
     bool sword_initialized; // Explicit equipment choice suppresses auto-equip.
+    // Free, deliberately unsaved gameplay selections, not final skill ownership.
+    struct {
+        int defender;   // 0 block only, 1 Parry, 2 Parry + Shield Bash.
+        int acrobatics; // 0 locked, 1..3 charge/i-frame test tiers.
+    } skill_trial;
     sword_guard_t sword_guard; // Transient usercmd-driven frontal defense.
     sword_practice_t sword_practice; // Transient session, never serialized.
+    int mage_resource_tick; // Transient server-frame schedule, never offline catch-up.
     sword_equipment_t sword_selection; // Transient override, not inventory.
     melee_test_attack_t melee_attack;
     bool        melee_next_reverse; // Completed timed sweeps alternate when opted in.

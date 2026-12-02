@@ -341,9 +341,13 @@ static const save_field_t clientfields[] = {
     I(pers.hand),
     I(pers.character.class_id),
     I(pers.character.xp),
-    I(pers.character.might),
-    I(pers.character.fortitude),
-    I(pers.character.technique),
+    // Retired ranks: retain only their three on-disk integer slots. Never
+    // store old values in a character or turn them into replacement points.
+#if USE_DEBUG
+    { F_IGNORE, "retired character ranks", 0, 3 },
+#else
+    { F_IGNORE, 0, 3 },
+#endif
 
     O(pers.connected),
 
@@ -430,6 +434,23 @@ static const save_field_t clientfields[] = {
 
     I(pickup_msg_framenum),
 
+    {0}
+#undef _OFS
+};
+
+// Separate extension leaves the previous character codec byte-for-byte intact.
+static const save_field_t resourcefields[] = {
+#define _OFS CLOFS
+    I(pers.mage_resources.initialized),
+    I(pers.mage_resources.mana),
+    I(pers.mage_resources.concentration),
+    {0}
+#undef _OFS
+};
+
+static const save_field_t supplyfields[] = {
+#define _OFS CLOFS
+    I(pers.healing_draughts),
     {0}
 #undef _OFS
 };
@@ -553,6 +574,10 @@ static void write_field(gzFile f, const save_field_t *field, void *base)
     int i;
 
     switch (field->type) {
+    case F_IGNORE:
+        for (i = 0; i < field->size; i++)
+            write_int(f, 0); // Reserved integer padding, not gameplay state.
+        break;
     case F_BYTE:
         write_data(p, field->size, f);
         break;
@@ -745,6 +770,10 @@ static void read_field(gzFile f, const save_field_t *field, void *base)
     int i;
 
     switch (field->type) {
+    case F_IGNORE:
+        for (i = 0; i < field->size; i++)
+            (void)read_int(f); // Discard retired rank values without storing.
+        break;
     case F_BYTE:
         read_data(p, field->size, f);
         break;
@@ -812,9 +841,13 @@ static void read_fields(gzFile f, const save_field_t *fields, void *base)
 #define SAVE_MAGIC1     MakeLittleLong('S','S','V','1')
 #define SAVE_MAGIC2     MakeLittleLong('S','A','V','1')
 #if USE_NEW_GAME_API
-#define SAVE_VERSION    0x101
+#define SAVE_VERSION    0x103
+#define SAVE_PREVIOUS   0x102
+#define SAVE_CHARACTER  0x101
 #else
-#define SAVE_VERSION    9
+#define SAVE_VERSION    11
+#define SAVE_PREVIOUS   10
+#define SAVE_CHARACTER  9
 #endif
 
 static void check_gzip(int magic)
@@ -859,7 +892,11 @@ void WriteGame(const char *filename, qboolean autosave)
     game.autosaved = false;
 
     for (i = 0; i < game.maxclients; i++) {
+        G_ValidateMageResources(&game.clients[i].pers.mage_resources);
         write_fields(f, clientfields, &game.clients[i]);
+        write_fields(f, resourcefields, &game.clients[i]);
+        game.clients[i].pers.healing_draughts = Q_clip(game.clients[i].pers.healing_draughts, 0, HEATHEN_DRAUGHT_CAP);
+        write_fields(f, supplyfields, &game.clients[i]);
     }
 
     if (gzclose(f))
@@ -869,7 +906,7 @@ void WriteGame(const char *filename, qboolean autosave)
 void ReadGame(const char *filename)
 {
     gzFile  f;
-    int     i;
+    int     i, version;
 
     gi.FreeTags(TAG_GAME);
 
@@ -887,7 +924,8 @@ void ReadGame(const char *filename)
     }
 
     i = read_int(f);
-    if (i != SAVE_VERSION) {
+    version = i;
+    if (i != SAVE_VERSION && i != SAVE_PREVIOUS && i != SAVE_CHARACTER) {
         gzclose(f);
         gi.error("Savegame from different version (got %d, expected %d)", i, SAVE_VERSION);
     }
@@ -911,6 +949,15 @@ void ReadGame(const char *filename)
     game.clients = gi.TagMalloc(game.maxclients * sizeof(game.clients[0]), TAG_GAME);
     for (i = 0; i < game.maxclients; i++) {
         read_fields(f, clientfields, &game.clients[i]);
+        memset(&game.clients[i].pers.mage_resources, 0, sizeof(game.clients[i].pers.mage_resources));
+        if (version != SAVE_CHARACTER)
+            read_fields(f, resourcefields, &game.clients[i]);
+        game.clients[i].pers.healing_draughts = 0;
+        if (version == SAVE_VERSION)
+            read_fields(f, supplyfields, &game.clients[i]);
+        game.clients[i].pers.healing_draughts = Q_clip(game.clients[i].pers.healing_draughts, 0, HEATHEN_DRAUGHT_CAP);
+        G_ValidateMageResources(&game.clients[i].pers.mage_resources);
+        game.clients[i].mage_resource_tick = 0;
         G_ValidateCharacter(&game.clients[i].pers.character);
         memset(&game.clients[i].pose, 0, sizeof(game.clients[i].pose));
         game.clients[i].pose_subscribed = false;
@@ -920,8 +967,10 @@ void ReadGame(const char *filename)
         game.clients[i].cameraaim_report_frame = 0;
         memset(&game.clients[i].melee_attack, 0, sizeof(game.clients[i].melee_attack));
         memset(&game.clients[i].sword_guard, 0, sizeof(game.clients[i].sword_guard));
+        memset(&game.clients[i].skill_trial, 0, sizeof(game.clients[i].skill_trial));
         game.clients[i].ps.stats[STAT_HEATHEN_EVADE] = 0;
         game.clients[i].ps.stats[STAT_HEATHEN_EVADE_WAIT] = 0;
+        game.clients[i].ps.stats[STAT_HEATHEN_SKILL_TRIAL] = 0;
         memset(&game.clients[i].sword_practice, 0, sizeof(game.clients[i].sword_practice));
         game.clients[i].sword_selection = 0;
         game.clients[i].sword_initialized = false;
@@ -1022,7 +1071,7 @@ void ReadLevel(const char *filename)
     }
 
     i = read_int(f);
-    if (i != SAVE_VERSION) {
+    if (i != SAVE_VERSION && i != SAVE_PREVIOUS && i != SAVE_CHARACTER) {
         gzclose(f);
         gi.error("Savegame from different version (got %d, expected %d)", i, SAVE_VERSION);
     }
@@ -1058,6 +1107,7 @@ void ReadLevel(const char *filename)
     for (i = 0; i < game.maxclients; i++) {
         ent = &g_edicts[i + 1];
         ent->client = game.clients + i;
+        ent->client->mage_resource_tick = 0;
         if (PlayerRollFrame(ent->s.frame))
             ent->s.frame = 0;
         memset(&ent->client->pose, 0, sizeof(ent->client->pose));
@@ -1068,8 +1118,10 @@ void ReadLevel(const char *filename)
         ent->client->cameraaim_report_frame = 0;
         memset(&ent->client->melee_attack, 0, sizeof(ent->client->melee_attack));
         memset(&ent->client->sword_guard, 0, sizeof(ent->client->sword_guard));
+        memset(&ent->client->skill_trial, 0, sizeof(ent->client->skill_trial));
         ent->client->ps.stats[STAT_HEATHEN_EVADE] = 0;
         ent->client->ps.stats[STAT_HEATHEN_EVADE_WAIT] = 0;
+        ent->client->ps.stats[STAT_HEATHEN_SKILL_TRIAL] = 0;
         G_ClearSwordEquipment(ent);
         G_StopSwordPractice(ent);
         ent->client->sword_selection = 0;

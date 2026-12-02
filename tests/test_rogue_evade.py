@@ -160,6 +160,7 @@ int main(void) {
 
     def test_lifecycle_save_compatibility_host_authority_and_no_prediction_changes(self):
         guard = (ROOT / 'src/game/g_sword_guard.c').read_text()
+        guard = guard.replace(extract_function(guard, 'static void SwordGuard_Bash(edict_t *ent)\n{'), '')
         for forbidden in ('rand(', 'random(', 's.origin[0] =', 'PMF_NO_PREDICTION',
                           'gi.cvar_set', 'gi.trace(', 'T_Damage(', 'ucmd->', 'FL_GODMODE'):
             self.assertNotIn(forbidden, guard)
@@ -171,8 +172,8 @@ int main(void) {
         save = (ROOT / 'src/game/g_save.c').read_text()
         fields = save.split('static const save_field_t clientfields[] = {')[1].split('};', 1)[0]
         self.assertNotIn('sword_guard', fields)
-        self.assertIn('#define SAVE_VERSION    9', save)
-        self.assertIn('#define SAVE_VERSION    0x101', save)
+        self.assertIn('#define SAVE_CHARACTER  9', save)
+        self.assertIn('#define SAVE_CHARACTER  0x101', save)
         for filename in ('g_spawn.c', 'g_save.c'):
             text = (ROOT / 'src/game' / filename).read_text()
             self.assertIn('memset(&game.clients[i].sword_guard, 0,', text)

@@ -1093,18 +1093,19 @@ static void Cmd_SwordSelect_f(edict_t *ent)
     const char *choice = gi.argv(1);
     int selection;
 
-    if (gi.argc() != 2 || (strcmp(choice, "sword") && strcmp(choice, "unarmed") && strcmp(choice, "stock"))) {
-        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd swordselect sword|unarmed|stock\n");
+    if (gi.argc() != 2 || (strcmp(choice, "sword") && strcmp(choice, "axe") && strcmp(choice, "unarmed") && strcmp(choice, "stock"))) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd swordselect sword|axe|unarmed|stock\n");
         return;
     }
-    selection = !strcmp(choice, "sword") ? SWORD_EQUIP_SWORD :
+    selection = !strcmp(choice, "axe") ? SWORD_EQUIP_AXE :
+                !strcmp(choice, "sword") ? SWORD_EQUIP_SWORD :
                 !strcmp(choice, "unarmed") ? SWORD_EQUIP_UNARMED : SWORD_EQUIP_STOCK;
     G_SelectSword(ent, selection);
 }
 
 static void Cmd_SwordAttack_f(edict_t *ent)
 {
-    if (!g_swordequip->value || !ent->client || ent->client->sword_selection != SWORD_EQUIP_SWORD)
+    if (!g_swordequip->value || !ent->client || !G_MeleeEquipped(ent->client->sword_selection))
         return;
     if (g_meleetest->value != 2) {
         gi.cprintf(ent, PRINT_HIGH, "Sword attacks require host g_meleetest 2.\n");
@@ -1318,6 +1319,8 @@ void ClientCommand(edict_t *ent)
         Cmd_MeleeTest_f(ent);
     else if (Q_stricmp(cmd, "meleetarget") == 0)
         Cmd_MeleeTarget_f(ent);
+    else if (Q_stricmp(cmd, "supplies") == 0)
+        G_SuppliesCommand(ent);
     else if (Q_stricmp(cmd, "character") == 0)
         G_CharacterCommand(ent);
     else if (Q_stricmp(cmd, "sentinel") == 0)

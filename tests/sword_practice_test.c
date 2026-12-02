@@ -94,7 +94,6 @@ void T_Damage(edict_t *e, edict_t *inflictor, edict_t *attacker, const vec3_t di
     e->health -= damage;
     if (e->health <= 0) e->die(e, inflictor, attacker, damage, p);
 }
-int G_CharacterSwordDamage(const edict_t *ent,int base) { return base; }
 /* ANGLES */
 /* MELEE */
 /* PRACTICE */

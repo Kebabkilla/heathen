@@ -1,5 +1,9 @@
 # Rogue evade — first class-specific defense slice
 
+> **Latest skill behavior:** see [Skill Gameplay Test](skill-gameplay-test.md).
+> With progression enabled, Warrior Parry and Rogue Dodge now require explicit
+> free test selections. This older guide records the earlier combat foundation.
+
 > **Later update:** the user accepted this evasion slice (report/screenshot 113).
 > [Attack commitment and defaults](attack-commitment.md) now adds post-contact
 > defense cancels, predicted sword stepping and automatic launcher setup.

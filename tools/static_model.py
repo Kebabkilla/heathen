@@ -78,7 +78,7 @@ def normal_table():
     return table
 
 
-def encode_md2(mesh, width, height):
+def encode_md2(mesh, width, height, *, skin_path=SKIN):
     triangles = validate_mesh(mesh)
     if width != height or width not in (128, 256):
         raise RuntimeError('Pilot atlas must be 128x128 or 256x256')
@@ -109,7 +109,7 @@ def encode_md2(mesh, width, height):
         for j in range(i, i+3):
             commands.extend(struct.pack('<ffi', (st[j][0]+.5)/width, (st[j][1]+.5)/height, j))
     commands.extend(struct.pack('<i', 0))
-    skin = SKIN.encode('ascii').ljust(64, b'\0')
+    skin = skin_path.encode('ascii').ljust(64, b'\0')
     offsets = [68, 132, 132+len(texcoords)]
     offsets += [offsets[-1]+len(indices)]
     offsets += [offsets[-1]+len(frame)]
@@ -197,6 +197,107 @@ def generate_fallback(game_dir):
     (folder/'model.md2').write_bytes(encode_md2({'schema': 1, 'triangles': triangles},128,128))
     pixels = bytes([100,110,125])*(128*128)
     (folder/'skin.tga').write_bytes(encode_tga(128,128,pixels))
+
+
+def generate_starter_axe(game_dir):
+    """Original stepped iron head and wood haft; no imported/retail assets.
+
+    Same grip origin/+Z resting axis as the sword; the asymmetric stepped head
+    gives an unmistakable axe silhouette, not a recolored sword. Atlas/material
+    choices belong only to this generated placeholder, not the user's sword.
+    """
+    from generate_runtime import BOX_FACES, box_vertices
+    normals = {84: [0, 0, -1], 5: [0, 0, 1], 143: [-1, 0, 0],
+               52: [1, 0, 0], 104: [0, -1, 0], 32: [0, 1, 0]}
+    parts = [((-1.2, -1.2, -5, 1.2, 1.2, 26), False),
+             ((-2, -2, 19, 2, 2, 27), True),
+             ((2, -1.5, 18, 6, 1.5, 28), True),
+             ((6, -1, 16, 11, 1, 30), True)]
+    triangles = []
+    for box, iron in parts:
+        vertices = box_vertices([box])
+        left, right = (.55, .95) if iron else (.05, .45)
+        uv = [[left, .05], [right, .05], [right, .95], [left, .95]]
+        for face, ni in BOX_FACES:
+            for order in ((0, 1, 2), (0, 2, 3)):
+                triangles.append([{'position': list(vertices[face[i]]),
+                                   'normal': normals[ni], 'uv': uv[i]} for i in order])
+    folder = Path(game_dir) / 'models/heathen_axe'
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / 'model.md2').write_bytes(encode_md2(
+        {'schema': 1, 'triangles': triangles}, 128, 128,
+        skin_path='models/heathen_axe/skin.tga'))
+    pixels = bytearray()
+    for y in range(128):
+        for x in range(128):
+            shade = ((x // 8 + y // 8) % 2) * 10
+            color = (94, 62, 36) if x < 64 else (113, 124, 132)
+            pixels.extend(v + shade for v in color)
+    (folder / 'skin.tga').write_bytes(encode_tga(128, 128, bytes(pixels)))
+
+
+def generate_loot_bag(game_dir):
+    """Original small leather sack, gathered neck and pale tie; source art only."""
+    from generate_runtime import BOX_FACES, box_vertices
+    normals = {84: [0, 0, -1], 5: [0, 0, 1], 143: [-1, 0, 0],
+               52: [1, 0, 0], 104: [0, -1, 0], 32: [0, 1, 0]}
+    parts = [((-6, -5, 0, 6, 5, 8), False),
+             ((-3, -3, 8, 3, 3, 12), False),
+             ((-3.5, -3.5, 8.5, 3.5, 3.5, 9.5), True)]
+    triangles = []
+    for box, tie in parts:
+        vertices = box_vertices([box])
+        left, right = (.55, .95) if tie else (.05, .45)
+        uv = [[left, .05], [right, .05], [right, .95], [left, .95]]
+        for face, ni in BOX_FACES:
+            for order in ((0, 1, 2), (0, 2, 3)):
+                triangles.append([{'position': list(vertices[face[i]]),
+                                   'normal': normals[ni], 'uv': uv[i]} for i in order])
+    folder = Path(game_dir) / 'models/heathen_loot'
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / 'model.md2').write_bytes(encode_md2(
+        {'schema': 1, 'triangles': triangles}, 128, 128,
+        skin_path='models/heathen_loot/skin.tga'))
+    pixels = bytearray()
+    for y in range(128):
+        for x in range(128):
+            shade = ((x // 8 + y // 8) % 2) * 8
+            color = (95, 62, 38) if x < 64 else (175, 151, 105)
+            pixels.extend(v + shade for v in color)
+    (folder / 'skin.tga').write_bytes(encode_tga(128, 128, bytes(pixels)))
+
+
+def generate_starter_shield(game_dir):
+    """Original slab-and-bands test shield, +X face, centered at forearm."""
+    from generate_runtime import BOX_FACES, box_vertices
+    normals = {84: [0, 0, -1], 5: [0, 0, 1], 143: [-1, 0, 0],
+               52: [1, 0, 0], 104: [0, -1, 0], 32: [0, 1, 0]}
+    parts = [((-1, -8, -10, 1, 8, 10), False),
+             ((1, -9, -11, 2, 9, -8), True),
+             ((1, -9, 8, 2, 9, 11), True),
+             ((1, -2, -8, 3, 2, 8), True),
+             ((-3, -2, -4, -1, 2, 4), True)]
+    triangles = []
+    for bounds, metal in parts:
+        vertices = box_vertices([bounds])
+        left, right = (.55, .95) if metal else (.05, .45)
+        uv = [[left, .05], [right, .05], [right, .95], [left, .95]]
+        for face, ni in BOX_FACES:
+            for order in ((0, 1, 2), (0, 2, 3)):
+                triangles.append([{'position': list(vertices[face[i]]),
+                                   'normal': normals[ni], 'uv': uv[i]} for i in order])
+    folder = Path(game_dir) / 'models/heathen_shield'
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / 'model.md2').write_bytes(encode_md2(
+        {'schema': 1, 'triangles': triangles}, 128, 128,
+        skin_path='models/heathen_shield/skin.tga'))
+    pixels = bytearray()
+    for y in range(128):
+        for x in range(128):
+            shade = ((x // 8 + y // 16) % 2) * 8
+            color = (91, 58, 32) if x < 64 else (118, 121, 119)
+            pixels.extend(v + shade for v in color)
+    (folder / 'skin.tga').write_bytes(encode_tga(128, 128, bytes(pixels)))
 
 
 if __name__ == '__main__':

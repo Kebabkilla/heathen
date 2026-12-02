@@ -29,8 +29,8 @@ appropriate provenance. The chained explosive weapon's final name is undecided.
 | Classes | Warrior, Rogue, Mage | Ranger is an obsolete name for Rogue, not a fourth class. |
 | Mentor | First encountered later in the desert | Not an early companion immediately after the opening cave incident. |
 | Transmutation | Enemies become frogs only | Chicken transformation is discarded. Frog legs remain an alchemy idea. |
-| Warrior defense | Retain implemented frontal hold-block and fresh timed parry | Do not replace it with an unrelated defense system or silently alter accepted timing. Shield equipment is future work. |
-| Rogue defense | Active dodge with invulnerability frames | No passive random damage-avoidance roll. |
+| Warrior defense | Block by default; Parry is the first Defender unlock, then Shield Bash | Latest decision gates the accepted timed-parry mechanic behind a skill. Shield Run also needs a Weapon Master skill, not yet defined. |
+| Rogue defense | Early Acrobatics Dodge unlock; cooldown-refilled charges and longer i-frames deeper in the path | No passive random avoidance, Focus cost or separate Stamina pool. |
 | Explosive Warrior weapons | Include both shockwave hammers and the returning chained explosive morgenstern | They are separate families, not mutually exclusive alternatives. |
 | Starter weapons | Include variants, such as starting sword and axe | Hammer is also an original candidate; final roster/balance is not fixed. |
 | Secret cross-class items | Super-secret, granting specific abilities | No entire trees, class armor or class weapons unless individually and explicitly authorized. |
@@ -245,8 +245,12 @@ is a **recommended prototype**, to preserve existing movement prediction.
 ### Warrior
 
 Broad melee repertoire, physical armor emphasis, magical defense obtained partly
-through trinkets. Keep the accepted weapon hold-block/timed-parry mechanics.
-Shields and their visuals/equipment rules are future additions, not already done.
+through trinkets. Latest tree headings: **Defender / Weapon Master / Berserker**.
+Basic block is free; Defender starts with **Parry**, expanding to **Shield Bash**
+by holding attack after a successful parry while still blocking. **Shield Run**
+also requires a still-unnamed Weapon Master skill. Remaining nodes are undecided.
+The first free gameplay test uses an original cosmetic shield, not final equipment
+ownership or a finished shield animation rig.
 
 **Latest resource direction:** Rage builds in combat; Stamina is spent and recovers
 in a more conventional manner. Earlier Adrenaline/Rest wording is superseded as
@@ -276,7 +280,10 @@ emission and a returning wall-bouncing throw.
 
 Stealth, daggers, bows/crossbows and increased mobility. No innate physical or
 magical resistance. **Active dodge with deterministic i-frames**, not random
-evasion. Dodge cost/timing upgrades remain to be balanced.
+evasion. The user subsequently confirmed that the current roll remains
+**cooldown-only**, without a Focus cost or a separate Stamina pool. Dodge is an
+early Acrobatics unlock; deeper progress passively grants more dodge charges and
+longer i-frames. Test tiers and recharge values are provisional, not final nodes.
 
 **Latest resource direction:** Focus pays for entering stealth, precision/sniper
 shots and selected abilities; it does not regenerate in combat. A possible Combo
@@ -310,8 +317,11 @@ includes element-unlocking staves. Exact resistance values are unchosen.
 **Original resource direction retained as provisional:** Mana for offense and
 Concentration for support/buffs, with distinct names/roles from the Rogue's Focus.
 The draft's floor regeneration begins at about 10% and Knowledge ranks propose
-20%/30%; potions or meditation are needed above the floor. Whether both pools
-use this rule is not specified.
+20%/30%; potions or meditation are needed above the floor. The user subsequently
+confirmed that the 10% passive-restoration ceiling applies to **both pools**, and
+that **repulsion spends Concentration**. The first prototype uses 100-point pools,
+a 10-point successful-push cost and +1/second restoration below 10; those numbers
+remain tuning, not approval of the entire resource/Knowledge progression.
 
 Authored ability candidates:
 - Push defense; later knockdown and multi-target repulsion.
@@ -342,8 +352,8 @@ are not another potion-refilled meter. Recommend combat exit grace periods to
 prevent doorway farming, bounded Rage gain from real enemy threats (not friendly
 hits or self-damage), and Combo rules that reward defense without punishing
 unavoidable cutscenes, lag or shared kills. Exact caps/costs/regen and whether a
-miss breaks a combo stay provisional. No resource system is implemented merely
-by documenting this table.
+miss breaks a combo stay provisional. The table alone does not implement those
+systems; only the bounded Mage spending/floor slice below is currently coded.
 
 ## 6. Equipment, secrets and grappling
 
@@ -400,9 +410,10 @@ None of those recommendations is an approved travel mechanic yet.
   physics dependency; authored settling can be prototyped first.
 - Carry/move bodies; bind stunned/unconscious enemies. Define consciousness,
   recovery and quest safety before allowing permanent immobilization.
-- Persistent inventory, storage, alchemy, shops, dialogue and quest flags are
-  future systems. Current slot-based host-save character persistence is not an
-  account system or a complete inventory/quest implementation.
+- A bounded healing-supply inventory and shared loot-bag loop now exist; storage,
+  alchemy, shops, general equipment ownership, dialogue and quest flags remain
+  future systems. Slot-based host-save persistence is not an account system or
+  a complete inventory/quest implementation.
 
 Host authority remains in `src/game/` for HP, XP, resources, inventory and damage.
 Client rendering is presentation; it must not declare hits, evades, item ownership
@@ -466,10 +477,11 @@ but should not be mandatory taxes on basic attacks or essential progression.
 
 Accepted camera/body/aim work and cooperative basic movement; sword melee,
 sentinel chase/telegraph, frontal guard/parry; server-owned class labels, shared
-sentinel XP, levels and three shared prototype ranks; host save/location restore
+sentinel XP and derived levels; host save/location restore
 and visible post-load Character status (user screenshots 111–112).
-Might/Fortitude/Technique are **prototype shared ranks**, not the final class trees.
-Do not discard or silently convert existing saved ranks while progression is open.
+The user has explicitly retired Might/Fortitude/Technique. Their storage,
+spending controls and bonuses are removed, without refunds or replacement points.
+Supported saves discard the three old rank slots and write zeros in their place.
 
 ### Accepted milestone: Rogue evasion timing foundation
 
@@ -490,7 +502,7 @@ the tested systems and auto-equip the sword; encounters remain menu actions.
 See [attack commitment](attack-commitment.md). The user subsequently reported
 that everything works; no routine guest launch/retest is required.
 
-### Current milestone: directional Rogue roll and Mage repulsion
+### Merged milestone: directional Rogue roll and Mage repulsion
 
 The timing-only Rogue defense is now a grounded directional roll: no movement
 input defaults backward, held WASD chooses cardinal/normalized diagonal travel.
@@ -507,20 +519,73 @@ damage/XP, general immunity or finalized resource cost. Warrior mechanics remain
 unchanged. Prototype constants are tunable, not settled class balance. See
 [roll and repulsion](roll-and-repulse.md) for limits and verification.
 
+PR11 was merged with explicit user approval. This records the integration
+checkpoint, not a new claim of live acceptance of every added ability.
+
+### Current milestone: explicit starter weapon definitions and axe
+
+The sword's accepted values and behavior are preserved. A neutral axe has its own
+original generated model/texture, shorter reach (52 vs 60), wider sweep (110 vs
+90 degrees), higher base damage (32 vs 25), later contact (tick 3 vs 2), longer
+recovery, and a 1-second attack with no initial step. Its fresh recovery defense
+starts at tick 6, never during damage. Both neutral starters use the current class
+defense, authority and prediction paths; no specialist gear access, guard-break
+mechanic or final resource cost is inferred. Selection stays transient, not saved
+inventory ownership. See [starter weapons](starter-weapons.md).
+
+### Current resource slice: Mage Concentration and both restoration floors
+
+Following explicit user choices, repulsion spends Concentration and both Mage
+pools restore passively only up to 10%. The initial tunable prototype uses
+100-point caps, 10 Concentration per successful push and +1 per active second
+below 10; missed pushes consume cooldown but not points. Empty reserves do not
+provide a free defense cancel. Pool amounts survive respawn and new-schema saves;
+version 9 / 0x101 saves migrate to 10 / 0x102 without changing class/XP. Historical rank slots are now discarded.
+No costs were applied to basic melee, Warrior guard or Rogue roll. See
+[Mage resources](mage-resources.md) for tested rules and save boundaries.
+
+### Current inventory slice: shared loot and healing supplies
+
+The independent first inventory loop is implemented: one eligible sentinel death
+can drop one original generated bag; players inspect/collect a nearby visible
+shared bag and carry up to nine healing draughts. Each restores up to 25 HP,
+without exceeding maximum health or canceling attacks/rolls. Shared contents are
+claimed once; full inventories leave the bag for a companion. This is a bounded
+prototype policy, not final rare-loot allocation or crafting balance. Per-player
+supplies and level bag contents persist in schema 11 / 0x103, with readers for
+both 9 / 0x101 and 10 / 0x102. See [loot and supplies](loot-and-supplies.md).
+
 ### Proposed subsequent order (recommendation)
 
-1. Starter weapon variants and explicit weapon definitions, then class equipment
-   policies; preserve neutral weapon access. No fake axe merely relabeling a sword.
-2. Small per-class resource prototypes with measured costs/regen and saved-state
-   policy, followed by a decision on class progression and prototype-rank migration.
-3. Searchable loot bags, inventory/storage and explicit save round trips; one
-   ingredient/consumable loop before large crafting/shop systems.
-4. Opening-village vertical slice: home, dog interaction, neighbor quest, farm
+1. Remaining per-class resource prototypes with measured costs/regen and saved-state
+   policy, alongside user-designed class skill trees and passive stat bonuses.
+2. Extend the initial loot/consumable loop into storage and ingredient/crafting
+   interactions; do not pretend the current single-item supply count is a full
+   equipment/inventory grid or final shop economy.
+3. Opening-village vertical slice: home, dog interaction, neighbor quest, farm
    bugs, tutorial, chest and a return path, with shared co-op quest credit.
-5. Dialogue/quest state and evolving hub persistence, then vessel travel and a
+4. Dialogue/quest state and evolving hub persistence, then vessel travel and a
    portal-book visual prototype independent of final destination policy.
-6. Prediction-aware traversal/grapple prototype; one approved class interaction
+5. Prediction-aware traversal/grapple prototype; one approved class interaction
    at a time. Later class skills, biomes and bosses grow from these tested pieces.
 
-No further design answers are required before completing the next bounded
-milestone. Remaining decisions are recorded here rather than interrupting it.
+The Mage pool/restoration questions are resolved and implemented above. The user
+also resolved Rogue roll spending: **cooldown-only**, no Focus charge and no new
+Stamina bar. Focus remains assigned to future stealth/precision; Combo is still
+a candidate earned-combat system rather than a finalized class tree. Might/Fortitude/Technique are removed, not migrated to another budget.
+Future skill menus put basic skills at the top and advanced skills below. Every
+three points spent in a given tree grants a passive character-stat bonus. Health
+or resource maxima, regeneration and damage are possible examples only: the user
+will design actual trees, point acquisition and bonus values. No final stat system
+or playable tree is implied by the current read-only menu plan.
+
+
+### Current skill gameplay trial (not permanent progression)
+
+The user selected **free per-player test selections**, not XP purchases or a
+one-point-per-level policy. [Skill Gameplay Test](skill-gameplay-test.md) now
+exercises Warrior block-only / Parry / Parry-to-Shield-Bash and Rogue locked /
+1–3 charge Acrobatics tiers. The user approved provisional 1.2s sequential charge
+refill, 0.3/0.4/0.5s i-frames and 10-damage/1s-stun bash for testing. Selections
+are unsaved and reset on respawn/map/load. No Shield Run, complete tree, new
+resource pool or final three-point passive mapping is implied.

@@ -298,8 +298,8 @@ update/checkpoint; the user has already accepted stable held-sword movement.
 
 PR #10's combat checkpoint is user-accepted on host and client and merged.
 The [next character milestone](doc/character-progression.md) adds host-owned
-Warrior/Rogue/Mage identity, shared nearby sentinel XP, levels, and spendable
-Might/Fortitude/Technique ranks. Host `g_progression 1` opts in; **Escape →
+Warrior/Rogue/Mage identity, shared nearby sentinel XP and derived levels.
+Might/Fortitude/Technique and their temporary point budget have been removed. Host `g_progression 1` opts in; **Escape →
 Character** shows status and choices. Character identity is groundwork: distinct
 class ability kits and persistent account/inventory systems are not claimed.
 Progress survives co-op respawn, map travel and host saves, not unauthenticated
@@ -353,3 +353,69 @@ does not grant damage immunity or Warrior block. Fresh launchers enable both
 class defenses; no new map entity, asset import or console setup is needed.
 The linked guide uses the main launcher only and records tests and prototype
 limits. Full class kits and resource costs remain future work.
+
+
+## Neutral starter weapon variants
+
+PR11 is merged. The next [starter-weapon milestone](doc/starter-weapons.md) adds
+explicit server-owned definitions and an original generated **axe**, selectable
+from Equipment. Sword behavior is preserved. Axe has a shorter reach, wider fan,
+later contact, longer recovery and no initial forward step; the HUD names the
+selected weapon. Neither weapon gains player damage or guard breaking.
+
+Both neutral starters retain the current class defense and predicted movement
+commitment. Specialist class equipment is not unlocked. Staging adds axe art in
+an isolated model/skin slot without modifying the user's custom sword or map.
+Equipment remains transient across spawn/map/load; saved character progress is
+unchanged. The linked guide contains the main-launcher-only update procedure,
+prototype balance and automated verification. Resource costs remain undecided.
+
+
+## Mage resource prototype
+
+The user-approved [Mage-resource update](doc/mage-resources.md) makes repulsion
+spend **Concentration**, with **both Mana and Concentration** restoring passively
+only up to 10% capacity. Initial tuning: 100-point pools, 10 points per successful
+push, +1/second below 10. Misses retain cooldown without spending points; empty
+pools do not grant a free recovery cancel. Melee, Warrior guard and Rogue roll
+remain resource-free. Mana is a saved/displayed reserve for future offense.
+
+Save schema is now **10 / 0x102**, with explicit readers for the immediately
+previous **9 / 0x101** progression saves. New saves preserve zero/partial reserves;
+respawn does not refill from an old co-op snapshot. Back up old runtimes/saves and
+do not downgrade new saves. The guide records limits, tests and the usual
+main-launcher-only update. No guest launch or map rebuild is required.
+
+
+## Shared loot and healing supplies
+
+The [first inventory loop](doc/loot-and-supplies.md) adds original sentinel loot
+bags and **Escape → Inventory** actions to inspect, collect and use healing
+draughts. Shared bag contents can only be claimed once. Each player carries up
+to nine draughts; one restores up to 25 HP without exceeding maximum health or
+canceling attack/roll recovery. Drops and pickup are floor/range/visibility checked.
+
+Supplies persist per player; bag contents persist in saved levels. Current saves
+are **11 / 0x103**, with readers for both **9 / 0x101** and **10 / 0x102**.
+The original character data and exact Mage reserves are preserved. Old runtimes
+and saves should remain backups; do not downgrade new saves. The generated bag
+uses an isolated runtime model/skin slot; no map rebuild or guest launch is needed.
+This is not yet crafting, shops, storage, an equipment grid or online accounts.
+
+The user also confirmed: **Rogue rolling stays cooldown-only**. No Focus charge
+or separate Rogue Stamina pool was added. Shared prototype ranks are now retired;
+the [progression guide](doc/character-progression.md) records the future descending
+skill-tree layout and passive bonus every three points in a tree. No replacement
+stats, spendable points or invented trees have been implemented.
+
+
+## Free skill gameplay test: Defender and Acrobatics
+
+[Review and main-window gameplay guide](doc/skill-gameplay-test.md): Warrior starts
+with block only; free per-player test selections unlock Parry and then a short
+hold-attack-after-parry Shield Bash. Rogue Dodge is an early Acrobatics unlock,
+with test tiers of 1/2/3 sequentially recharging charges and longer i-frames. The
+original generated shield is cosmetic. No XP is spent, no permanent skill economy
+is invented, and test choices reset on respawn/map/load. Shield Run awaits its
+Weapon Master prerequisite; the full Defender/Weapon Master/Berserker trees
+remain user-designed work in progress. Live gameplay acceptance is not claimed.

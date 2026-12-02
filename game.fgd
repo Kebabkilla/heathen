@@ -71,9 +71,9 @@
 // parries for 0.2s with a 1s rearm cooldown and 1.2s sentinel stagger.
 // Guard uses no movement/prediction flags. Held sword frame 2 is a visual guard tag.
 
-// Host g_progression 1 enables saved/session character class, XP and skills.
+// Host g_progression 1 enables saved/session character class and XP; old stat ranks are removed.
 // Confirmed sentinel defeats share 50 XP with nearby visible live co-op players.
-// Class/skill/status commands add no map keys; dummy practice awards no XP.
+// Class/status/read-only skill-plan commands add no map keys; dummy practice awards no XP.
 
 // Host g_rogueevade 1 + g_progression 1 opt Rogue sword defense into active evasion.
 // Fresh +use: 0.3s sentinel-melee i-frames, 1.2s rearm; held input never repeats.
@@ -93,3 +93,36 @@
 // recovery commitment with its roll; next attack also waits for roll completion.
 // Both engine and game DLL must be updated.
 // These are runtime controls/behavior changes, not new map entities or keys.
+
+// Neutral starter axe: Equipment -> Select axe / cmd swordselect axe.
+// Server-owned definitions keep sword 25 damage / 60 reach / 90-degree arc / 0.8s.
+// Axe: 32 damage / 52 reach / 110-degree arc / 1.0s, no initial forward step.
+// Axe contact ticks 3-5, fresh recovery defense from tick 6; no guard-breaking.
+// Both share normal blocking/allowlist rules, class defense and no friendly fire.
+// Staging generates original axe art in its own fixed slot; sword pilot unchanged.
+// Selection remains transient, not inventory ownership or a new map pickup/key.
+
+// Mage pools: author-approved Concentration spending; both passive floors 10%.
+// Initial tuning: capacity 100 each; successful repulsion costs 10 Concentration.
+// Failed push keeps cast cooldown without spending; low resources cannot cancel recovery.
+// Each living active Mage restores +1/s to each pool only while below 10.
+// Per-player host saves now schema 10/0x102; reads previous 9/0x101 once with full pools.
+// Basic melee, Warrior guard and Rogue roll remain resource-free; no new map keys.
+
+// Author confirmed Rogue roll is cooldown-only: no Focus cost / new Stamina pool.
+// g_lootbags 1 (isolated launcher default) enables a bounded shared supply loop.
+// Eligible sentinel defeat: at most one original runtime bag with one healing draught.
+// No new map entity/key: heathen_loot_bag has no spawn entry or callback pointer.
+// Inventory menu / supplies status|inspect|take|use: visible nearby shared pickup,
+// one claim, 9 carried maximum, +25 HP capped at actual maximum, no recovery cancel.
+// Safe world/brush-supported drop; 32-bag cap; optional drop never exhausts edicts.
+// Current saves 11/0x103 read 9/0x101 and 10/0x102; player supplies and bag contents saved.
+
+// Free Skill Gameplay Test menu: Warrior block-only -> Parry -> Shield Bash;
+// Rogue Dodge locked or Acrobatics tiers 1/2/3 (charges and 0.3/0.4/0.5s i-frames).
+// Sequential 1.2s recharge, no Focus/Stamina. Test selections are unsaved/reset
+// on respawn/map/load, not final purchases. Shield Bash: hold attack while still
+// blocking after a successful parry; 64-unit world-blocked sentinel-only trace,
+// 10 damage + 1s blue-shell stun. Cosmetic original shield has no map keys/hitbox.
+// Defender / Weapon Master / Berserker trees are not complete; Shield Run awaits
+// its Weapon Master prerequisite. No new map entities or map rebuild required.

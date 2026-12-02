@@ -86,10 +86,8 @@ void T_Damage(edict_t *target, edict_t *inflictor, edict_t *attacker, const vec3
     target->health -= damage;
     if (target->health <= 0 && target->die) target->die(target, inflictor, attacker, damage, point);
 }
-int G_CharacterSwordDamage(const edict_t *ent,int base) { return base; }
-int G_CharacterIncomingDamage(const edict_t *ent,int base) { return base; }
-int G_CharacterParryFrames(const edict_t *ent) { return BASE_FRAMERATE; }
 void G_CharacterKilled(edict_t *target,edict_t *attacker) {}
+void G_DropSentinelLoot(edict_t *target) {}
 /* ANGLES */
 /* MELEE */
 /* SENTINEL */
@@ -112,7 +110,8 @@ static void reset(void)
         edicts[i].inuse = true; edicts[i].client = &clients[i - 1]; edicts[i].health = 100;
         edicts[i].groundentity = edicts;
         edicts[i].takedamage = DAMAGE_YES; edicts[i].viewheight = 22;
-        clients[i - 1].pers.connected = true; clients[i - 1].sword_selection = SWORD_EQUIP_SWORD;
+        clients[i - 1].pers.connected = true;
+        clients[i - 1].skill_trial.defender = clients[i - 1].skill_trial.acrobatics = 1; clients[i - 1].sword_selection = SWORD_EQUIP_SWORD;
         edicts[i].s.origin[0] = i == 1 ? 60 : 200;
     }
     gi.argc = argc_mock; gi.argv = argv_mock; gi.cprintf = print; gi.centerprintf = center;
