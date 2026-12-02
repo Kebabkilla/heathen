@@ -1000,6 +1000,8 @@ static void Cmd_MeleeTest_f(edict_t *ent)
     for (int i = 0; i < 3; i++)
         if (!isfinite(ent->s.origin[i]) || !isfinite(client->v_angle[i]))
             return;
+    if (client->melee_attack.active)
+        return;
     if (client->melee_swung && level.framenum >= client->melee_swing_frame &&
         level.framenum - client->melee_swing_frame < (BASE_FRAMERATE * 3 / 5))
         return;
@@ -1008,6 +1010,15 @@ static void Cmd_MeleeTest_f(edict_t *ent)
 
     if (!CameraAim_Query(ent, thirdperson, range, height, side, orbit, false, eye, direction)) {
         gi.cprintf(ent, PRINT_HIGH, "MELEE no usable camera target/character origin.\n");
+        return;
+    }
+    if (g_meleetest->value == 2) {
+        if (G_StartMeleeTest(ent, direction)) {
+            gi.cprintf(ent, PRINT_HIGH, "MELEE timed: windup 0.2s / active 0.3s / recovery 0.3s.\n");
+            if (client->melee_attack.alternating)
+                gi.cprintf(ent, PRINT_HIGH, "MELEE alternating sweep: %s.\n",
+                           client->melee_attack.reverse ? "return" : "forward");
+        }
         return;
     }
     gi.cprintf(ent, PRINT_HIGH, "MELEE swing: dummy hits=%d (25 damage each; players untouched).\n",
@@ -1019,12 +1030,13 @@ static void Cmd_MeleeTarget_f(edict_t *ent)
     gclient_t *client = ent->client;
     bool clear;
 
-    if (!g_meleetest->value) {
-        gi.cprintf(ent, PRINT_HIGH, "Melee test disabled; host must set g_meleetest 1.\n");
-        return;
-    }
     if (gi.argc() != 1 && (gi.argc() != 2 || strcmp(gi.argv(1), "clear"))) {
         gi.cprintf(ent, PRINT_HIGH, "Usage: cmd meleetarget [clear]\n");
+        return;
+    }
+    clear = gi.argc() == 2;
+    if (!clear && !g_meleetest->value) {
+        gi.cprintf(ent, PRINT_HIGH, "Melee test disabled; host must set g_meleetest 1.\n");
         return;
     }
     if (!ent->inuse || !client || !client->pers.connected || ent->health <= 0 ||
@@ -1034,13 +1046,110 @@ static void Cmd_MeleeTarget_f(edict_t *ent)
     for (int i = 0; i < 3; i++)
         if (!isfinite(ent->s.origin[i]) || !isfinite(client->v_angle[i]))
             return;
+    if (client->melee_attack.active)
+        return;
     if (client->melee_swung && level.framenum >= client->melee_swing_frame &&
         level.framenum - client->melee_swing_frame < (BASE_FRAMERATE * 3 / 5))
         return;
     client->melee_swung = true;
     client->melee_swing_frame = level.framenum;
-    clear = gi.argc() == 2;
+    G_StopSwordPractice(ent);
     G_MeleeTestTarget(ent, clear);
+}
+
+static void Cmd_Sentinel_f(edict_t *ent)
+{
+    const char *action = gi.argv(1);
+
+    if (gi.argc() != 2 || (strcmp(action, "start") && strcmp(action, "stop"))) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd sentinel start|stop\n");
+        return;
+    }
+    G_SentinelEncounter(ent, !strcmp(action, "stop"));
+}
+
+static void Cmd_SwordPractice_f(edict_t *ent)
+{
+    const char *action = gi.argv(1);
+
+    if (gi.argc() != 2 || (strcmp(action, "start") && strcmp(action, "reset") && strcmp(action, "stop"))) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd swordpractice start|reset|stop\n");
+        return;
+    }
+    if (ent->client->melee_attack.active) {
+        gi.cprintf(ent, PRINT_HIGH, "Wait for swing recovery before changing practice targets.\n");
+        return;
+    }
+    if (!strcmp(action, "stop")) {
+        G_StopSwordPractice(ent);
+        gi.centerprintf(ent, "Sword practice stopped.\n");
+    } else {
+        G_StartSwordPractice(ent);
+    }
+}
+
+static void Cmd_SwordSelect_f(edict_t *ent)
+{
+    const char *choice = gi.argv(1);
+    int selection;
+
+    if (gi.argc() != 2 || (strcmp(choice, "sword") && strcmp(choice, "unarmed") && strcmp(choice, "stock"))) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd swordselect sword|unarmed|stock\n");
+        return;
+    }
+    selection = !strcmp(choice, "sword") ? SWORD_EQUIP_SWORD :
+                !strcmp(choice, "unarmed") ? SWORD_EQUIP_UNARMED : SWORD_EQUIP_STOCK;
+    G_SelectSword(ent, selection);
+}
+
+static void Cmd_SwordAttack_f(edict_t *ent)
+{
+    if (!g_swordequip->value || !ent->client || ent->client->sword_selection != SWORD_EQUIP_SWORD)
+        return;
+    if (g_meleetest->value != 2) {
+        gi.cprintf(ent, PRINT_HIGH, "Sword attacks require host g_meleetest 2.\n");
+        return;
+    }
+    if (ent->client->buttons & BUTTON_USE)
+        return; // Lower the guard before beginning a new committed attack.
+    // Same bounded camera-preference request, same authoritative query/timing.
+    Cmd_MeleeTest_f(ent);
+}
+
+// Art-only command: strict arguments and no client-provided model path.
+static void Cmd_SwordPreview_f(edict_t *ent)
+{
+    bool clear;
+
+    if (gi.argc() != 1 && (gi.argc() != 2 || strcmp(gi.argv(1), "clear"))) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd swordpreview [clear]\n");
+        return;
+    }
+    if (!ent->inuse || !ent->client || !ent->client->pers.connected ||
+        ent->health <= 0 || ent->deadflag || ent->client->resp.spectator ||
+        ent->client->ps.pmove.pm_type != PM_NORMAL || level.intermission_framenum)
+        return;
+    clear = gi.argc() == 2;
+    if (clear) {
+        G_ClearSwordPreview(ent);
+        return;
+    }
+    if (!g_swordpreview->value) {
+        gi.cprintf(ent, PRINT_HIGH, "Sword preview disabled; host must set g_swordpreview 1.\n");
+        return;
+    }
+    for (int i = 0; i < 3; i++)
+        if (!isfinite(ent->s.origin[i]) || !isfinite(ent->client->v_angle[i]))
+            return;
+    // Reuse the diagnostic rate limit without changing movement or combat.
+    if (ent->client->melee_attack.active)
+        return;
+    if (ent->client->melee_swung && level.framenum >= ent->client->melee_swing_frame &&
+        level.framenum - ent->client->melee_swing_frame < (BASE_FRAMERATE * 3 / 5))
+        return;
+    ent->client->melee_swung = true;
+    ent->client->melee_swing_frame = level.framenum;
+    G_SwordPreview(ent);
 }
 
 static void Cmd_AimCheck_f(edict_t *ent)
@@ -1209,6 +1318,16 @@ void ClientCommand(edict_t *ent)
         Cmd_MeleeTest_f(ent);
     else if (Q_stricmp(cmd, "meleetarget") == 0)
         Cmd_MeleeTarget_f(ent);
+    else if (Q_stricmp(cmd, "sentinel") == 0)
+        Cmd_Sentinel_f(ent);
+    else if (Q_stricmp(cmd, "swordpractice") == 0)
+        Cmd_SwordPractice_f(ent);
+    else if (Q_stricmp(cmd, "swordselect") == 0)
+        Cmd_SwordSelect_f(ent);
+    else if (Q_stricmp(cmd, "swordattack") == 0)
+        Cmd_SwordAttack_f(ent);
+    else if (Q_stricmp(cmd, "swordpreview") == 0)
+        Cmd_SwordPreview_f(ent);
     else if (Q_stricmp(cmd, "cameraaimcheck") == 0)
         Cmd_CameraAimCheck_f(ent);
     else if (Q_stricmp(cmd, "aimcheck") == 0)

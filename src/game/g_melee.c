@@ -16,16 +16,129 @@ static bool MeleeTest_IsDummy(const edict_t *ent)
            !strcmp(ent->classname, "misc_heathen_dummy");
 }
 
-int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward)
+// Only the explicitly enabled original enemy joins the dummy allowlist.
+// Players, arbitrary monsters and other damageable props remain blockers only.
+static bool MeleeTest_IsSentinel(const edict_t *ent)
+{
+    return g_sentinels->value && g_meleetest->value == 2 && ent && ent->inuse && !ent->client && ent->classname &&
+           !strcmp(ent->classname, "monster_heathen_sentinel");
+}
+
+// Training-only horizontal guard. Use the attacker eye, not camera position,
+// chosen endpoint, leg yaw or which of the fan samples happened to touch first.
+static bool MeleeTest_Guarded(const edict_t *target, const vec3_t eye)
+{
+    vec3_t angles = { 0 }, facing;
+    float x, y, distance;
+
+    if (!g_meleetestguard->value || !isfinite(target->s.angles[YAW]))
+        return false;
+    x = eye[0] - target->s.origin[0];
+    y = eye[1] - target->s.origin[1];
+    distance = sqrtf(x * x + y * y);
+    if (!isfinite(distance) || distance <= 0.01f)
+        return false; // No meaningful planar incoming direction.
+    angles[YAW] = target->s.angles[YAW];
+    AngleVectors(angles, facing, NULL, NULL);
+    return (x * facing[0] + y * facing[1]) >= 0.5f * distance;
+}
+
+// Training-only grounded shove, independent of stock damage knockback/physics.
+// MOVETYPE_NONE avoids gravity, water sounds or a newly saved think callback.
+static void MeleeTest_Push(edict_t *target, const vec3_t eye)
+{
+    vec3_t away;
+    float length;
+
+    if (!g_meleetestpush->value || !MeleeTest_IsDummy(target) || target->health <= 0)
+        return;
+    VectorSubtract(target->s.origin, eye, away);
+    away[2] = 0;
+    length = VectorLength(away);
+    if (!isfinite(length) || length < 0.01f)
+        return;
+    // Replace rather than add impulses: simultaneous hits cannot launch a prop.
+    VectorScale(away, 120.0f / length, target->velocity);
+}
+
+void G_UpdateMeleeDummies(void)
+{
+    for (int i = game.maxclients + 1; i < globals.num_edicts; i++) {
+        edict_t *dummy = &g_edicts[i];
+        vec3_t end, down;
+        trace_t path, floor;
+        float speed;
+        bool valid = true;
+
+        if (!MeleeTest_IsDummy(dummy))
+            continue;
+        for (int j = 0; j < 3; j++)
+            if (!isfinite(dummy->s.origin[j]) || !isfinite(dummy->velocity[j]))
+                valid = false;
+        speed = VectorLength(dummy->velocity);
+        if (!valid || !isfinite(speed) || !g_meleetestpush->value ||
+            (g_meleetest->value != 1 && g_meleetest->value != 2) ||
+            level.intermission_framenum || dummy->health <= 0 ||
+            dummy->movetype != MOVETYPE_NONE || dummy->solid != SOLID_BBOX ||
+            dummy->velocity[2] != 0 || speed > 120.01f) {
+            VectorClear(dummy->velocity);
+            continue;
+        }
+        if (!speed)
+            continue;
+        VectorMA(dummy->s.origin, FRAMETIME, dummy->velocity, end);
+        path = gi.trace(dummy->s.origin, dummy->mins, dummy->maxs, end, dummy, MASK_PLAYERSOLID);
+        // Conservative all-or-nothing steps. No sliding around or tunneling
+        // through a blocker and no speculative movement to a partial endpoint.
+        if (path.startsolid || path.allsolid || path.fraction < 1) {
+            VectorClear(dummy->velocity);
+            continue;
+        }
+        VectorCopy(end, down);
+        down[2] -= 8;
+        floor = gi.trace(end, dummy->mins, dummy->maxs, down, dummy, MASK_PLAYERSOLID);
+        if (floor.startsolid || floor.allsolid || floor.fraction == 1 ||
+            floor.plane.normal[2] < 0.7f || !floor.ent ||
+            (floor.ent != g_edicts && floor.ent->solid != SOLID_BSP)) {
+            VectorClear(dummy->velocity);
+            continue;
+        }
+        VectorCopy(floor.endpos, dummy->s.origin);
+        gi.linkentity(dummy);
+        // Linear damping at server tick rate: 12+9.6+7.2+4.8+2.4 = 36 units
+        // maximum on an unobstructed level floor at the normal 10Hz game tick.
+        if (speed <= 240 * FRAMETIME)
+            VectorClear(dummy->velocity);
+        else
+            VectorScale(dummy->velocity, (speed - 240 * FRAMETIME) / speed, dummy->velocity);
+    }
+}
+
+// Reuse the standard 100ms asset-free beam effect only as collision geometry.
+// It is not a projectile, damage message, hit confirmation or a final weapon.
+static void MeleeTest_DebugLine(const vec3_t start, const vec3_t end)
+{
+    if (!g_meleearcdebug->value)
+        return;
+    gi.WriteByte(svc_temp_entity);
+    gi.WriteByte(TE_BFG_LASER);
+    gi.WritePosition(start);
+    gi.WritePosition(end);
+    gi.multicast(start, MULTICAST_PVS);
+}
+
+static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward,
+                            int first, int samples, bool reverse, int *hit_numbers, int *hit_count, int *blocked_count)
 {
     static const vec3_t mins = { -2, -2, -2 };
     static const vec3_t maxs = {  2,  2,  2 };
     struct {
         edict_t *target;
+        bool guarded;
         trace_t trace;
         vec3_t direction;
     } hits[MELEE_SAMPLES];
-    int count = 0;
+    int count = 0, damaged = 0;
     float length = VectorLength(forward);
 
     // Preserve the reach bound even if a future caller supplies a bad direction.
@@ -36,9 +149,10 @@ int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward)
             return 0;
 
     // Collect before applying damage: killing the first blocker must not open
-    // later samples onto another target during this same instantaneous swing.
-    for (int i = 0; i < MELEE_SAMPLES; i++) {
-        float angle = DEG2RAD(-45.0f + i * (90.0f / (MELEE_SAMPLES - 1)));
+    // later samples onto another target during this same sample group.
+    for (int i = first; i < first + samples; i++) {
+        int sample = reverse ? MELEE_SAMPLES - 1 - i : i;
+        float angle = DEG2RAD(-45.0f + sample * (90.0f / (MELEE_SAMPLES - 1)));
         float c = cosf(angle), s = sinf(angle);
         vec3_t direction, end;
         trace_t trace;
@@ -48,16 +162,20 @@ int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward)
                   forward[0] * s + forward[1] * c, forward[2]);
         VectorMA(eye, MELEE_LENGTH, direction, end);
         trace = gi.trace(eye, mins, maxs, end, ent, MASK_SHOT);
+        if (!trace.startsolid && !trace.allsolid)
+            MeleeTest_DebugLine(eye, trace.fraction < 1 ? trace.endpos : end);
         if (trace.startsolid || trace.allsolid || trace.fraction >= 1 ||
-            !MeleeTest_IsDummy(trace.ent) || trace.ent->health <= 0 ||
+            (!MeleeTest_IsDummy(trace.ent) && !MeleeTest_IsSentinel(trace.ent)) || trace.ent->health <= 0 ||
             !trace.ent->takedamage)
             continue;
-        for (j = 0; j < count; j++)
-            if (hits[j].target == trace.ent)
+        for (j = 0; j < *hit_count; j++)
+            if (hit_numbers[j] == trace.ent - g_edicts)
                 break;
-        if (j < count)
+        if (j < *hit_count || *hit_count >= MELEE_SAMPLES)
             continue;
+        hit_numbers[(*hit_count)++] = trace.ent - g_edicts;
         hits[count].target = trace.ent;
+        hits[count].guarded = MeleeTest_IsDummy(trace.ent) && MeleeTest_Guarded(trace.ent, eye);
         hits[count].trace = trace;
         VectorCopy(direction, hits[count].direction);
         count++;
@@ -65,23 +183,147 @@ int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward)
     for (int i = 0; i < count; i++) {
         edict_t *target = hits[i].target;
         int number = target - g_edicts;
+        int old_health = target->health;
 
+        if (hits[i].guarded) {
+            (*blocked_count)++;
+            gi.cprintf(ent, PRINT_HIGH, "MELEE dummy=%d guard blocked hp=%d\n", number, target->health);
+            if (ent->client && ent->client->sword_selection == SWORD_EQUIP_SWORD)
+                gi.centerprintf(ent, "BLOCKED - target %d HP\nCircle to its side or rear.\n", target->health);
+            continue;
+        }
+        damaged++;
         T_Damage(target, ent, ent, hits[i].direction, hits[i].trace.endpos,
                  hits[i].trace.plane.normal, MELEE_DAMAGE, 0, 0, MOD_HIT);
-        gi.cprintf(ent, PRINT_HIGH, "MELEE dummy=%d hp=%d\n", number,
+        if (target->inuse && target->health < old_health)
+            MeleeTest_Push(target, eye);
+        gi.cprintf(ent, PRINT_HIGH, "MELEE target=%d hp=%d\n", number,
                    target->inuse ? target->health : 0);
+        if (ent->client && ent->client->sword_selection == SWORD_EQUIP_SWORD) {
+            if (target->inuse && target->health > 0)
+                gi.centerprintf(ent, "HIT - target %d HP\n", target->health);
+            else
+                gi.centerprintf(ent, "TARGET DESTROYED\n");
+        }
     }
-    return count;
+    return damaged;
+}
+
+// Keep the accepted mode-1 instantaneous query as a regression baseline.
+int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward)
+{
+    int hit_numbers[MELEE_SAMPLES], hit_count = 0, blocked_count = 0;
+
+    if (ent->client)
+        ent->client->melee_next_reverse = false;
+    return MeleeTest_Sample(ent, eye, forward, 0, MELEE_SAMPLES, false,
+                            hit_numbers, &hit_count, &blocked_count);
+}
+
+void G_CancelMeleeTest(edict_t *ent)
+{
+    if (ent->client) {
+        memset(&ent->client->melee_attack, 0, sizeof(ent->client->melee_attack));
+        ent->client->melee_next_reverse = false;
+    }
+}
+
+static bool MeleeTest_ActivePlayer(const edict_t *ent)
+{
+    if (!ent->inuse || !ent->client || !ent->client->pers.connected || ent->health <= 0 ||
+        ent->deadflag || ent->client->resp.spectator ||
+        ent->client->ps.pmove.pm_type != PM_NORMAL || level.intermission_framenum)
+        return false;
+    for (int i = 0; i < 3; i++)
+        if (!isfinite(ent->s.origin[i]) || !isfinite(ent->client->v_angle[i]))
+            return false;
+    return true;
+}
+
+bool G_StartMeleeTest(edict_t *ent, const vec3_t forward)
+{
+    melee_test_attack_t *attack;
+    float length = VectorLength(forward);
+
+    if (g_meleetest->value != 2 || !MeleeTest_ActivePlayer(ent) ||
+        !isfinite(length) || fabsf(length - 1) > 0.001f || ent->client->melee_attack.active ||
+        (ent->client->sword_selection == SWORD_EQUIP_SWORD && (ent->client->buttons & BUTTON_USE)))
+        return false;
+    attack = &ent->client->melee_attack;
+    memset(attack, 0, sizeof(*attack));
+    attack->active = true;
+    attack->alternating = g_meleetestalternate->value != 0;
+    attack->reverse = attack->alternating && ent->client->melee_next_reverse;
+    if (!attack->alternating)
+        ent->client->melee_next_reverse = false;
+    attack->start_frame = attack->last_frame = level.framenum;
+    attack->spawn_frame = ent->client->respawn_framenum;
+    VectorCopy(forward, attack->direction);
+    VectorCopy(ent->s.origin, attack->origin);
+    return true;
+}
+
+void G_UpdateMeleeTest(edict_t *ent)
+{
+    melee_test_attack_t *attack;
+    vec3_t delta, eye;
+    int age;
+
+    if (!ent->client)
+        return;
+    if (!ent->client->melee_attack.active) {
+        if (g_meleetest->value != 2 || !g_meleetestalternate->value || !MeleeTest_ActivePlayer(ent))
+            ent->client->melee_next_reverse = false;
+        return;
+    }
+    attack = &ent->client->melee_attack;
+    VectorSubtract(ent->s.origin, attack->origin, delta);
+    // Never replay skipped active ticks or strike from an old spawn/teleport.
+    if (g_meleetest->value != 2 || !MeleeTest_ActivePlayer(ent) ||
+        level.framenum < attack->last_frame || level.framenum - attack->last_frame > 1 ||
+        attack->spawn_frame != ent->client->respawn_framenum ||
+        VectorLengthSquared(delta) > 128 * 128 ||
+        ent->s.event == EV_PLAYER_TELEPORT || ent->s.event == EV_OTHER_TELEPORT ||
+        (ent->client->ps.pmove.pm_flags & PMF_TIME_TELEPORT)) {
+        G_CancelMeleeTest(ent);
+        return;
+    }
+    if (level.framenum == attack->last_frame)
+        return;
+    attack->last_frame = level.framenum;
+    VectorCopy(ent->s.origin, attack->origin);
+    age = level.framenum - attack->start_frame;
+    if (age >= 8) {
+        bool next_reverse = attack->alternating && g_meleetestalternate->value && !attack->reverse;
+
+        gi.cprintf(ent, PRINT_HIGH, "MELEE timed complete: dummy hits=%d blocked=%d (no sword friendly fire).\n",
+                   attack->hit_count - attack->blocked_count, attack->blocked_count);
+        if (!attack->hit_count && ent->client->sword_selection == SWORD_EQUIP_SWORD)
+            gi.centerprintf(ent, "MISS - approach and aim at the target.\n");
+        G_CancelMeleeTest(ent);
+        ent->client->melee_next_reverse = next_reverse;
+        return;
+    }
+    if (age >= 2 && age < 5) {
+        // Aim is committed at request time, but reach follows the current
+        // server eye. Ordinary movement never leaves a damaging ghost behind.
+        VectorCopy(ent->s.origin, eye);
+        eye[2] += ent->viewheight;
+        MeleeTest_Sample(ent, eye, attack->direction, (age - 2) * 3, 3, attack->reverse,
+                         attack->hit_numbers, &attack->hit_count, &attack->blocked_count);
+    }
 }
 
 /*QUAKED misc_heathen_dummy (1 .6 0) (-16 -16 -24) (16 16 32)
 Original placeholder training dummy. Fixed 100 HP; disappears when destroyed.
-No AI, loot, XP, sounds, knockback or friendly-fire behavior. Origin is player-height.
+No AI, loot, XP, sounds or friendly fire. Optional g_meleetestpush ground shove.
+Origin is player-height; stock damage knockback remains disabled.
 */
 void SP_misc_heathen_dummy(edict_t *ent)
 {
     ent->classname = "misc_heathen_dummy";
     ent->movetype = MOVETYPE_NONE;
+    VectorClear(ent->velocity);
     ent->solid = SOLID_BBOX;
     VectorSet(ent->mins, -16, -16, -24);
     VectorSet(ent->maxs, 16, 16, 32);
@@ -94,6 +336,17 @@ void SP_misc_heathen_dummy(edict_t *ent)
     gi.linkentity(ent);
 }
 
+// Runtime fixtures belong to the requester slot, never to a map target group.
+// Cleanup is independent of the attack gate and must not emit disconnect text.
+void G_ClearMeleeTestTargets(edict_t *ent)
+{
+    for (int i = game.maxclients + 1; i < globals.num_edicts; i++) {
+        edict_t *dummy = &g_edicts[i];
+        if (MeleeTest_IsDummy(dummy) && dummy->activator == ent)
+            G_FreeEdict(dummy);
+    }
+}
+
 void G_MeleeTestTarget(edict_t *ent, bool clear)
 {
     static const vec3_t mins = { -16, -16, -24 };
@@ -104,11 +357,7 @@ void G_MeleeTestTarget(edict_t *ent, bool clear)
 
     // Bound runtime placements to one per requester slot, alive or loaded.
     // activator, NOT owner: engine traces intentionally ignore owned entities.
-    for (int i = game.maxclients + 1; i < globals.num_edicts; i++) {
-        dummy = &g_edicts[i];
-        if (MeleeTest_IsDummy(dummy) && dummy->activator == ent)
-            G_FreeEdict(dummy);
-    }
+    G_ClearMeleeTestTargets(ent);
     if (clear) {
         gi.cprintf(ent, PRINT_HIGH, "Your runtime melee dummy cleared.\n");
         return;

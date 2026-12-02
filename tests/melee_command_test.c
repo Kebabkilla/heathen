@@ -9,6 +9,11 @@ int G_MeleeTestStrike(edict_t *ent,const vec3_t eye,const vec3_t direction) {
     VectorCopy(eye,strike_eye);VectorCopy(direction,strike_direction);return 1;
 }
 void G_MeleeTestTarget(edict_t *ent,bool clear) {assert(ent==&edicts[1]);placements++;cleared=clear;}
+static int timed_starts;
+bool G_StartMeleeTest(edict_t *ent,const vec3_t direction) {
+    assert(ent==&edicts[1]);timed_starts++;client.melee_attack.active=true;return true;
+}
+void G_StopSwordPractice(edict_t *ent) { assert(ent==&edicts[1]); }
 /* MELEE_COMMAND */
 /* TARGET_COMMAND */
 int main(void) {
@@ -42,5 +47,18 @@ int main(void) {
     Cmd_MeleeTarget_f(&edicts[1]);assert(placements==1); // Same per-player cooldown as swing.
     arguments=2;args[1]="clear";level.framenum=6;Cmd_MeleeTarget_f(&edicts[1]);assert(placements==2 && cleared);
     reset();arguments=1;edicts[1].health=0;Cmd_MeleeTarget_f(&edicts[1]);assert(placements==2);
+    reset();enabled.value=2;Cmd_MeleeTest_f(&edicts[1]);
+    assert(timed_starts==1 && strikes==4 && client.melee_attack.active);
+    Cmd_MeleeTest_f(&edicts[1]);assert(timed_starts==1);
+    arguments=1;level.framenum=10;Cmd_MeleeTarget_f(&edicts[1]);assert(placements==2);
+    // The host can stop combat first without stranding the requester's fixture.
+    reset();enabled.value=0;arguments=2;args[1]="clear";
+    Cmd_MeleeTarget_f(&edicts[1]);assert(placements==3 && cleared && !queries);
+    Cmd_MeleeTarget_f(&edicts[1]);assert(placements==3); // Existing rate limit retained.
+    level.framenum=6;args[1]="clear extra";
+    Cmd_MeleeTarget_f(&edicts[1]);assert(placements==3);
+    arguments=1;Cmd_MeleeTarget_f(&edicts[1]);assert(placements==3); // Placement still gated.
+    arguments=2;args[1]="clear";client.pers.connected=false;
+    Cmd_MeleeTarget_f(&edicts[1]);assert(placements==3);
     return 0;
 }

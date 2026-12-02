@@ -2699,6 +2699,11 @@ static void CL_MeleeTest_f(void)
     CL_SendCameraSettings("meleetest");
 }
 
+static void CL_SwordAttack_f(void)
+{
+    CL_SendCameraSettings("swordattack");
+}
+
 // Local convenience only: never negotiate the remote pose channel here.
 static void CL_BodyPreview_f(void)
 {
@@ -2755,6 +2760,7 @@ static const cmdreg_t c_client[] = {
     { "cmd", CL_ForwardToServer_f },
     { "cameraaimcheck", CL_CameraAimCheck_f },
     { "meleetest", CL_MeleeTest_f },
+    { "swordattack", CL_SwordAttack_f },
     { "bodypreview", CL_BodyPreview_f },
     { "posefollow", CL_PoseFollow_f },
     { "pause", CL_Pause_f },

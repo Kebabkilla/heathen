@@ -219,6 +219,7 @@ static const spawn_func_t spawn_funcs[] = {
     { "point_combat", SP_point_combat },
 
     { "misc_heathen_dummy", SP_misc_heathen_dummy },
+    { "monster_heathen_sentinel", SP_monster_heathen_sentinel },
     { "misc_explobox", SP_misc_explobox },
     { "misc_banner", SP_misc_banner },
     { "misc_satellite_dish", SP_misc_satellite_dish },
@@ -656,6 +657,12 @@ void SpawnEntities(const char *mapname, const char *entities, const char *spawnp
         game.clients[i].pose_reported = false;
         game.clients[i].cameraaim_reported = false;
         game.clients[i].cameraaim_report_frame = 0;
+        memset(&game.clients[i].melee_attack, 0, sizeof(game.clients[i].melee_attack));
+        memset(&game.clients[i].sword_guard, 0, sizeof(game.clients[i].sword_guard));
+        memset(&game.clients[i].sword_practice, 0, sizeof(game.clients[i].sword_practice));
+        game.clients[i].sword_selection = 0;
+        game.clients[i].ps.stats[STAT_HEATHEN_EQUIPMENT] = 0;
+        game.clients[i].melee_next_reverse = false;
         game.clients[i].melee_swung = false;
         game.clients[i].melee_swing_frame = 0;
     }

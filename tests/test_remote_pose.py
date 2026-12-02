@@ -67,7 +67,10 @@ class RemotePoseTests(unittest.TestCase):
         for marker, filename, signature in (
                 ('POSE_CAP', 'src/game/g_cmds.c', 'static void Cmd_PoseCap_f('),
                 ('POSE_SEND', 'src/game/g_main.c', 'static void G_SendPlayerPoses(')):
-            harness = harness.replace('/* ' + marker + ' */', extract_function((ROOT / filename).read_text(), signature))
+            helper = extract_function((ROOT / filename).read_text(), signature)
+            if marker == 'POSE_DRAW':
+                helper = extract_function((ROOT / filename).read_text(), 'static void CL_CacheSwordOwner(') + '\n' + helper
+            harness = harness.replace('/* ' + marker + ' */', helper)
         self.compile_run(harness)
 
     @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
@@ -78,7 +81,10 @@ class RemotePoseTests(unittest.TestCase):
                 ('POSE_PARSE', 'src/client/parse.c', 'static void CL_ParseRemotePoses('),
                 ('POSE_FRAMES', 'src/client/entities.c', 'static void CL_ApplyLegMotionFrames('),
                 ('POSE_DRAW', 'src/client/entities.c', 'static bool CL_AddRemoteBodyPreview(')):
-            harness = harness.replace('/* ' + marker + ' */', extract_function((ROOT / filename).read_text(), signature))
+            helper = extract_function((ROOT / filename).read_text(), signature)
+            if marker == 'POSE_DRAW':
+                helper = extract_function((ROOT / filename).read_text(), 'static void CL_CacheSwordOwner(') + '\n' + helper
+            harness = harness.replace('/* ' + marker + ' */', helper)
         self.compile_run(harness, client=True)
 
     @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
@@ -92,7 +98,10 @@ class RemotePoseTests(unittest.TestCase):
                 ('POSE_PARSE', 'src/client/parse.c', 'static void CL_ParseRemotePoses('),
                 ('POSE_FRAMES', 'src/client/entities.c', 'static void CL_ApplyLegMotionFrames('),
                 ('POSE_DRAW', 'src/client/entities.c', 'static bool CL_AddRemoteBodyPreview(')):
-            harness = harness.replace('/* ' + marker + ' */', extract_function((ROOT / filename).read_text(), signature))
+            helper = extract_function((ROOT / filename).read_text(), signature)
+            if marker == 'POSE_DRAW':
+                helper = extract_function((ROOT / filename).read_text(), 'static void CL_CacheSwordOwner(') + '\n' + helper
+            harness = harness.replace('/* ' + marker + ' */', helper)
         self.compile_run(harness, client=True)
 
     @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')

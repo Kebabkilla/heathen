@@ -2423,6 +2423,27 @@ static void SCR_DrawOrientationDebug(void)
     }
 }
 
+// Minimal gameplay strip independent of the legacy HUD hidden by test configs.
+// All health comes from authoritative player stats; these are control hints,
+// not a prediction of whether an incoming strike will be blocked/parried.
+static void SCR_DrawSwordStatus(void)
+{
+    char text[96];
+    int y = r_config.height - 60;
+
+    if (!cl.frame.valid || !cl.bsp || cl.frame.ps.stats[STAT_SPECTATOR] ||
+        cl.frame.ps.stats[STAT_HEATHEN_EQUIPMENT] != HEATHEN_EQUIP_SWORD ||
+        cl.frame.ps.stats[STAT_HEALTH] <= 0)
+        return;
+    R_SetScale(1);
+    R_ClearColor();
+    R_DrawFill32(4, y - 4, min(r_config.width - 8, 376), 28, MakeColor(0, 0, 0, 160));
+    Q_snprintf(text, sizeof(text), "HEALTH %d | LMB ATTACK | RMB GUARD", cl.frame.ps.stats[STAT_HEALTH]);
+    R_DrawString(8, y, 0, MAX_STRING_CHARS, text, scr.font_pic);
+    R_DrawString(8, y + 10, 0, MAX_STRING_CHARS,
+                 "PARRY: RAISE GUARD JUST BEFORE IMPACT", scr.font_pic);
+}
+
 static void SCR_DrawActive(void)
 {
     // if full screen menu is up, do nothing at all
@@ -2456,6 +2477,7 @@ static void SCR_DrawActive(void)
 
     // draw all 2D elements
     SCR_Draw2D();
+    SCR_DrawSwordStatus();
     SCR_DrawAimDebug();
     SCR_DrawCameraAimDebug();
     SCR_DrawOrientationDebug();

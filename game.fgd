@@ -35,8 +35,38 @@
     _color(string) : "RGB color (each component 0 to 1)" : "1 1 1"
 ]
 
-// Fixed-HP, original-placeholder melee fixture; runtime placement also exists.
+// Runtime dummies are removed on requester disconnect; explicit clear also works with the gate off.
+// Optional host g_meleetestalternate reverses successive completed timed sweeps; no map keys.
+// Optional host g_meleetestpush enables a bounded ground shove after damaging training contacts.
+// Optional host g_meleetestguard blocks the dummy's front +/-60 degrees; no new map keys.
+// Fixed-HP melee fixture: g_meleetest 1 instant / 2 timed; g_meleearcdebug draws sample lines.
 @PointClass size(-16 -16 -24, 16 16 32) color(255 160 0) = misc_heathen_dummy : "Melee training dummy (100 HP)"
 [
     angle(integer) : "Facing yaw (degrees)" : 0
 ]
+
+// g_swordpreview / cmd swordpreview [clear] create an art-only runtime prop.
+// heathen_sword_preview is not map-spawnable: no pickup, collision or damage.
+// It uses a fixed registered/fallback asset, never an arbitrary map model path.
+
+// g_swordequip / swordselect sword|unarmed|stock: transient per-player equipment.
+// Runtime heathen_sword_held is a non-solid fixed-path hand attachment, not map-spawnable.
+// swordattack reuses timed dummy-only melee validation; blade artwork never determines damage.
+
+// Held sword frame 1 is an active visual-stroke tag; the client always renders MD2 frame 0.
+
+// swordpractice start|reset|stop: opt-in repeatable dummy training, not a map key/entity.
+// Runtime practice dummies carry an internal style marker for save/load cleanup.
+
+// Equipped sword grip follows upper-body pitch/yaw; lower-body locomotion stays upright.
+
+// Host g_sentinels 1 + g_meleetest 2 enable original hostile AI and sword hits.
+// Runtime sentinel start|stop encounters are requester-owned and removed on load.
+@PointClass size(-16 -16 -24, 16 16 32) color(208 64 48) = monster_heathen_sentinel : "Hostile sentinel (150 HP)"
+[
+    angle(integer) : "Initial facing yaw (degrees)" : 0
+]
+
+// MOUSE2/+use drives server frontal sword defense: hold to block, fresh raise
+// parries for 0.2s with a 1s rearm cooldown and 1.2s sentinel stagger.
+// Guard uses no movement/prediction flags. Held sword frame 2 is a visual guard tag.

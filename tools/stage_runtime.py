@@ -21,6 +21,7 @@ from generate_blockout import generate_assets
 from generate_runtime import generate_runtime_assets
 from import_texture import registered_imports
 from import_sky_study import registered_skies
+from static_model import registered_pilot, generate_fallback, SLOT
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_CONFIGS = ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg',
@@ -112,6 +113,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
     # Source PNGs and unrelated textures/archives are never recursively copied.
     imports = registered_imports(root / 'mygame')
     skies = registered_skies(root / 'mygame')
+    sword = registered_pilot(root / 'mygame')
 
     # Construct in a temporary sibling. Do not expose a partial runtime after
     # an input/copy/generation failure. TemporaryDirectory removes only its own
@@ -137,6 +139,10 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
                 shutil.copy2(config, game / config.name)
         generate_assets(game)
         generate_runtime_assets(game)
+        generate_fallback(game)
+        if sword:
+            for filename, data in sword[1].items():
+                (game / SLOT / filename).write_bytes(data)
         for imported, imported_files in imports:
             collection = game / 'textures/imported'
             collection.mkdir(parents=True, exist_ok=True)
@@ -167,6 +173,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
                                     'Imported materials have separate source notes below.',
                     'imported_textures': [receipt for receipt, _ in imports],
                     'sky_studies': [receipt for receipt, _ in skies],
+                    'sword_pilot': sword[0] if sword else None,
                     'files': files}
         (stage / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
         if destination.exists() or destination.is_symlink():
@@ -176,6 +183,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
     print('Map:', map_name)
     print('Registered imported textures:', len(imports))
     print('Registered sky studies:', len(skies))
+    print('Sword asset:', 'registered custom pilot' if sword else 'generated fallback (no custom pilot registered)')
     print('Host / standalone launch:', destination / 'launch-test.cmd')
     print('Join-only launch (use a separate runtime folder):', destination / 'launch-join.cmd')
     print('Verify this snapshot in-game; existing runtimes and map sources are unchanged.')

@@ -10,6 +10,22 @@ game_import_t gi;
 game_locals_t game;
 game_export_t globals;
 level_locals_t level;
+static cvar_t gate;
+static cvar_t sentinel_gate;
+cvar_t *g_sentinels=&sentinel_gate;
+cvar_t *g_meleetest=&gate;
+static cvar_t guard_gate;
+cvar_t *g_meleetestguard=&guard_gate;
+static cvar_t push_gate;
+cvar_t *g_meleetestpush=&push_gate;
+static cvar_t alternate_gate;
+cvar_t *g_meleetestalternate=&alternate_gate;
+static cvar_t debug_gate;
+cvar_t *g_meleearcdebug=&debug_gate;
+static int net_stage, messages;
+static vec3_t net_positions[9][2];
+static int expected_samples=9;
+static edict_t *requester=&edicts[1];
 static int queries, damages, links, allocations, frees, prints;
 static bool placement;
 static trace_t results[9];
@@ -22,7 +38,7 @@ static char output[2048];
 /* MELEE_MODULE */
 
 static void print(edict_t *ent,int priority,const char *fmt,...) {
-    assert(ent==&edicts[1] && priority==PRINT_HIGH); prints++;
+    assert(ent==requester && priority==PRINT_HIGH); prints++;
     va_list ap;va_start(ap,fmt);vsnprintf(output+strlen(output),sizeof(output)-strlen(output),fmt,ap);va_end(ap);
 }
 static int modelindex(const char *name) {assert(!strcmp(name,"players/male/tris.md2"));return 17;}
@@ -38,8 +54,8 @@ static void unlinkentity(edict_t *ent) { assert(ent>=edicts+11); frees++; }
 /* FREE_EDICT */
 void T_Damage(edict_t *target,edict_t *inflictor,edict_t *attacker,const vec3_t dir,
               vec3_t point,const vec3_t normal,int damage,int knockback,int flags,int mod) {
-    assert(queries==9); // All collision sampling completes BEFORE any death can remove a blocker.
-    assert(inflictor==&edicts[1] && attacker==inflictor && !target->client);
+    assert(queries==expected_samples); // All collision sampling completes BEFORE any death can remove a blocker.
+    assert(inflictor==requester && attacker==inflictor && !target->client);
     assert(damage==25 && !knockback && !flags && mod==MOD_HIT);
     assert(fabsf(VectorLength(dir)-1)<0.001f);
     assert(target->die==debris_die);
@@ -48,7 +64,7 @@ void T_Damage(edict_t *target,edict_t *inflictor,edict_t *attacker,const vec3_t 
 }
 static trace_t q_gameabi trace(const vec3_t start,const vec3_t mins,const vec3_t maxs,
                               const vec3_t end,edict_t *ignore,int mask) {
-    assert(queries<(placement ? 2 : 9) && ignore==&edicts[1]);
+    assert(queries<(placement ? 2 : 9) && ignore==requester);
     assert(mins && maxs);
     if (placement) {
         assert(mask==MASK_PLAYERSOLID);
@@ -63,9 +79,24 @@ static trace_t q_gameabi trace(const vec3_t start,const vec3_t mins,const vec3_t
     VectorCopy(start,starts[queries]);VectorCopy(end,ends[queries]);
     return results[queries++];
 }
+static void write_byte(int value) {
+    assert(value==(net_stage==0 ? svc_temp_entity : TE_BFG_LASER));
+    assert(net_stage<2);net_stage++;
+}
+static void write_position(const vec3_t position) {
+    assert(net_stage>=2 && net_stage<4 && messages<9);
+    VectorCopy(position,net_positions[messages][net_stage-2]);net_stage++;
+}
+static void multicast(const vec3_t origin,multicast_t to) {
+    assert(net_stage==4 && to==MULTICAST_PVS);
+    assert(VectorCompare(origin,net_positions[messages][0]));messages++;net_stage=0;
+}
 static void reset(void) {
     memset(edicts,0,sizeof(edicts));memset(clients,0,sizeof(clients));memset(output,0,sizeof(output));
     queries=damages=links=allocations=frees=prints=0;placement=false;
+    memset(&level,0,sizeof(level));gate.value=1;expected_samples=9;requester=&edicts[1];
+    debug_gate.value=0;guard_gate.value=0;push_gate.value=0;alternate_gate.value=0;net_stage=messages=0;
+    gi.WriteByte=write_byte;gi.WritePosition=write_position;gi.multicast=multicast;
     game.maxclients=2;globals.num_edicts=20;
     edicts[1].inuse=true;edicts[1].client=&clients[0];edicts[1].health=100;
     edicts[2].inuse=true;edicts[2].client=&clients[1];edicts[2].health=100;
@@ -130,5 +161,13 @@ int main(void) {
         if(test==4)results[1].ent=&edicts[2]; // Don't place on a teammate's head.
         G_MeleeTestTarget(&edicts[1],false);assert(!allocations);
     }
+    // Disconnect cleanup: own runtime dummy only, no traces/network/text/spawns.
+    reset();gate.value=0;edicts[11].activator=&edicts[1];edicts[12].activator=&edicts[2];
+    edicts[13].inuse=true;SP_misc_heathen_dummy(&edicts[13]); // Map fixture: no requester.
+    edicts[14].inuse=true;edicts[14].classname="other_prop";edicts[14].activator=&edicts[1];
+    G_ClearMeleeTestTargets(&edicts[1]);
+    assert(frees==1 && !edicts[11].inuse && edicts[12].inuse && edicts[13].inuse && edicts[14].inuse);
+    assert(!queries && !allocations && !messages && !prints);
+    G_ClearMeleeTestTargets(&edicts[1]);assert(frees==1); // Safe/idempotent.
     return 0;
 }

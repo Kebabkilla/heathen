@@ -63,7 +63,8 @@ class SplitBodyTests(unittest.TestCase):
         self.assertIn('cl.splitBodyBase = cl.splitBodyUpper = cl.splitBodyLower = 0;', prep)
         source = (ROOT / 'src/client/entities.c').read_text()
         packet = extract_function(source, 'static void CL_AddPacketEntities(void)')
-        self.assertIn('if (!CL_AddSplitBodyPreview(&ent, s1->number, s1->modelindex, effects) &&\n            !CL_AddRemoteBodyPreview(&ent, s1->number, s1->modelindex, effects))\n            V_AddEntity(&ent);', packet)
+        self.assertIn('CL_CacheSwordOwner(&ent, s1->number);', packet)
+        self.assertIn('memset(cl.swordOwnerDrawValid, 0, sizeof(cl.swordOwnerDrawValid));', packet)
         self.assertLess(packet.index('custom_alpha *= cl.thirdPersonAlpha;'), packet.index('CL_AddSplitBodyPreview(&ent'))
         for config in (ROOT / 'mygame').glob('*.cfg'):
             self.assertNotIn('cl_splitbodypreview', config.read_text())
@@ -71,7 +72,7 @@ class SplitBodyTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
     def test_actual_helper_copies_render_state_and_falls_back(self):
         source = (ROOT / 'src/client/entities.c').read_text()
-        function = extract_function(source, 'static void CL_ApplyLegMotionFrames(') + '\n' + extract_function(source, 'static bool CL_AddSplitBodyPreview(')
+        function = extract_function(source, 'static void CL_CacheSwordOwner(') + '\n' + extract_function(source, 'static void CL_ApplyLegMotionFrames(') + '\n' + extract_function(source, 'static bool CL_AddSplitBodyPreview(')
         harness = '#include "' + (ROOT / 'src/client/client.h').as_posix() + '"\n#include <assert.h>\n' + '''
 client_state_t cl;
 static cvar_t enabled;
@@ -116,8 +117,9 @@ int main(void) {
  assert(registrations==3 && drawcount==2);
  expected=ent; expected.model=13; VectorSet(expected.angles,0,90,0);
  assert(!memcmp(&expected,&draws[0],sizeof(expected)));
- expected.model=12; expected.angles[YAW]=120;
+ expected.model=12; expected.angles[YAW]=120; expected.angles[PITCH]=ent.angles[PITCH];
  assert(!memcmp(&expected,&draws[1],sizeof(expected)));
+ assert(cl.swordOwnerDrawValid[0] && !memcmp(&expected,&cl.swordOwnerDraw[0],sizeof(expected)));
  assert(!memcmp(&before,&ent,sizeof(ent))); // caller never mutated
  drawcount=0;
  ent.oldframe=ent.frame; // stepped pose copies remain stepped

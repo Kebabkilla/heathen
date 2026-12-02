@@ -273,6 +273,13 @@ void Think_Weapon(edict_t *ent)
         ChangeWeapon(ent);
     }
 
+    // Opt-in Heathen equipment suppresses stock firing without changing the
+    // inventory, usercmd buttons or movement prediction. Stock is the default.
+    if (G_SwordWeaponOverride(ent)) {
+        ent->client->latched_buttons &= ~BUTTON_ATTACK;
+        return;
+    }
+
     // call active weapon think routine
     if (ent->client->pers.weapon && ent->client->pers.weapon->weaponthink) {
         is_quad = (ent->client->quad_framenum > level.framenum);

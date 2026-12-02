@@ -170,3 +170,125 @@ basic Windows dummy test: initial misses, 75 HP after an in-range hit, visible
 impact particles and disappearance after further hits. Full latency/save-load/
 production-combat coverage is not inferred; the earlier targeting check remains
 accepted.
+
+After merged PR #9, [timed melee mode 2](doc/timed-melee-test.md) adds server-tick
+windup/active/recovery and whole-swing deduplication while preserving the accepted
+mode-1 test. It commits camera-converged direction at request time, traces from
+the current character eye on each active tick, and cancels on discontinuities.
+Host `g_meleetest 2` is explicitly experimental; no movement lock or final weapon
+animation is added.
+
+For the timed test, host `g_meleearcdebug 1` optionally draws short-lived,
+server-clipped sample centerlines using the engine's existing asset-free beam
+effect. Default off; geometry only, not weapon art or hit confirmation. The user
+accepted basic Windows mode-2 sample-line visibility and a single 25-damage hit
+across the timed window; mode 1 remains accepted.
+
+## Model authoring/import direction
+
+See [custom models and Blender workflow](doc/custom-models.md) before replacing
+placeholder art. The engine loads MD2/optional MD3 and has an MD5 skeletal
+replacement path, but not a direct Blender/FBX/glTF importer or a finished layered
+character controller. Keep a licensed, editable Blender master and validate one
+small isolated export before producing a full animation set. Arbitrary models
+are not currently registered/staged automatically; do not overwrite the reserved
+generated player/split meshes.
+
+Blender **5.3** is the user's reported authoring version. Modeling instructions
+must be complete-beginner, texture-guide style: exact shortcuts/menu actions,
+plain definitions, expected results and undo steps. Start with the
+[first sword exercise](doc/blender-first-sword.md), without installing exporters
+or changing game assets. Art practice is optional and does not block development.
+
+Training-fixture cleanup now also works after the host disables the melee gate
+(`cmd meleetarget clear`, after the current attack/cooldown). Disconnect removes
+only that player's runtime dummy, keeping other players' and map-authored
+fixtures. Attack/damage behavior is unchanged.
+
+The next defensive foundation is an opt-in [dummy frontal guard](doc/dummy-guard-test.md).
+Host `g_meleetestguard 1` blocks training-swing contacts within +/-60 degrees of
+the dummy's facing; side/rear contacts remain damageable. Blocked contacts are
+consumed once per swing and reported separately, without calling the damage
+path. Defaults off; no player blocking/damage or movement changes. Basic Windows
+front/rear guard behavior is accepted: damaging contacts reduced HP to 75/50,
+then a confirmed front block preserved HP 50 (`hits=0 blocked=1`). Prior
+unguarded melee remains accepted; no repeat baseline or guard check is needed.
+
+## Static sword art pipeline and game preview
+
+The [complete beginner sword follow-up](doc/blender-sword-to-game.md) now covers
+UVs, pixel painting, saving the image, export, import, staging and viewing the
+actual textured mesh in-game. `tools/blender_export_sword.py` exports selected
+static Blender meshes to bounded JSON; `tools/static_model.py` converts/registers
+one MD2/TGA sword pilot with source hashes and author/license notes. No third-party
+Blender add-on or game dependency is required. Blender 5.3 UI/export remains
+unverified here (the optional Blender API smoke check lacks sandbox system libs).
+
+Fresh staged runtimes include an original fallback sword, or explicitly stage
+the validated custom pilot at `models/heathen_sword/`. Host `g_swordpreview 1`
+enables `cmd swordpreview` and `cmd swordpreview clear`. This creates a replicated
+non-solid art prop, one per requester, cleaned up on disconnect. No held weapon,
+pickup, animation, damage or change to player/split models is implied. See the
+[code/preview checkpoint](doc/sword-preview-test.md); no art completion or repeat
+of accepted guard/melee tests is needed before further development.
+
+## Grounded training knockback
+
+Host `g_meleetestpush 1` optionally gives surviving, actually damaged dummies a
+bounded ground shove (120 units/s initial speed, 36 units maximum on level clear
+floor). Full-box sweeps stop at blockers and require walkable world/brush support;
+no player motion, stock physics/weapon change, launch, sound or new asset. Guarded
+contacts produce no new impulse. Default off; see [rules and automated coverage](doc/dummy-push-test.md).
+Development does not wait for this optional Windows smoke check.
+
+Host `g_meleetestalternate 1` optionally alternates successive completed timed
+attacks between forward and return sample order. It snapshots the choice per
+attack, preserves the same nine directions/reach/timing, resets on cancellation
+and keeps player sequences independent. Default off, no automatic attacks or
+animation/damage bonus. See [alternating sweep rules/tests](doc/alternating-melee-test.md).
+
+## Selectable imported sword (equipped prototype)
+
+The user reports their original Blender sword is now imported/visible. The
+[next equipment milestone](doc/sword-equipment.md) adds **Escape → Equipment →
+Select sword / Unarmed / Restore stock weapon**, per player. Host
+`g_swordequip 1` enables the option; `g_meleetest 2` enables its primary-attack
+timed training swings. The registered sword is held at a temporary placeholder
+hand anchor and visibly sweeps; normal +attack binds need no replacement.
+Unarmed suppresses stock firing; Stock restores the previous weapon. No persistent
+inventory/pickup or player damage is added. This is not skeletal animation or
+mesh-driven collision, and held first-person rendering remains deferred.
+
+Fresh staging explicitly prints `registered custom pilot` or `generated fallback`;
+check it before launching so the user's existing sword is used. No re-export
+is required for an already registered pilot. The new held attachment/primary
+routing now have user-confirmed local/remote sword visibility; prior guard/pose
+baselines remain accepted.
+
+## Stable grip and repeatable sword practice
+
+The [combined practice update](doc/sword-practice.md) anchors the sword to the
+exact rendered upper body/hand instead of independently interpolating the held
+prop. **Escape → Equipment → Start/reset sword practice** places an owned target,
+shows hit/block/miss and remaining-HP feedback, and safely restores a destroyed
+target after a short delay. Each player can start/stop their own session; host
+`g_swordequip 1` and `g_meleetest 2` remain required. The guest menu never changes
+server cvars. Movement prediction, authoritative reach/damage and existing art
+are unchanged. The guide provides **one** Windows update and combined live check
+for both the reported movement jitter and the completed practice-loop milestone.
+
+
+## First hostile co-op encounter and active sword defense
+
+The [combined combat update](doc/sentinel-combat.md) adds default **left-click
+attack**, a sword grip/upper body that follows look pitch, and an original
+150-HP **sentinel**. Enable host `g_sentinels 1` alongside equipment and timed
+melee, then use **Equipment → Start sentinel encounter**. It approaches visible
+live players, telegraphs a committed strike in red, and can be dodged, blocked
+with **right-click**, or briefly staggered by a fresh timed **parry**. Either
+co-op player can defeat it with six sword contacts; sword friendly fire remains
+excluded. A minimal health/control strip works with the old test HUD hidden.
+
+This is a bounded open-floor combat slice, not navigation AI, final animation,
+stamina balance, loot or persistent progression. The guide bundles one Windows
+update/checkpoint; the user has already accepted stable held-sword movement.

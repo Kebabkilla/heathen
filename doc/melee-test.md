@@ -83,6 +83,12 @@ cmd meleetarget clear
 ```
 
 Removes only that requester's runtime fixture, not anyone else's or a map dummy.
+Explicit `clear` is also allowed after the host sets `g_meleetest 0`; creating a
+new fixture still requires the gate. Existing living/connected-player, active
+attack and cooldown guards remain, so wait for the current attack to end and its
+cooldown before clearing. Disconnect automatically removes that slot's runtime
+fixtures without depending on the host gate or sending cleanup text. Other
+players' fixtures and map-authored dummies stay intact.
 `activator` tracks the requester, not `owner`: engine traces can skip owned
 entities, which would otherwise make a player's own fixture unhittable. These
 are test entities, not persistent RPG inventory/XP. Save/load has not received
@@ -153,8 +159,9 @@ Report if placement fails on an ordinary open floor or health decreases more
 than once per press. No repeat of accepted camera/pose baseline tests needed.
 
 Clean up: `cmd meleetarget clear` after the cooldown, `unbind F10` (or restore its
-old binding), `set cl_cameraaimdebug 0`. Clear fixtures **before** the host turns
-`g_meleetest` back to 0, because the gate also guards the placement command.
+old binding), `set cl_cameraaimdebug 0`. The host can turn `g_meleetest` back to 0
+before cleanup: explicit clear remains available after the attack finishes.
+Placement stays disabled; disconnect also cleans up your runtime fixture.
 
 ## Verification and limitations
 
@@ -193,3 +200,33 @@ not a hit confirmation, but no longer says `NO DAMAGE` while the separately
 enabled melee prototype can apply damage. This text-only clarification does not
 change aim, collision, rendering geometry or damage and needs no repeated live
 melee test. The non-firing `cameraaimcheck` report still correctly says no damage.
+
+## Follow-up: timed mode
+
+Host `g_meleetest 1` retains the accepted instantaneous test. The separate
+[timed mode-2 test](timed-melee-test.md) adds windup/active/recovery using game
+ticks and a whole-swing hit set. Its timing/steering behavior is opt-in and not
+inferred from the accepted mode-1 screenshots.
+
+## Fixture-cleanup follow-up
+
+The cleanup helper is shared by placement/removal and `ClientDisconnect`. It
+only frees live nonclient `misc_heathen_dummy` entities whose `activator` is the
+departing/requesting player, with no traces, spawns, damage, cleanup network
+messages or requester text. This avoids carrying a disconnected player's
+training blocker into the next occupant of that client slot. It does not alter
+save formats, attack timers, camera geometry, collision or damage rules.
+
+Compiled regressions exercise the actual disconnect path with the host gate
+off, including attack cancellation, normal logout behavior, preservation of
+other players/map dummies and idempotent fixture cleanup. Command tests verify
+clear-with-gate-off, strict arguments, retained cooldown and gated creation.
+These are automated checks, not new Windows disconnect/save-load acceptance.
+The full suite now has 116 passing tests. No repeat of accepted melee visuals
+is needed for this cleanup-only change.
+
+## Follow-up: training defense
+
+See [the dummy frontal-guard checkpoint](dummy-guard-test.md) for optional host
+`g_meleetestguard 1`. It leaves this accepted unguarded baseline enabled by
+default, adds no player damage and does not alter stock attacks or T_Damage.

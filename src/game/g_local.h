@@ -536,9 +536,46 @@ extern  cvar_t  *sv_cheats;
 extern  cvar_t  *g_aimcheck;
 extern  cvar_t  *g_cameraaimcheck;
 extern  cvar_t  *g_meleetest;
+extern  cvar_t  *g_meleetestguard;
+extern  cvar_t  *g_meleetestpush;
+extern  cvar_t  *g_meleetestalternate;
+extern  cvar_t  *g_swordpreview;
+extern  cvar_t  *g_swordequip;
+extern  cvar_t  *g_sentinels;
+extern  cvar_t  *g_meleearcdebug;
 
 int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward);
 void G_MeleeTestTarget(edict_t *ent, bool clear);
+void G_ClearMeleeTestTargets(edict_t *ent);
+void G_UpdateMeleeDummies(void);
+void G_ClearSwordPreview(edict_t *ent);
+void G_SwordPreview(edict_t *ent);
+void G_ClearSwordEquipment(edict_t *ent);
+void G_UpdateSwordEquipment(edict_t *ent);
+bool G_SwordWeaponOverride(const edict_t *ent);
+void G_SelectSword(edict_t *ent, int selection);
+typedef enum { SWORD_DEFENSE_NONE, SWORD_DEFENSE_BLOCK, SWORD_DEFENSE_PARRY } sword_defense_t;
+typedef struct {
+    bool held;
+    bool parry_live;
+    int raised_frame;
+    int ready_frame;
+} sword_guard_t;
+
+void G_RecordSwordGuard(edict_t *ent);
+void G_ClearSwordGuard(edict_t *ent);
+sword_defense_t G_CheckSwordGuard(edict_t *ent, const vec3_t attacker);
+void G_UpdateSentinels(void);
+void G_ResetSentinel(edict_t *ent);
+void G_ClearSentinels(edict_t *ent);
+void G_SentinelEncounter(edict_t *ent, bool clear);
+void SP_monster_heathen_sentinel(edict_t *ent);
+void G_StartSwordPractice(edict_t *ent);
+void G_StopSwordPractice(edict_t *ent);
+void G_UpdateSwordPractice(edict_t *ent);
+bool G_StartMeleeTest(edict_t *ent, const vec3_t forward);
+void G_UpdateMeleeTest(edict_t *ent);
+void G_CancelMeleeTest(edict_t *ent);
 void SP_misc_heathen_dummy(edict_t *ent);
 extern  cvar_t  *g_posecheck;
 extern  cvar_t  *g_posebroadcast;
@@ -896,6 +933,41 @@ typedef struct {
     vec3_t      origin;
 } server_pose_t;
 
+// Private server-tick training attack. Slot IDs are conservative per-swing
+// deduplication: even a replacement dummy in the same slot is not hit twice.
+typedef struct {
+    bool        active;
+    int         start_frame;
+    int         last_frame;
+    int         spawn_frame;
+    vec3_t      direction;
+    vec3_t      origin;
+    int         hit_numbers[9];
+    int         hit_count; // Unique contacts, including blocks.
+    int         blocked_count;
+    bool        alternating; // Snapshotted at request, not a network aim field.
+    bool        reverse;
+} melee_test_attack_t;
+
+// Existing dummy style field marks runtime practice fixtures for load cleanup.
+#define SWORD_PRACTICE_STYLE 0x4850
+
+typedef struct {
+    bool active;
+    bool waiting;
+    bool blocked_notice;
+    int retry_frame;
+    int spawn_frame;
+    vec3_t anchor;
+    float yaw;
+} sword_practice_t;
+
+typedef enum {
+    SWORD_EQUIP_STOCK,
+    SWORD_EQUIP_SWORD,
+    SWORD_EQUIP_UNARMED
+} sword_equipment_t;
+
 struct gclient_s {
     // known to server
     player_state_t  ps;             // communicated by server to clients
@@ -980,6 +1052,11 @@ struct gclient_s {
     edict_t     *chase_target;      // player we are chasing
     bool        update_chase;       // need to update chase info?
 
+    sword_guard_t sword_guard; // Transient usercmd-driven frontal defense.
+    sword_practice_t sword_practice; // Transient session, never serialized.
+    sword_equipment_t sword_selection; // Transient override, not inventory.
+    melee_test_attack_t melee_attack;
+    bool        melee_next_reverse; // Completed timed sweeps alternate when opted in.
     bool        melee_swung; // Temporary dummy-only test cooldown, never saved.
     int         melee_swing_frame;
     bool        cameraaim_reported; // Diagnostic cooldown only, never saved.
@@ -989,6 +1066,19 @@ struct gclient_s {
     bool        pose_reported;
     int         pose_report_frame;
 };
+
+// Central-update AI, deliberately transient: loads restart in a safe idle.
+#define SENTINEL_RUNTIME_STYLE 0x4853
+typedef enum { SENTINEL_IDLE, SENTINEL_WINDUP, SENTINEL_RECOVER, SENTINEL_STAGGER } sentinel_phase_t;
+typedef struct {
+    sentinel_phase_t phase;
+    int phase_frame;
+    int last_frame;
+    int target_spawn;
+    int owner_spawn;
+    vec3_t home;
+    vec3_t direction;
+} sentinel_state_t;
 
 struct edict_s {
     entity_state_t  s;
@@ -1081,6 +1171,7 @@ struct edict_s {
     int         fly_sound_debounce_framenum;    // move to clientinfo
     int         last_move_framenum;
 
+    sentinel_state_t sentinel;
     int         health;
     int         max_health;
     int         gib_health;
