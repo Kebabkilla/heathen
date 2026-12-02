@@ -276,7 +276,9 @@ emission and a returning wall-bouncing throw.
 
 Stealth, daggers, bows/crossbows and increased mobility. No innate physical or
 magical resistance. **Active dodge with deterministic i-frames**, not random
-evasion. Dodge cost/timing upgrades remain to be balanced.
+evasion. The user subsequently confirmed that the current roll remains
+**cooldown-only**, without a Focus cost or a separate Stamina pool. Timing
+upgrades and future abilities remain to be balanced.
 
 **Latest resource direction:** Focus pays for entering stealth, precision/sniper
 shots and selected abilities; it does not regenerate in combat. A possible Combo
@@ -403,9 +405,10 @@ None of those recommendations is an approved travel mechanic yet.
   physics dependency; authored settling can be prototyped first.
 - Carry/move bodies; bind stunned/unconscious enemies. Define consciousness,
   recovery and quest safety before allowing permanent immobilization.
-- Persistent inventory, storage, alchemy, shops, dialogue and quest flags are
-  future systems. Current slot-based host-save character persistence is not an
-  account system or a complete inventory/quest implementation.
+- A bounded healing-supply inventory and shared loot-bag loop now exist; storage,
+  alchemy, shops, general equipment ownership, dialogue and quest flags remain
+  future systems. Slot-based host-save persistence is not an account system or
+  a complete inventory/quest implementation.
 
 Host authority remains in `src/game/` for HP, XP, resources, inventory and damage.
 Client rendering is presentation; it must not declare hits, evades, item ownership
@@ -535,12 +538,24 @@ version 9 / 0x101 saves migrate to 10 / 0x102 without changing class/XP/ranks.
 No costs were applied to basic melee, Warrior guard or Rogue roll. See
 [Mage resources](mage-resources.md) for tested rules and save boundaries.
 
+### Current inventory slice: shared loot and healing supplies
+
+The independent first inventory loop is implemented: one eligible sentinel death
+can drop one original generated bag; players inspect/collect a nearby visible
+shared bag and carry up to nine healing draughts. Each restores up to 25 HP,
+without exceeding maximum health or canceling attacks/rolls. Shared contents are
+claimed once; full inventories leave the bag for a companion. This is a bounded
+prototype policy, not final rare-loot allocation or crafting balance. Per-player
+supplies and level bag contents persist in schema 11 / 0x103, with readers for
+both 9 / 0x101 and 10 / 0x102. See [loot and supplies](loot-and-supplies.md).
+
 ### Proposed subsequent order (recommendation)
 
 1. Remaining per-class resource prototypes with measured costs/regen and saved-state
    policy, followed by a decision on class progression and prototype-rank migration.
-2. Searchable loot bags, inventory/storage and explicit save round trips; one
-   ingredient/consumable loop before large crafting/shop systems.
+2. Extend the initial loot/consumable loop into storage and ingredient/crafting
+   interactions; do not pretend the current single-item supply count is a full
+   equipment/inventory grid or final shop economy.
 3. Opening-village vertical slice: home, dog interaction, neighbor quest, farm
    bugs, tutorial, chest and a return path, with shared co-op quest credit.
 4. Dialogue/quest state and evolving hub persistence, then vessel travel and a
@@ -548,8 +563,9 @@ No costs were applied to basic melee, Warrior guard or Rogue roll. See
 5. Prediction-aware traversal/grapple prototype; one approved class interaction
    at a time. Later class skills, biomes and bosses grow from these tested pieces.
 
-The Mage pool/restoration questions are resolved and implemented above. Rogue
-roll spending remains an explicit open point: Focus is assigned to stealth and
-precision while Combo is only a candidate replacement for Stamina. Do not silently
-make a defensive roll consume Focus or create a new Stamina bar. Existing shared
-ranks remain intact until an explicit migration policy is agreed.
+The Mage pool/restoration questions are resolved and implemented above. The user
+also resolved Rogue roll spending: **cooldown-only**, no Focus charge and no new
+Stamina bar. Focus remains assigned to future stealth/precision; Combo is still
+a candidate earned-combat system rather than a finalized class tree. Existing
+Might/Fortitude/Technique ranks remain intact until an explicit shared-rank /
+class-progression migration policy is agreed.

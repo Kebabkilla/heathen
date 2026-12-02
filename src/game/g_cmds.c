@@ -1319,6 +1319,8 @@ void ClientCommand(edict_t *ent)
         Cmd_MeleeTest_f(ent);
     else if (Q_stricmp(cmd, "meleetarget") == 0)
         Cmd_MeleeTarget_f(ent);
+    else if (Q_stricmp(cmd, "supplies") == 0)
+        G_SuppliesCommand(ent);
     else if (Q_stricmp(cmd, "character") == 0)
         G_CharacterCommand(ent);
     else if (Q_stricmp(cmd, "sentinel") == 0)

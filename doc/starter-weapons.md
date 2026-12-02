@@ -2,7 +2,9 @@
 
 > The subsequent [Mage-resource slice](mage-resources.md) implements the user's
 > Concentration/both-floor choices and updates the save schema to 10 / 0x102,
-> with a backward reader for 9 / 0x101. Weapon behavior below is unchanged.
+> with a backward reader for 9 / 0x101. The subsequent
+> [loot/supply update](loot-and-supplies.md) uses 11 / 0x103 and reads both older
+> versions. Weapon behavior below is unchanged.
 
 The user authorized merging PR11 and continuing without routine checkpoint
 pauses. PR11 was merged as `04f2a3a19b6507e4e3d10c8a6cc31b5a6db6daf2`.

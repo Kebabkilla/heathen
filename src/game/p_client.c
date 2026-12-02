@@ -1052,6 +1052,7 @@ static void PutClientInServer(edict_t *ent)
     client_persistant_t saved;
     heathen_character_t character;
     mage_resources_t mage_resources;
+    int healing_draughts;
     bool        pose_subscribed;
     client_respawn_t    resp;
     vec3_t temp, temp2;
@@ -1068,6 +1069,7 @@ static void PutClientInServer(edict_t *ent)
     memcpy(userinfo, client->pers.userinfo, sizeof(userinfo));
     character = client->pers.character;
     mage_resources = client->pers.mage_resources;
+    healing_draughts = client->pers.healing_draughts;
 
     // deathmatch wipes most client data every spawn
     if (deathmatch->value) {
@@ -1107,6 +1109,8 @@ static void PutClientInServer(edict_t *ent)
     // come from this player immediately before death, not that old snapshot.
     client->pers.character = character;
     client->pers.mage_resources = mage_resources;
+    client->pers.healing_draughts = Q_clip(healing_draughts, 0, HEATHEN_DRAUGHT_CAP);
+    client->resp.coop_respawn.healing_draughts = client->pers.healing_draughts;
     G_ValidateMageResources(&client->pers.mage_resources);
     client->resp.coop_respawn.mage_resources = client->pers.mage_resources;
     G_ValidateCharacter(&client->pers.character);
@@ -1510,6 +1514,7 @@ void ClientDisconnect(edict_t *ent)
     memset(&ent->client->pers.mage_resources, 0, sizeof(ent->client->pers.mage_resources));
     memset(&ent->client->resp.coop_respawn.mage_resources, 0, sizeof(ent->client->resp.coop_respawn.mage_resources));
     ent->client->mage_resource_tick = 0;
+    ent->client->pers.healing_draughts = ent->client->resp.coop_respawn.healing_draughts = 0;
     memset(&ent->client->pers.character, 0, sizeof(ent->client->pers.character));
     memset(&ent->client->resp.coop_respawn.character, 0, sizeof(ent->client->resp.coop_respawn.character));
 

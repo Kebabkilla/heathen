@@ -1,5 +1,10 @@
 # Mage resources — first spending and persistence slice
 
+> The subsequent [loot/supply update](loot-and-supplies.md) advances current saves
+> to 11 / 0x103, preserving readers for both this slice's 10 / 0x102 and 9 / 0x101.
+> Mage spending/restoration is unchanged. The user also confirmed that Rogue
+> rolling remains cooldown-only, with no Focus cost or separate Stamina bar.
+
 ## Author decisions
 
 The user explicitly chose:

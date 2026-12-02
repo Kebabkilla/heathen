@@ -187,6 +187,7 @@ void G_CharacterKilled(edict_t *target, edict_t *attacker)
         if (!isfinite(target->s.origin[i]))
             return;
     target->count = 1; // Saved sentinel-only death receipt, before any free/reuse.
+    G_DropSentinelLoot(target);
     for (int i = 1; i <= game.maxclients; i++) {
         edict_t *player = &g_edicts[i];
         heathen_character_t *character;

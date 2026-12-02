@@ -108,3 +108,12 @@
 // Each living active Mage restores +1/s to each pool only while below 10.
 // Per-player host saves now schema 10/0x102; reads previous 9/0x101 once with full pools.
 // Basic melee, Warrior guard and Rogue roll remain resource-free; no new map keys.
+
+// Author confirmed Rogue roll is cooldown-only: no Focus cost / new Stamina pool.
+// g_lootbags 1 (isolated launcher default) enables a bounded shared supply loop.
+// Eligible sentinel defeat: at most one original runtime bag with one healing draught.
+// No new map entity/key: heathen_loot_bag has no spawn entry or callback pointer.
+// Inventory menu / supplies status|inspect|take|use: visible nearby shared pickup,
+// one claim, 9 carried maximum, +25 HP capped at actual maximum, no recovery cancel.
+// Safe world/brush-supported drop; 32-bag cap; optional drop never exhausts edicts.
+// Current saves 11/0x103 read 9/0x101 and 10/0x102; player supplies and bag contents saved.

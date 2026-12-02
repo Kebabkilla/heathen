@@ -385,3 +385,22 @@ previous **9 / 0x101** progression saves. New saves preserve zero/partial reserv
 respawn does not refill from an old co-op snapshot. Back up old runtimes/saves and
 do not downgrade new saves. The guide records limits, tests and the usual
 main-launcher-only update. No guest launch or map rebuild is required.
+
+
+## Shared loot and healing supplies
+
+The [first inventory loop](doc/loot-and-supplies.md) adds original sentinel loot
+bags and **Escape → Inventory** actions to inspect, collect and use healing
+draughts. Shared bag contents can only be claimed once. Each player carries up
+to nine draughts; one restores up to 25 HP without exceeding maximum health or
+canceling attack/roll recovery. Drops and pickup are floor/range/visibility checked.
+
+Supplies persist per player; bag contents persist in saved levels. Current saves
+are **11 / 0x103**, with readers for both **9 / 0x101** and **10 / 0x102**.
+The original character data and exact Mage reserves are preserved. Old runtimes
+and saves should remain backups; do not downgrade new saves. The generated bag
+uses an isolated runtime model/skin slot; no map rebuild or guest launch is needed.
+This is not yet crafting, shops, storage, an equipment grid or online accounts.
+
+The user also confirmed: **Rogue rolling stays cooldown-only**. No Focus charge
+or separate Rogue Stamina pool was added. Shared prototype ranks remain unchanged.

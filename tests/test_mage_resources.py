@@ -123,7 +123,7 @@ int main(void) {
  reset();gi.error=fail;gi.FreeTags=free_tags;gi.TagMalloc=tag_malloc;game.csr.max_edicts=16;
  // Exact previous client codec, two different characters, no resource extension.
  clients[0].pers.character=(heathen_character_t){3,600,1,1,1};clients[1].pers.character=(heathen_character_t){2,100,1,0,0};
- FILE *f=fopen(path,"wb");assert(f);write_int(f,SAVE_MAGIC1);write_int(f,SAVE_PREVIOUS);
+ FILE *f=fopen(path,"wb");assert(f);write_int(f,SAVE_MAGIC1);write_int(f,SAVE_CHARACTER);
  write_fields(f,gamefields,&game);write_fields(f,clientfields,&clients[0]);write_fields(f,clientfields,&clients[1]);fclose(f);
  ReadGame(path);assert(game.clients[0].pers.character.xp==600 && game.clients[1].pers.character.xp==100);
  for(int i=0;i<2;i++)assert(game.clients[i].pers.mage_resources.mana==100 && game.clients[i].pers.mage_resources.concentration==100);
@@ -164,8 +164,8 @@ int main(void) {
 
     def test_authority_no_movement_change_and_backward_reader_boundaries(self):
         save = (ROOT / 'src/game/g_save.c').read_text()
-        self.assertIn('#define SAVE_VERSION    10', save)
-        self.assertIn('#define SAVE_VERSION    0x102', save)
+        self.assertIn('#define SAVE_PREVIOUS   10', save)
+        self.assertIn('#define SAVE_PREVIOUS   0x102', save)
         read_level = extract_function(save, 'void ReadLevel(')
         self.assertIn('i != SAVE_VERSION && i != SAVE_PREVIOUS', read_level)
         for filename in ('g_spawn.c', 'g_save.c'):

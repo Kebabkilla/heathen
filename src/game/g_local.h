@@ -548,6 +548,7 @@ extern  cvar_t  *g_progression;
 extern  cvar_t  *g_rogueevade;
 extern  cvar_t  *g_combatdefaults;
 extern  cvar_t  *g_magerepulse;
+extern  cvar_t  *g_lootbags;
 extern  cvar_t  *g_meleearcdebug;
 
 int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward);
@@ -583,6 +584,9 @@ void G_UpdateClassDefense(edict_t *ent);
 bool G_RogueRolling(const edict_t *ent);
 bool G_RepelSentinel(edict_t *ent);
 sword_defense_t G_CheckSwordGuard(edict_t *ent, const vec3_t attacker);
+void G_DropSentinelLoot(edict_t *target);
+void G_UpdateSupplies(void);
+void G_SuppliesCommand(edict_t *ent);
 void G_UpdateSentinels(void);
 void G_ResetSentinel(edict_t *ent);
 void G_ClearSentinels(edict_t *ent);
@@ -886,6 +890,8 @@ void ReadLevel(const char *filename);
 #define ANIM_DEATH      5
 #define ANIM_REVERSE    6
 
+#define HEATHEN_DRAUGHT_CAP 9
+
 #define CHARACTER_MAX_LEVEL 10
 #define CHARACTER_MAX_XP 4500
 #define CHARACTER_MAX_RANK 5
@@ -915,6 +921,7 @@ typedef struct {
 
     heathen_character_t character; // Host-save/session persistence, not an account.
     mage_resources_t mage_resources;
+    int healing_draughts; // Separate bounded inventory; not stock ammo/item slots.
 
     bool        connected;  // a loadgame will leave valid entities that
                             // just don't have a connection yet

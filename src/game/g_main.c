@@ -77,6 +77,7 @@ cvar_t  *g_progression;
 cvar_t  *g_rogueevade;
 cvar_t  *g_combatdefaults;
 cvar_t  *g_magerepulse;
+cvar_t  *g_lootbags;
 cvar_t  *g_meleearcdebug;
 cvar_t  *g_posecheck;
 cvar_t  *g_posebroadcast;
@@ -167,6 +168,7 @@ static void InitGame(void)
     g_rogueevade = gi.cvar("g_rogueevade", "0", 0);
     g_combatdefaults = gi.cvar("g_combatdefaults", "0", 0);
     g_magerepulse = gi.cvar("g_magerepulse", "0", 0);
+    g_lootbags = gi.cvar("g_lootbags", "0", 0);
     g_meleearcdebug = gi.cvar("g_meleearcdebug", "0", 0);
     g_posecheck = gi.cvar("g_posecheck", "0", 0);
     g_posebroadcast = gi.cvar("g_posebroadcast", "0", 0);
@@ -368,6 +370,7 @@ static void ClientEndServerFrames(void)
     }
     G_UpdateMeleeDummies();
     G_UpdateSentinels();
+    G_UpdateSupplies();
     G_SendPlayerPoses();
 }
 

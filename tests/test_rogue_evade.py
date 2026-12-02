@@ -171,8 +171,8 @@ int main(void) {
         save = (ROOT / 'src/game/g_save.c').read_text()
         fields = save.split('static const save_field_t clientfields[] = {')[1].split('};', 1)[0]
         self.assertNotIn('sword_guard', fields)
-        self.assertIn('#define SAVE_PREVIOUS   9', save)
-        self.assertIn('#define SAVE_PREVIOUS   0x101', save)
+        self.assertIn('#define SAVE_CHARACTER  9', save)
+        self.assertIn('#define SAVE_CHARACTER  0x101', save)
         for filename in ('g_spawn.c', 'g_save.c'):
             text = (ROOT / 'src/game' / filename).read_text()
             self.assertIn('memset(&game.clients[i].sword_guard, 0,', text)

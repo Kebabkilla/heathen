@@ -30,6 +30,7 @@ static trace_t q_gameabi trace_mock(const vec3_t start, const vec3_t mins, const
     t.fraction = occluded[end[0] == 100 ? 1 : 0] ? .5f : 1;
     return t;
 }
+void G_DropSentinelLoot(edict_t *target) {}
 /* CHARACTER */
 static void reset(void)
 {

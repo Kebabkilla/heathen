@@ -12,6 +12,7 @@ begin main
     title "Heathen's Fate"
     action "Character" pushmenu character
     action "Equipment" pushmenu equipment
+    action "Inventory" pushmenu supplies
     action "Options" pushmenu options
     action "Close" forcemenuoff
 end
@@ -20,6 +21,7 @@ begin game
     title "Heathen's Fate"
     action "Character" pushmenu character
     action "Equipment" pushmenu equipment
+    action "Inventory" pushmenu supplies
     action "Options" pushmenu options
     action "Resume" forcemenuoff
 end
@@ -28,6 +30,15 @@ begin options
     title "Options"
     action "Camera" pushmenu camera
     action "Back" popmenu
+end
+
+begin supplies
+    title "Inventory"
+    action "Show supplies" cmd supplies status
+    action "Inspect nearby loot" cmd supplies inspect
+    action "Take nearby loot" cmd supplies take
+    action "Use healing draught" cmd supplies use
+    action "Resume" forcemenuoff
 end
 
 begin equipment

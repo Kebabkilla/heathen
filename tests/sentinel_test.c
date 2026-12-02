@@ -90,6 +90,7 @@ int G_CharacterSwordDamage(const edict_t *ent,int base) { return base; }
 int G_CharacterIncomingDamage(const edict_t *ent,int base) { return base; }
 int G_CharacterParryFrames(const edict_t *ent) { return BASE_FRAMERATE; }
 void G_CharacterKilled(edict_t *target,edict_t *attacker) {}
+void G_DropSentinelLoot(edict_t *target) {}
 /* ANGLES */
 /* MELEE */
 /* SENTINEL */

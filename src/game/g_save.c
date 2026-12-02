@@ -444,6 +444,13 @@ static const save_field_t resourcefields[] = {
 #undef _OFS
 };
 
+static const save_field_t supplyfields[] = {
+#define _OFS CLOFS
+    I(pers.healing_draughts),
+    {0}
+#undef _OFS
+};
+
 static const save_field_t gamefields[] = {
 #define _OFS GLOFS
     SZ(helpmessage1, 512),
@@ -822,11 +829,13 @@ static void read_fields(gzFile f, const save_field_t *fields, void *base)
 #define SAVE_MAGIC1     MakeLittleLong('S','S','V','1')
 #define SAVE_MAGIC2     MakeLittleLong('S','A','V','1')
 #if USE_NEW_GAME_API
-#define SAVE_VERSION    0x102
-#define SAVE_PREVIOUS   0x101
+#define SAVE_VERSION    0x103
+#define SAVE_PREVIOUS   0x102
+#define SAVE_CHARACTER  0x101
 #else
-#define SAVE_VERSION    10
-#define SAVE_PREVIOUS   9
+#define SAVE_VERSION    11
+#define SAVE_PREVIOUS   10
+#define SAVE_CHARACTER  9
 #endif
 
 static void check_gzip(int magic)
@@ -874,6 +883,8 @@ void WriteGame(const char *filename, qboolean autosave)
         G_ValidateMageResources(&game.clients[i].pers.mage_resources);
         write_fields(f, clientfields, &game.clients[i]);
         write_fields(f, resourcefields, &game.clients[i]);
+        game.clients[i].pers.healing_draughts = Q_clip(game.clients[i].pers.healing_draughts, 0, HEATHEN_DRAUGHT_CAP);
+        write_fields(f, supplyfields, &game.clients[i]);
     }
 
     if (gzclose(f))
@@ -902,7 +913,7 @@ void ReadGame(const char *filename)
 
     i = read_int(f);
     version = i;
-    if (i != SAVE_VERSION && i != SAVE_PREVIOUS) {
+    if (i != SAVE_VERSION && i != SAVE_PREVIOUS && i != SAVE_CHARACTER) {
         gzclose(f);
         gi.error("Savegame from different version (got %d, expected %d)", i, SAVE_VERSION);
     }
@@ -927,8 +938,12 @@ void ReadGame(const char *filename)
     for (i = 0; i < game.maxclients; i++) {
         read_fields(f, clientfields, &game.clients[i]);
         memset(&game.clients[i].pers.mage_resources, 0, sizeof(game.clients[i].pers.mage_resources));
-        if (version == SAVE_VERSION)
+        if (version != SAVE_CHARACTER)
             read_fields(f, resourcefields, &game.clients[i]);
+        game.clients[i].pers.healing_draughts = 0;
+        if (version == SAVE_VERSION)
+            read_fields(f, supplyfields, &game.clients[i]);
+        game.clients[i].pers.healing_draughts = Q_clip(game.clients[i].pers.healing_draughts, 0, HEATHEN_DRAUGHT_CAP);
         G_ValidateMageResources(&game.clients[i].pers.mage_resources);
         game.clients[i].mage_resource_tick = 0;
         G_ValidateCharacter(&game.clients[i].pers.character);
@@ -1042,7 +1057,7 @@ void ReadLevel(const char *filename)
     }
 
     i = read_int(f);
-    if (i != SAVE_VERSION && i != SAVE_PREVIOUS) {
+    if (i != SAVE_VERSION && i != SAVE_PREVIOUS && i != SAVE_CHARACTER) {
         gzclose(f);
         gi.error("Savegame from different version (got %d, expected %d)", i, SAVE_VERSION);
     }
