@@ -7,7 +7,7 @@ static bool Sword_Active(const edict_t *ent)
 {
     if (!ent->inuse || !ent->client || !ent->client->pers.connected ||
         ent->health <= 0 || ent->deadflag || ent->client->resp.spectator ||
-        ent->client->ps.pmove.pm_type != PM_NORMAL || level.intermission_framenum)
+        !PM_PlayerMovement(ent->client->ps.pmove.pm_type) || level.intermission_framenum)
         return false;
     for (int i = 0; i < 3; i++)
         if (!isfinite(ent->s.origin[i]) || !isfinite(ent->client->v_angle[i]))
@@ -63,10 +63,11 @@ void G_SelectSword(edict_t *ent, int selection)
         gi.cprintf(ent, PRINT_HIGH, "Equipment disabled; host must set g_swordequip 1.\n");
         return;
     }
-    if (client->melee_attack.active || client->grenade_framenum || client->weaponstate == WEAPON_FIRING) {
+    if (client->melee_attack.active || client->ps.pmove.pm_type == PM_HEATHEN_ROLL || client->grenade_framenum || client->weaponstate == WEAPON_FIRING) {
         gi.cprintf(ent, PRINT_HIGH, "Finish the current attack before changing equipment.\n");
         return;
     }
+    client->sword_initialized = true;
     if (selection == client->sword_selection)
         return;
     G_StopSwordPractice(ent);
@@ -74,7 +75,7 @@ void G_SelectSword(edict_t *ent, int selection)
     client->sword_selection = (sword_equipment_t)selection;
     G_UpdateSwordEquipment(ent);
     gi.cprintf(ent, PRINT_HIGH, "Equipment: %s.\n",
-               selection == SWORD_EQUIP_SWORD ? "sword (primary: timed melee; secondary: guard)" :
+               selection == SWORD_EQUIP_SWORD ? "sword (primary: timed melee; secondary: defense)" :
                selection == SWORD_EQUIP_UNARMED ? "unarmed (no attack yet)" : "stock weapon restored");
 }
 
@@ -87,6 +88,10 @@ void G_UpdateSwordEquipment(edict_t *ent)
 
     if (!client)
         return;
+    if (!client->sword_initialized && g_combatdefaults->value && g_swordequip->value && Sword_Active(ent)) {
+        client->sword_initialized = true;
+        client->sword_selection = SWORD_EQUIP_SWORD;
+    }
     if (!G_SwordWeaponOverride(ent) || !g_swordequip->value || !Sword_Active(ent)) {
         G_ClearSwordEquipment(ent);
         return;
@@ -121,7 +126,7 @@ void G_UpdateSwordEquipment(edict_t *ent)
     angles[YAW] = client->v_angle[YAW];
     body_pitch = (client->v_angle[PITCH] > 180 ? client->v_angle[PITCH] - 360 : client->v_angle[PITCH]) / 3;
     pitch = body_pitch;
-    if (client->melee_attack.active) {
+    if (client->melee_attack.active && !client->melee_attack.defense_cancelled) {
         const melee_test_attack_t *attack = &client->melee_attack;
         int age = level.framenum - attack->start_frame;
         float side = attack->reverse ? -1 : 1;
@@ -145,7 +150,7 @@ void G_UpdateSwordEquipment(edict_t *ent)
                                hypotf(attack->direction[0], attack->direction[1]))) * stroke;
         pitch += body_pitch * (1 - stroke);
     }
-    held->s.frame = client->melee_attack.active ? 1 : client->sword_guard.held ? 2 : 0;
+    held->s.frame = client->melee_attack.active && !client->melee_attack.defense_cancelled ? 1 : client->sword_guard.held ? 2 : 0;
     if (held->s.frame == 2)
         pitch += 35;
     // Grip follows the current upper body even while blade facing is committed.

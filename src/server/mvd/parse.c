@@ -620,7 +620,7 @@ static void MVD_PlayerToEntityStates(mvd_t *mvd)
         }
 
         mvd->numplayers++;
-        if (player->ps.pmove.pm_type != PM_NORMAL) {
+        if (!PM_PlayerMovement(player->ps.pmove.pm_type)) {
             continue;   // can be out of sync, in this case
                         // server should provide valid data
         }

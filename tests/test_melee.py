@@ -39,8 +39,8 @@ class MeleeTests(unittest.TestCase):
         self.assertIn('G_FreeEdict(self)', callback)
         self.assertNotIn('Throw', callback)
         for path in (ROOT / 'mygame').glob('*.cfg'):
-            self.assertNotIn('g_meleetest', path.read_text())
-            self.assertNotIn('meleetest', path.read_text())
+            self.assertEqual('set g_meleetest 2' in path.read_text(), path.name == 'heathen-test.cfg')
+            self.assertNotIn('cmd meleetest', path.read_text())
 
     @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
     def test_actual_fan_collection_dummy_damage_and_bounded_placement(self):
@@ -255,7 +255,7 @@ int main(void) {
         saved = (ROOT / 'src/game/g_save.c').read_text().split('static const save_field_t clientfields[] = {')[1].split('};', 1)[0]
         self.assertNotIn('melee_next_reverse', saved)
         for path in (ROOT / 'mygame').glob('*.cfg'):
-            self.assertNotIn('g_meleetestalternate', path.read_text())
+            self.assertEqual('set g_meleetestalternate 1' in path.read_text(), path.name == 'heathen-test.cfg')
         harness = (ROOT / 'tests/melee_test.c').read_text().split('int main(void)')[0]
         harness += (ROOT / 'tests/melee_alternate_test.c').read_text()
         harness = harness.replace('../src/game/g_local.h', str(ROOT / 'src/game/g_local.h'))

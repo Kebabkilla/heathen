@@ -1,5 +1,14 @@
 # First hostile co-op combat encounter
 
+**Accepted:** the user reports “everything is good - both host and client”
+after this combined checkpoint (screenshots 104–105). PR #10 was authorized
+and merged as `d53597d77d117918a23ee9eadaee0d07689acacb`. The screenshots show
+the in-game scene, sword and health/control strip; the user's report supplies
+the host/client acceptance. This is not a packet-loss or save/load acceptance.
+
+**Next development:** [server-owned character progression](character-progression.md).
+The instructions below remain the accepted combat baseline.
+
 The user accepted the stable held-sword movement and reports the previous
 checkpoint is fine. This development batch adds default left-click, pitched
 upper-body/hand follow, and the first original hostile combat opponent. It is
@@ -163,6 +172,6 @@ client attachment/input, camera snapshot, repeatable practice, sentinel
 AI/defense, real two-way damage, and health strip. `git diff --check` passes.
 No generated models, binaries or build directories are committed.
 
-Live Windows/BSP collision, visual look-pitch/defense, latency and save/load
-round-trip acceptance remain unclaimed. The new guide does not turn automated
-mocks into a claim of live gameplay acceptance.
+The user has since accepted this checkpoint on host and client (see the note
+above). No separate latency, packet-loss or save/load round-trip acceptance is
+claimed. Automated mocks and screenshots alone are not proof of those cases.

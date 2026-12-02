@@ -89,7 +89,9 @@ int main(void) {
     Cmd_SwordPreview_f(&edicts[1]);assert(frees==2);
     // Actual disconnect cancels attack and removes only the owned preview.
     level.framenum=18;gate.value=1;args=1;Cmd_SwordPreview_f(&edicts[1]);assert(edicts[11].inuse);
+    clients[0].pers.character.xp=600;clients[1].pers.character.xp=300;
     gate.value=0;clients[0].melee_attack.active=true;ClientDisconnect(&edicts[1]);
+    assert(!clients[0].pers.character.xp && clients[1].pers.character.xp==300);
     assert(frees==3 && cancels==1 && !edicts[1].inuse && !clients[0].pers.connected);
     assert(!clients[0].melee_attack.active && unlinks==1);
     assert(edicts[12].inuse && edicts[13].inuse && edicts[14].inuse && edicts[2].inuse);

@@ -73,6 +73,10 @@ cvar_t  *g_meleetestalternate;
 cvar_t  *g_swordpreview;
 cvar_t  *g_swordequip;
 cvar_t  *g_sentinels;
+cvar_t  *g_progression;
+cvar_t  *g_rogueevade;
+cvar_t  *g_combatdefaults;
+cvar_t  *g_magerepulse;
 cvar_t  *g_meleearcdebug;
 cvar_t  *g_posecheck;
 cvar_t  *g_posebroadcast;
@@ -159,6 +163,10 @@ static void InitGame(void)
     g_swordpreview = gi.cvar("g_swordpreview", "0", 0);
     g_swordequip = gi.cvar("g_swordequip", "0", 0);
     g_sentinels = gi.cvar("g_sentinels", "0", 0);
+    g_progression = gi.cvar("g_progression", "0", 0);
+    g_rogueevade = gi.cvar("g_rogueevade", "0", 0);
+    g_combatdefaults = gi.cvar("g_combatdefaults", "0", 0);
+    g_magerepulse = gi.cvar("g_magerepulse", "0", 0);
     g_meleearcdebug = gi.cvar("g_meleearcdebug", "0", 0);
     g_posecheck = gi.cvar("g_posecheck", "0", 0);
     g_posebroadcast = gi.cvar("g_posebroadcast", "0", 0);
@@ -344,9 +352,11 @@ static void ClientEndServerFrames(void)
         ent = g_edicts + 1 + i;
         if (!ent->inuse || !ent->client)
             continue;
+        G_UpdateCharacter(ent);
         ClientEndServerFrame(ent);
         G_UpdateMeleeTest(ent);
         G_UpdateSwordEquipment(ent);
+        G_UpdateClassDefense(ent);
     }
     // Restore practice fixtures only after every player's attack group, never
     // halfway through another player's contact collection.

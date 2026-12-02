@@ -684,7 +684,7 @@ static void emit_gamestate(void)
         if ((j = es->number) != 0) {
             if (i <= svs.maxclients) {
                 ps = &mvd.players[i - 1];
-                if (PPS_INUSE(ps) && ps->pmove.pm_type == PM_NORMAL) {
+                if (PPS_INUSE(ps) && PM_PlayerMovement(ps->pmove.pm_type)) {
                     flags |= MSG_ES_FIRSTPERSON;
                 }
             }
@@ -778,7 +778,7 @@ static void emit_frame(void)
         oldps = NULL; // shut up compiler
         if (i <= svs.maxclients) {
             oldps = &mvd.players[i - 1];
-            if (PPS_INUSE(oldps) && oldps->pmove.pm_type == PM_NORMAL) {
+            if (PPS_INUSE(oldps) && PM_PlayerMovement(oldps->pmove.pm_type)) {
                 // do not waste bandwidth on origin/angle updates,
                 // client will recover them from player state
                 flags |= MSG_ES_FIRSTPERSON;

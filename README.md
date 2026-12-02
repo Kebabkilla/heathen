@@ -292,3 +292,64 @@ excluded. A minimal health/control strip works with the old test HUD hidden.
 This is a bounded open-floor combat slice, not navigation AI, final animation,
 stamina balance, loot or persistent progression. The guide bundles one Windows
 update/checkpoint; the user has already accepted stable held-sword movement.
+
+
+## Character progression foundation
+
+PR #10's combat checkpoint is user-accepted on host and client and merged.
+The [next character milestone](doc/character-progression.md) adds host-owned
+Warrior/Rogue/Mage identity, shared nearby sentinel XP, levels, and spendable
+Might/Fortitude/Technique ranks. Host `g_progression 1` opts in; **Escape →
+Character** shows status and choices. Character identity is groundwork: distinct
+class ability kits and persistent account/inventory systems are not claimed.
+Progress survives co-op respawn, map travel and host saves, not unauthenticated
+slot reuse. **The save format changes: start a fresh snapshot rather than
+loading a pre-progression save.** Accepted controls/art/prediction remain unchanged.
+
+
+## Consolidated game design and Rogue evasion
+
+The [English design baseline](doc/game-design.md) consolidates the campaign,
+mentor/ending arc, classes, equipment, traversal and the user's explicit
+corrections. It separates decided requirements from optional recommendations and
+open resource/portal questions; the roadmap does not claim future systems exist.
+
+The [Rogue evade milestone](doc/rogue-evade.md) adds host-opt-in `g_rogueevade 1`
+(with progression enabled): a fresh right-click gives a short, deterministic
+sentinel-melee evade window with a cooldown and server-acknowledged HUD. Warrior
+block/parry is unchanged. This was the timing groundwork; the current directional
+roll and Mage repulsion update below extends it, without adding a final resource
+economy or general damage immunity. Progression saves
+remain compatible at version 9 / 0x101. The guide includes one Windows update and
+save-transfer procedure.
+
+
+## Current combat launcher defaults and attack commitment
+
+The [commitment update](doc/attack-commitment.md) makes a sword swing step slightly
+forward and commit movement through recovery, using shared server/client Pmove
+rather than a server-only freeze. After the damaging phase, a fresh secondary
+input can cut the animation into block/parry or ready Rogue evade, but cannot
+restore walking or permit another attack before the original swing ends.
+
+Fresh staged launchers now enable the accepted combat/progression/body-animation
+systems and equip the sword automatically. Encounters are deliberate menu actions;
+no enable-command checklist or automatic enemy spawning. Stored camera settings
+are untouched. Use matching updated engine/game builds for participants; no
+routine guest launch is required. The guide covers save transfer and compatibility.
+
+## Directional roll and Mage repulsion
+
+The [current class-defense update](doc/roll-and-repulse.md) makes the Rogue tumble
+and move in held WASD directions, defaulting backward with no movement input.
+The body rolls without spinning the camera; shared Pmove preserves collision
+and prediction. The 0.6-second roll retains only the original 0.3-second evade
+window and 1.2-second cooldown. A ready grounded roll can replace late sword
+recovery, but cannot enable an early next attack.
+
+Mage right-click now repels one nearby visible sentinel with collision-safe,
+floor-supported displacement and a short attack interrupt. Its 2-second cooldown
+does not grant damage immunity or Warrior block. Fresh launchers enable both
+class defenses; no new map entity, asset import or console setup is needed.
+The linked guide uses the main launcher only and records tests and prototype
+limits. Full class kits and resource costs remain future work.

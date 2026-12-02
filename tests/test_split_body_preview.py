@@ -67,7 +67,7 @@ class SplitBodyTests(unittest.TestCase):
         self.assertIn('memset(cl.swordOwnerDrawValid, 0, sizeof(cl.swordOwnerDrawValid));', packet)
         self.assertLess(packet.index('custom_alpha *= cl.thirdPersonAlpha;'), packet.index('CL_AddSplitBodyPreview(&ent'))
         for config in (ROOT / 'mygame').glob('*.cfg'):
-            self.assertNotIn('cl_splitbodypreview', config.read_text())
+            self.assertEqual('set cl_splitbodypreview 1' in config.read_text(), config.name == 'heathen-client-test.cfg')
 
     @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
     def test_actual_helper_copies_render_state_and_falls_back(self):

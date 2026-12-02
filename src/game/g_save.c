@@ -339,6 +339,11 @@ static const save_field_t clientfields[] = {
     SZ(pers.userinfo, MAX_INFO_STRING),
     SZ(pers.netname, 16),
     I(pers.hand),
+    I(pers.character.class_id),
+    I(pers.character.xp),
+    I(pers.character.might),
+    I(pers.character.fortitude),
+    I(pers.character.technique),
 
     O(pers.connected),
 
@@ -807,9 +812,9 @@ static void read_fields(gzFile f, const save_field_t *fields, void *base)
 #define SAVE_MAGIC1     MakeLittleLong('S','S','V','1')
 #define SAVE_MAGIC2     MakeLittleLong('S','A','V','1')
 #if USE_NEW_GAME_API
-#define SAVE_VERSION    0x100
+#define SAVE_VERSION    0x101
 #else
-#define SAVE_VERSION    8
+#define SAVE_VERSION    9
 #endif
 
 static void check_gzip(int magic)
@@ -906,6 +911,7 @@ void ReadGame(const char *filename)
     game.clients = gi.TagMalloc(game.maxclients * sizeof(game.clients[0]), TAG_GAME);
     for (i = 0; i < game.maxclients; i++) {
         read_fields(f, clientfields, &game.clients[i]);
+        G_ValidateCharacter(&game.clients[i].pers.character);
         memset(&game.clients[i].pose, 0, sizeof(game.clients[i].pose));
         game.clients[i].pose_subscribed = false;
         game.clients[i].pose_reported = false;
@@ -914,8 +920,16 @@ void ReadGame(const char *filename)
         game.clients[i].cameraaim_report_frame = 0;
         memset(&game.clients[i].melee_attack, 0, sizeof(game.clients[i].melee_attack));
         memset(&game.clients[i].sword_guard, 0, sizeof(game.clients[i].sword_guard));
+        game.clients[i].ps.stats[STAT_HEATHEN_EVADE] = 0;
+        game.clients[i].ps.stats[STAT_HEATHEN_EVADE_WAIT] = 0;
         memset(&game.clients[i].sword_practice, 0, sizeof(game.clients[i].sword_practice));
         game.clients[i].sword_selection = 0;
+        game.clients[i].sword_initialized = false;
+        if (game.clients[i].ps.pmove.pm_type == PM_HEATHEN_ATTACK || game.clients[i].ps.pmove.pm_type == PM_HEATHEN_ROLL) {
+            game.clients[i].ps.pmove.pm_type = PM_NORMAL;
+            if (!(game.clients[i].ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)))
+                game.clients[i].ps.pmove.pm_time = 0;
+        }
         // Retain the saved equipment stat until ReadLevel restores stock visuals.
         game.clients[i].melee_next_reverse = false;
         game.clients[i].melee_swung = false;
@@ -1044,6 +1058,8 @@ void ReadLevel(const char *filename)
     for (i = 0; i < game.maxclients; i++) {
         ent = &g_edicts[i + 1];
         ent->client = game.clients + i;
+        if (PlayerRollFrame(ent->s.frame))
+            ent->s.frame = 0;
         memset(&ent->client->pose, 0, sizeof(ent->client->pose));
         ent->client->pose_subscribed = false;
         ent->client->pose_reported = false;
@@ -1052,9 +1068,17 @@ void ReadLevel(const char *filename)
         ent->client->cameraaim_report_frame = 0;
         memset(&ent->client->melee_attack, 0, sizeof(ent->client->melee_attack));
         memset(&ent->client->sword_guard, 0, sizeof(ent->client->sword_guard));
+        ent->client->ps.stats[STAT_HEATHEN_EVADE] = 0;
+        ent->client->ps.stats[STAT_HEATHEN_EVADE_WAIT] = 0;
         G_ClearSwordEquipment(ent);
         G_StopSwordPractice(ent);
         ent->client->sword_selection = 0;
+        ent->client->sword_initialized = false;
+        if (ent->client->ps.pmove.pm_type == PM_HEATHEN_ATTACK || ent->client->ps.pmove.pm_type == PM_HEATHEN_ROLL) {
+            ent->client->ps.pmove.pm_type = PM_NORMAL;
+            if (!(ent->client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)))
+                ent->client->ps.pmove.pm_time = 0;
+        }
         ent->client->ps.stats[STAT_HEATHEN_EQUIPMENT] = 0;
         ent->client->melee_next_reverse = false;
         ent->client->melee_swung = false;

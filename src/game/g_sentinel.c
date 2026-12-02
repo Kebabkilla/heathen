@@ -15,7 +15,7 @@ static bool Sentinel_Player(const edict_t *ent)
 {
     if (!ent || !ent->inuse || !ent->client || !ent->client->pers.connected ||
         ent->health <= 0 || ent->deadflag || ent->client->resp.spectator ||
-        ent->client->ps.pmove.pm_type != PM_NORMAL || level.intermission_framenum ||
+        !PM_PlayerMovement(ent->client->ps.pmove.pm_type) || level.intermission_framenum ||
         ent->s.event == EV_PLAYER_TELEPORT || ent->s.event == EV_OTHER_TELEPORT ||
         (ent->client->ps.pmove.pm_flags & PMF_TIME_TELEPORT))
         return false;
@@ -23,6 +23,82 @@ static bool Sentinel_Player(const edict_t *ent)
         if (!isfinite(ent->s.origin[i]) || !isfinite(ent->client->v_angle[i]))
             return false;
     return true;
+}
+
+// Mage's first defensive spell: one visible original sentinel, no damage/XP,
+// player pull, arbitrary entity manipulation or client-provided target number.
+bool G_RepelSentinel(edict_t *ent)
+{
+    edict_t *target = NULL;
+    vec3_t angles = { 0 }, forward, eye, delta, wanted, down;
+    float nearest = 112 * 112;
+    trace_t path, floor;
+
+    if (!g_magerepulse->value || !g_progression->value || !g_sentinels->value ||
+        !g_swordequip->value || g_meleetest->value != 2 || !Sentinel_Player(ent) ||
+        ent->client->pers.character.class_id != 3 || ent->client->sword_selection != SWORD_EQUIP_SWORD)
+        return false;
+    angles[YAW] = ent->client->v_angle[YAW];
+    AngleVectors(angles, forward, NULL, NULL);
+    VectorCopy(ent->s.origin, eye);
+    eye[2] += ent->viewheight;
+    for (int i = game.maxclients + 1; i < globals.num_edicts; i++) {
+        edict_t *enemy = &g_edicts[i];
+        vec3_t point;
+        float distance;
+        trace_t sight;
+
+        if (!Sentinel_Is(enemy) || enemy->health <= 0)
+            continue;
+        VectorSubtract(enemy->s.origin, ent->s.origin, delta);
+        distance = VectorLengthSquared(delta);
+        if (!isfinite(distance) || distance < 1 || distance > nearest || fabsf(delta[2]) > 48)
+            continue;
+        delta[2] = 0;
+        float planar = VectorLength(delta);
+        if (planar < .01f || DotProduct(delta, forward) < .5f * planar)
+            continue;
+        VectorCopy(enemy->s.origin, point);
+        point[2] += 20;
+        sight = gi.trace(eye, NULL, NULL, point, ent, MASK_SHOT);
+        if (sight.startsolid || sight.allsolid || sight.ent != enemy)
+            continue;
+        target = enemy;
+        nearest = distance;
+    }
+    if (!target) {
+        gi.centerprintf(ent, "REPULSE - no visible sentinel in front.\n");
+        return false;
+    }
+    VectorSubtract(target->s.origin, ent->s.origin, delta);
+    delta[2] = 0;
+    float length = VectorLength(delta);
+    if (!isfinite(length) || length < .01f)
+        return false;
+    VectorMA(target->s.origin, 64 / length, delta, wanted);
+    path = gi.trace(target->s.origin, target->mins, target->maxs, wanted, target, MASK_PLAYERSOLID);
+    if (path.startsolid || path.allsolid || path.fraction <= .01f)
+        goto blocked;
+    VectorCopy(path.endpos, down);
+    down[2] -= 16;
+    floor = gi.trace(path.endpos, target->mins, target->maxs, down, target, MASK_PLAYERSOLID);
+    if (floor.startsolid || floor.allsolid || floor.fraction == 1 || !floor.ent ||
+        floor.plane.normal[2] < .7f || (floor.ent != g_edicts && floor.ent->solid != SOLID_BSP) ||
+        !isfinite(DistanceSquared(floor.endpos, target->sentinel.home)) ||
+        DistanceSquared(floor.endpos, target->sentinel.home) > 768 * 768)
+        goto blocked;
+    VectorCopy(floor.endpos, target->s.origin);
+    target->sentinel.phase = SENTINEL_RECOVER;
+    target->sentinel.phase_frame = level.framenum + 6;
+    target->enemy = NULL;
+    target->s.effects = target->s.renderfx = 0;
+    target->s.frame = 0;
+    gi.linkentity(target);
+    gi.centerprintf(ent, "REPULSE - sentinel pushed back!\n");
+    return true;
+blocked:
+    gi.centerprintf(ent, "REPULSE - no safe room to push.\n");
+    return false;
 }
 
 void G_ResetSentinel(edict_t *ent)
@@ -52,6 +128,7 @@ void SP_monster_heathen_sentinel(edict_t *ent)
     VectorSet(ent->maxs, 16, 16, 32);
     ent->s.modelindex = gi.modelindex("models/heathen_sentinel/tris.md2");
     ent->health = ent->max_health = 150;
+    ent->count = 0; // One confirmed-death progression receipt per spawn.
     ent->takedamage = DAMAGE_YES;
     ent->flags |= FL_NO_KNOCKBACK;
     // No SVF_MONSTER: stock surprise damage, AI and monster bookkeeping are
@@ -205,6 +282,10 @@ static void Sentinel_Strike(edict_t *self)
     hit = gi.trace(eye, NULL, NULL, end, self, MASK_SHOT);
     if (hit.startsolid || hit.allsolid || hit.ent != target)
         return; // Any wall, player or prop blocks: no retargeting mid-stroke.
+    if (G_RogueEvading(target)) {
+        gi.centerprintf(target, "EVADE - sentinel missed!\nYour health %d\n", target->health);
+        return;
+    }
     sword_defense_t defense = G_CheckSwordGuard(target, self->s.origin);
     if (defense == SWORD_DEFENSE_PARRY) {
         self->sentinel.phase = SENTINEL_STAGGER;
@@ -219,7 +300,7 @@ static void Sentinel_Strike(edict_t *self)
         return;
     }
     T_Damage(target, self, self, self->sentinel.direction, hit.endpos,
-             hit.plane.normal, 10, 0, 0, MOD_HIT);
+             hit.plane.normal, G_CharacterIncomingDamage(target, 10), 0, 0, MOD_HIT);
     if (target->health > 0)
         gi.centerprintf(target, "SENTINEL HIT - your health %d\n", target->health);
 }

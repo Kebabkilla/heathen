@@ -33,6 +33,8 @@ static vec3_t starts[9], ends[9];
 static int damaged[9];
 static char output[2048];
 
+int G_CharacterSwordDamage(const edict_t *ent,int base) { return base; }
+void G_CharacterKilled(edict_t *target,edict_t *attacker) {}
 /* ANGLES */
 /* FREE_DIE */
 /* MELEE_MODULE */

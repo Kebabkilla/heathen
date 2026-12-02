@@ -1,0 +1,526 @@
+# Heathen's Fate — consolidated game design
+
+Status: consolidated from the user's mixed Polish/English draft and subsequent
+explicit corrections. All player-facing design terminology here is English.
+This is a design baseline, **not a statement that the listed features exist**.
+Later explicit user decisions override earlier draft alternatives. Recommendations
+below are labeled; unresolved choices are not silently treated as approved.
+
+## 1. Identity and boundaries
+
+A third-person fantasy action-adventure/RPG for standalone play and cooperative
+play. Explore hand-authored, layered floating continents; return to changing
+settlements; discover secrets; develop distinct Warrior, Rogue and Mage
+characters. Physical combat, traversal, readable attacks and a late-1990s visual
+language matter as much as character statistics. Existing camera-first targeting,
+independent body/aim work, nearest-filtered textures, colored lighting, and
+accepted co-op movement remain foundations, not systems to discard.
+
+Influences describe intentions, not permission to import assets: Heretic II's
+fantasy action and resource distinctions; Tomb Raider's traversal; Morrowind's
+unfamiliar ecology and inhabited settlements; Xen-like alien geometry; Arkham-like
+combat continuity for the proposed Rogue combo system. All shipped art must have
+appropriate provenance. The chained explosive weapon's final name is undecided.
+
+## 2. Decision ledger
+
+| Subject | Current decision | Supersedes / qualification |
+| --- | --- | --- |
+| Classes | Warrior, Rogue, Mage | Ranger is an obsolete name for Rogue, not a fourth class. |
+| Mentor | First encountered later in the desert | Not an early companion immediately after the opening cave incident. |
+| Transmutation | Enemies become frogs only | Chicken transformation is discarded. Frog legs remain an alchemy idea. |
+| Warrior defense | Retain implemented frontal hold-block and fresh timed parry | Do not replace it with an unrelated defense system or silently alter accepted timing. Shield equipment is future work. |
+| Rogue defense | Active dodge with invulnerability frames | No passive random damage-avoidance roll. |
+| Explosive Warrior weapons | Include both shockwave hammers and the returning chained explosive morgenstern | They are separate families, not mutually exclusive alternatives. |
+| Starter weapons | Include variants, such as starting sword and axe | Hammer is also an original candidate; final roster/balance is not fixed. |
+| Secret cross-class items | Super-secret, granting specific abilities | No entire trees, class armor or class weapons unless individually and explicitly authorized. |
+| Grappling hook | Eventually available to every class | Originally Rogue-exclusive; class-specific interactions are proposals, not final kits. |
+| Resources | Distinct class economies, possibly two per class | Latest Warrior/Rogue directions replace earlier Rest/Warmup assumptions; final numbers and progression undecided. |
+| Portal | Book placed on the ground raises a stone portal showing an imitation of its destination | Library-only return versus wider destination access remains undecided. |
+| Vessels | Boat early, airship later; always easy to reach | Do not make a convenient return portal eliminate the reason to use vessels. |
+| Working language | English | Polish notes are source material, not the output language. |
+
+No unanswered design question should be implemented as an irreversible campaign
+or progression rule merely because the prototype needs a test constant.
+
+## 3. Story, theme and endings
+
+The world consists of floating plates/continents above a planetary core. The
+power maintaining their relationship is weakening; they drift apart. The opening
+vision foreshadows a figure directing fire/energy toward a flaming sphere, with
+fragmentary words and chanting. A cave incident gives the protagonist a clearer
+vision of the world's collapse. Whether this incident also inflicts a literal
+curse remains unspecified. The protagonist's apparent gift is eventually framed
+as being a chosen one; what that means mechanically is not yet defined.
+
+The antagonist is an ancient demigod, once worshipped, whose hunger for power
+alienated humanity. Imprisoned in the lowest layer, it corrupts the mind of a
+servant into releasing it. That servant learns forbidden arts and corrupts
+artifacts. Mutation creates obedient forces for conquest; destabilizing the
+world enables revenge and destruction. Its former prison becomes a fortress.
+Near the core, its ritual destabilizes the plates. The demigod claims to have
+shed all weakness, but fears losing power.
+
+### Mentor arc
+
+The desert hermit appears to have reached the highest spiritual attainment,
+supposedly by eliminating every flaw. The player sees meditation repeatedly and
+occasionally apparent intoxication. The mentor explains dizziness as an effect
+of deep meditation. Persistent investigation uncovers a dependence on smoked,
+powdered mushrooms. These clues should be sporadic, discoverable and internally
+consistent rather than a single mandatory confession.
+
+The player's investigation brings the mentor down from a pedestal. Recognizing
+that claimed perfection can conceal weakness helps reveal the demigod's fear of
+losing power, creating a final-combat advantage. Exact combat expression and
+number/order of clues are not specified.
+
+- **Good ending, authored intent:** sufficient discovery unlocks the antagonist's
+  weakness and genuine restoration of balance. The mentor survives, relinquishes
+  the title/status of master, abandons the addiction and reaches genuine spiritual
+  peace rather than merely maintaining the appearance of perfection.
+- **Bad ending, authored intent:** apparent victory does not restore true balance.
+  The mentor's excessive drug use leaves them disconnected from reality and
+  incoherent; this is a psychological collapse, not a confirmed physical death.
+
+**Recommendations:** make the causal bridge explicit through dialogue and the
+mentor's changing actions, not an unexplained hidden clue counter. Offer redundant
+clue routes and fair opportunities before the finale. Portray addiction as a
+human vulnerability rather than proof that a person is worthless; recovery should
+have narrative steps, not be automatically caused by humiliation. These are
+writing recommendations, not changes to the requested endings.
+
+## 4. Campaign and revisits
+
+The draft contains an opening overview and a more detailed village opening.
+They are consolidated below, not counted as two starting villages or campaigns.
+Episode boundaries and the final map count are not fixed.
+
+### A. Home, village, jungle and the cave
+
+The protagonist is an orphan with vague memories of their parents, living in a
+cottage with a fantastical dog ("Etna" is a candidate name). Wake from the dream,
+pet the dog, take a starter weapon and hurry toward fighting at a neighbor's farm.
+The route teaches walking, running, jumping and crouching; giant cockroaches teach
+combat. Some yield legs, later useful in alchemy. A home chest stores possessions.
+
+The neighbor is irritated but grateful, pays the player, suggests asking around
+about the dream and buying food/potions, and agrees to care for the dog with an
+established-friendship response: "Yeah, yeah, like always!" Follow the infestation
+toward its nest and investigate the vision.
+
+The idyllic settlement has greenery, a port and substantial town architecture.
+Beyond it lie branching jungle routes, trees, a ravine and occasional caves.
+Enemies include melee bugs, spitters, and bandits with short swords, daggers and
+crossbows. A great cave/pit ends the opening journey with the world-collapse
+revelation. The desert mentor is **not** introduced here.
+
+### B. Sea journey and continental city
+
+A boat level includes sea attacks and several ports, leading toward increasingly
+exotic terrain and the continent's largest city. Travel to the lower, wealthier,
+more industrialized plates is restricted; earn the city's help/access. A sewer
+mission deals with bandits, exposes views beneath the plate and introduces
+people mutating through strange magic.
+
+A temple-library safeguards knowledge. Its warden directs the player to the
+master in the desert of a lower plate. Exact order of city tasks and the first
+library audience remains a quest-layout detail.
+
+### C. Airship and desert landing hub
+
+The large zeppelin supports passenger conversations, secrets and optional theft
+of a valuable artifact. Later deception may let the player keep it without the
+immediate punishment, but a future cost must remain (a magnate refusing help is
+a candidate, not a finalized consequence).
+
+The desert port/camp becomes a new hub. The warden grants the portal book at a
+story milestone; its exact handover scene and permitted destination are open.
+Vessels remain accessible. Hub states visibly change as the campaign advances;
+authored map variants are the proposed approach, not an implemented state system.
+
+### D. Desert mentor and trials
+
+Ruins tempt the player across apparently open dunes toward the hermit. The mentor
+recognizes a gift but requires trials before explaining it.
+
+1. Find a desert flower while exploring. The mentor prepares a drink. A vision
+   shows the antagonist performing a ritual inside a red sandstorm. Awakening
+   grants a class-special ability; which ability is not yet decided. The mentor
+   remains thoughtful and insists on finishing the trials.
+2. Retrieve a knowledge pyramid from the home plate. Return to a changed village:
+   cracks, separated terrain and floating stepping islands reveal new paths.
+   Occasional earthquakes signal separation. A new rock opening leads through
+   glowing roots, oversized mushrooms and mutated beasts gathered around the
+   small pyramid. The mentor identifies intentional artifact corruption behind
+   mutations; the antagonist's army-building purpose is a later revelation.
+3. Confront fear in a tower beyond swamps and gray, fog-heavy wastes. The mentor
+   travels to the library to investigate the pyramid with the warden.
+
+### E. Fear wastes and sealed tower
+
+Ambushes emerge from fog. The intended sequence makes every direction feel as
+if it leads deeper; fog thickens and darkens, then silence and total darkness.
+The protagonist hears footsteps, speaks, is struck, and wakes imprisoned.
+Escape the cell, recover equipment and fight upward. How the directional illusion
+works technically is not decided; do not literally rewrite player input without
+a prototype and comfort/readability review.
+
+The tower's miniboss is the demigod's corrupted servant. During a multi-phase
+fight it reveals the antagonist's identity/purpose, summons servants, creates
+rotating beams, and launches homing frog-transmutation attacks. A Mage gains the
+frog spell after victory; other classes do not automatically gain that spell.
+
+Take a revelation/light artifact that dispels darkness and fog, exposes the
+otherwise doorless tower's exit, and later reveals hidden paths (including a
+cliffside secret back home). A cutscene returns the player to the library using
+the portal. There the player may trade/explore the city. The sages have purified
+the pyramid and made it a cleansing catalyst. Keep the **revelation artifact**
+and **purified pyramid** distinct unless a later explicit decision merges them.
+
+### F. Third layer, corruption and prisoners
+
+Fly to an uncorrupted landing zone in a strange fungal world. Corrupted regions
+have psychedelic colors, distorted plants, animals and geometry. Repel a raid
+soon after arrival; the airship captain's daughter is abducted. Rescuing her is
+an optional objective with consequences, not an assumed success.
+
+Further inland, distorted geometry hides pocket worlds containing cultists.
+Use the revelation artifact to find entrances/exits. In the first pocket world,
+a floating crystal sphere relays the demigod's orders. Fight magic-skilled
+cultists and free prisoners who describe mutation and overheard plans. The
+sphere can secretly be broken; its consequences are not finalized.
+
+The landscape turns increasingly red. A cult convoy carries a leader in a
+carriage and a multi-pedestal chained sphere showing the demigod. The antagonist
+recognizes the chosen one and claims that even its death cannot undo collapse.
+Fight cultists and a corrupted former local general, deceived by promises of
+invincibility and power. Dying, the general reveals the remaining two prison
+pocket-world entrances (one holds the captain's daughter) and the corruption
+source's location: underwater beneath the landing town, because its influence
+cannot originate from a different dimension.
+
+Rescue prisoners or leave them. Explore flooded caves with mutated crocodiles,
+mermaid-like creatures, goblins and fish people. Use the cleansing pyramid at the
+source to stop further corruption. Whether existing mutations reverse, survive
+or require individual treatment remains unspecified; do not assume mass healing.
+
+### G. Revelation and industrial depths
+
+Return to the sages for the demigod's history and the discovery that its fortress
+is near the core. Mentor clues should already have appeared several times.
+Saving the captain's daughter unlocks free airship travel. The draft also proposes
+her affection and gifts of food, ingredients or jewelry.
+
+**Recommendation:** gratitude and optional relationship development should be
+separate; rescue must not purchase automatic romance. Age/characterization and
+co-op recipient rules need definition before writing that subplot.
+
+The lowest layer contains a heavily industrialized dwarf-like society using lava
+technology and protective suits, subject to the demigod. The port is neutral but
+warns that the wastes are hostile. Slow, heavy, hard-hitting enemies carry lava
+projectors and machinery. A mountain with periodic flashes is a persistent
+navigation landmark. Recover technology from a factory; a port inventor can then
+sell powerful equipment. Do not require an unaffordable purchase to finish the
+main quest without a fallback route.
+
+Pocket-dimension shortcuts mix earlier biomes and connect back to the port. A
+single port rift returns to the route just used; this needs explicit party-aware
+travel state rather than a globally overwritten player destination.
+
+### H. Inverted mountain and finale
+
+Near the mountain, pulses toward the core cause intermittent quakes. The
+revelation artifact exposes an entrance showing an inverted scene. Crossing
+places the player on the underside of the lowest plate, where a mirrored peak
+touches the core and the demigod floats nearby. Climb through a platforming
+challenge and corrupted variants of earlier enemies to reach the final battle.
+
+The design requires the experience of an inverted world, not necessarily a
+runtime arbitrary-gravity solver. An authored mirrored map with ordinary gravity
+is a **recommended prototype**, to preserve existing movement prediction.
+
+## 5. Classes and resource directions
+
+### Warrior
+
+Broad melee repertoire, physical armor emphasis, magical defense obtained partly
+through trinkets. Keep the accepted weapon hold-block/timed-parry mechanics.
+Shields and their visuals/equipment rules are future additions, not already done.
+
+**Latest resource direction:** Rage builds in combat; Stamina is spent and recovers
+in a more conventional manner. Earlier Adrenaline/Rest wording is superseded as
+the default proposal, not silently retained as four separate meters.
+
+Authored ability candidates:
+- Heretic war chant: a temporary weapon empowerment with the feel of a tome of
+  power, but needing original naming/effects/art.
+- Berserk: charged by fighting/dealing/taking damage; temporary dual wielding,
+  increased damage, lifting and throwing barrels/chairs/crates. "Any weapon"
+  requires feasibility and class-access rules; it must not accidentally grant
+  forbidden class gear through this wording.
+- Shield bash, upgraded into a charge knocking enemies down. The requested
+  collision bypass must be bounded: no passing through world geometry or players
+  indefinitely.
+- War cry: a buff whose role is not fixed.
+- Uppercut: launch an enemy, follow with aerial attacks and a downward slam;
+  upgrades propose a landing shockwave or riding the enemy into other enemies.
+
+Weapon families: starter sword/axe variants and a hammer candidate; slow wide-arc
+broadsword; quick single-target spear throwable and retrievable; lobbed shockwave
+hammers with radius/airburst sub-hammer upgrades; chained explosive morgenstern
+that bursts into needles and magically returns. Shield upgrades propose light
+emission and a returning wall-bouncing throw.
+
+### Rogue
+
+Stealth, daggers, bows/crossbows and increased mobility. No innate physical or
+magical resistance. **Active dodge with deterministic i-frames**, not random
+evasion. Dodge cost/timing upgrades remain to be balanced.
+
+**Latest resource direction:** Focus pays for entering stealth, precision/sniper
+shots and selected abilities; it does not regenerate in combat. A possible Combo
+system replaces a conventional Stamina meter: continuous fighting builds toward
+special moves. Earlier Warmup-from-running and Stamina concepts are historical
+alternatives, not final simultaneous resource requirements.
+
+Authored ability candidates:
+- Stealth reduces detection and footstep noise; assassination requires remaining
+  undetected, with armored-target upgrades.
+- Acrobatics unlock wall-running/wall-jumping; later attacks from those moves
+  gain damage. Shared ledge grabbing/shimmying is a separate traversal proposal.
+- Guided projectile possession, initially slow steering, later more responsive
+  control, durability and damage. Clarify what happens to the unattended player
+  body and co-op input/camera before implementation.
+- Head-stomp mastery reduces received fall damage and can increase critical or
+  finishing damage against enemies. Falling onto a target is not unrestricted
+  immunity to world hazards.
+
+Weapons: a dagger extending into a staff in combat while remaining a dagger in
+stealth; crossbow with five-projectile repeating and flat-spread modes; elemental
+magic bow, storm barriers/traps and explosive phoenix arrows; mines; leg-aimed
+bola/net-ball that trips and exposes a target to increased damage, later upgrading
+to a wider multi-target net with longer immobilization.
+
+### Mage
+
+Magic emphasis, natural magical resistance and physical vulnerability; equipment
+includes element-unlocking staves. Exact resistance values are unchosen.
+
+**Original resource direction retained as provisional:** Mana for offense and
+Concentration for support/buffs, with distinct names/roles from the Rogue's Focus.
+The draft's floor regeneration begins at about 10% and Knowledge ranks propose
+20%/30%; potions or meditation are needed above the floor. Whether both pools
+use this rule is not specified.
+
+Authored ability candidates:
+- Push defense; later knockdown and multi-target repulsion.
+- Knowledge: increases the automatic mana-restoration floor.
+- Slow-time bubble affecting enemies/projectiles inside, not global co-op time.
+- Suspend/lift one enemy, later multiple, with directed throwing.
+- Orbiting sparks attack nearby threats; later intercept projectiles.
+- Frog transmutation only; defeated frogs can yield alchemical frog legs.
+- Charged healing: single target, then wave, then protective bubble at high rank.
+
+Staves: firebolt upgrading to a rolling, igniting, exploding magma ball; rapid ice
+bolts that slow, with an alternate freeze mode encasing the target from the feet
+up (a struggling exposed head is an animation idea); precise thunder shot,
+chain-lightning and stun effects. A late skill proposes teleporting into an enemy
+and bursting it apart: eligibility, boss immunity and safe exit placement need
+strict rules, not unrestricted teleport kills.
+
+### Resource recommendations, not approved balance
+
+| Class | Spendable pool | Earned combat mechanic | Suggested purpose |
+| --- | --- | --- | --- |
+| Warrior | Stamina | Rage | Stamina limits repeated physical specials; Rage funds bursts earned under pressure. Do not retroactively charge the accepted basic guard before a separate balance test. |
+| Rogue | Focus | Combo tiers | Focus supports preparation/precision; successful varied actions build finishers. No passive combat Focus regeneration. |
+| Mage | Mana | Concentration as a second spendable pool | Offense and support compete within their own budgets; avoid making essential co-op healing dependent on killing blows. |
+
+Do not require every class to have the same "two mana bars" behavior. Combo tiers
+are not another potion-refilled meter. Recommend combat exit grace periods to
+prevent doorway farming, bounded Rage gain from real enemy threats (not friendly
+hits or self-damage), and Combo rules that reward defense without punishing
+unavoidable cutscenes, lag or shared kills. Exact caps/costs/regen and whether a
+miss breaks a combo stay provisional. No resource system is implemented merely
+by documenting this table.
+
+## 6. Equipment, secrets and grappling
+
+Neutral enemy weapons (sticks, swords, clubs) and single-use spell scrolls can
+have class preferences without being hard locked. Specialist armor/weapons keep
+explicit class restrictions. Proposed loot includes searchable enemy bags in
+the spirit of a dropped backpack, not automatic permanent corpse inventories.
+
+The spike shoes/cape, tome and giant-strength gauntlets remain **super-secret
+ability exceptions**. Their earlier promise of whole-class weapon access is
+superseded. Specific permitted abilities must be named on each item's definition.
+No class armor, shield or staff access is inferred automatically.
+
+**Recommended bounded versions (not approved unlock lists):**
+- Shoes/cape: a limited wall-jump or safe head-stomp, not the Rogue stealth tree.
+- Tome: one explicitly selected utility spell, not all Mage staves/spells.
+- Gauntlets: limited prop lifting/throwing, not Warrior weapons or heavy armor.
+
+A future grappling hook is universal. Suggested class interactions from the user:
+Rogue aerial acrobatics and reeling toward an attached enemy for a strike; Warrior
+pulling an enemy toward the player; Mage electrically imbuing the line with arcs
+to nearby enemies. These extensions are **candidates**, not settled unlocks.
+All need range, visibility, mass/boss resistance, break conditions and collision
+checks. No pulling another co-op player without an explicit consent rule.
+
+## 7. Hubs, travel and discovery
+
+Home/village storage and evolving hubs support revisits. Before completing the
+game, returning to earlier content is intended to use whole episodes, rather
+than arbitrary level selection. Post-completion replay rules remain undefined.
+Secret totals are hidden: incomplete display uses an unknown total (`2/???` is a
+recommended presentation), revealing an exact result such as `4/4` only when all
+are found. The draft's `???` could also mean hiding both values; exact UI is open.
+
+The portable book raises a stone portal with a destination imitation. A live
+cross-map rendered view is **not** implied: an original authored image/scene can
+provide the imitation. Candidate policy:
+
+- **Recommended first implementation:** return to the library sanctuary only,
+  unlocked by the warden; boats and airships provide onward/home travel.
+- **Alternative still under consideration:** selected unlocked hub destinations,
+  including home. Do not implement a destination selector before deciding this.
+
+Recommendation: safe-ground placement, no portals during combat, party-aware
+confirmation before a level transition, and a clearly defined return route.
+None of those recommendations is an approved travel mechanic yet.
+
+## 8. Additional systems and technical boundaries
+
+- Ledge grabs, vaulting and shimmying need shared prediction-aware movement work.
+- Armored bodies sink; stripped bodies float, using a dedicated float pose.
+- Heavy, restrained ragdoll-like deaths settle after a few seconds instead of
+  flying around. This is an aesthetic target, not a requirement to import a
+  physics dependency; authored settling can be prototyped first.
+- Carry/move bodies; bind stunned/unconscious enemies. Define consciousness,
+  recovery and quest safety before allowing permanent immobilization.
+- Persistent inventory, storage, alchemy, shops, dialogue and quest flags are
+  future systems. Current slot-based host-save character persistence is not an
+  account system or a complete inventory/quest implementation.
+
+Host authority remains in `src/game/` for HP, XP, resources, inventory and damage.
+Client rendering is presentation; it must not declare hits, evades, item ownership
+or story outcomes. Preserve cooperative movement prediction. Prefer bounded,
+compilable checkpoints; update FGD runtime notes with entity changes. No retail
+assets, generated build outputs or external runtime dependencies are added by
+this design.
+
+## 9. Recommendations for consequences and readability
+
+These fill gaps without becoming approved story facts:
+
+1. **Crystal sphere:** breaking it interrupts local cult communication, reducing
+   a later ambush, but destroys optional intelligence and visibly alerts surviving
+   cultists. Signal that the object reacts to damage; do not require an opaque
+   action for the good ending.
+2. **Airship theft:** record theft, deception and witnesses separately. Retaining
+   the artifact can close the magnate's optional assistance while preserving a
+   viable main-quest route. No irreversible campaign softlock.
+3. **Captive rescue:** show urgency narratively before using real timers. Travel,
+   menus and another player's cutscene should not silently kill captives.
+4. **Weapon variants:** give starter axe/sword/hammer distinct reach, recovery and
+   stagger roles before multiplying raw damage tiers. Keep telegraphs readable.
+5. **Berserk:** avoid an unqualified double-damage plus double-hit implementation
+   that accidentally quadruples damage. Specify whether dual wielding changes
+   cadence, hit count or total multiplier.
+6. **Crowd control:** bosses use bounded stagger/resistance rules rather than
+   permanent chain-lightning locks, net loops or unconditional frog conversion.
+7. **Co-op choices:** recommend host-owned shared world flags with per-character
+   combat builds, clear party transition consent and shared quest credit. Exact
+   dialogue/ending voting policy is unresolved, not assumed host choice.
+
+### Equipment and ability differentiation proposals
+
+These are additions for consideration, not new approved inventory or skill trees:
+
+| Proposal | Gameplay purpose | Constraint / trade-off |
+| --- | --- | --- |
+| Starter sword | Forgiving recovery, reliable single-target timing | Lower stagger than a hammer; do not make the axe a strict damage upgrade. |
+| Starter axe | Committed cleaving attacks with greater guard pressure | Longer recovery; guard-pressure behavior requires a real enemy defense system first. |
+| Starter hammer | Interrupt susceptible enemies through measured stagger | Shorter reach/slower commitment; no infinite boss stun loops. |
+| Ashglass charm | Warrior-accessible protection against a selected magical hazard | A trinket slot competes with offensive utility; no blanket magical immunity. |
+| Quietweave mantle | Helps a Rogue manage movement noise | Does not make visible players invisible or grant passive dodge chance. |
+| Braced casting sash | Gives a Mage limited physical protection | Competes with spell-support equipment rather than removing the class weakness entirely. |
+| Spear tether fitting | Improves retrieval of the existing throwable spear concept | Not a replacement for the later universal traversal hook. |
+| Lantern shield upgrade | Makes the planned shield-light function useful in exploration | No automatic revelation-artifact powers; light and secret detection remain distinct. |
+
+Recommend keeping war chant as **personal weapon empowerment**, war cry as
+**short-range party support**, and Berserk as **a high-commitment combat state**.
+That gives the three proposed Warrior buffs different jobs. For Rogue combos,
+consider counting a well-timed evade or successful wall attack as continuity,
+not only rapid hits; this is a design candidate, not implemented combo logic.
+For Mage, distinguish a protective healing bubble from a slow-time bubble by
+purpose and readable color/shape; avoid two visually identical spheres with
+opposite tactical meanings. Resource-cap upgrades can gate expensive specials,
+but should not be mandatory taxes on basic attacks or essential progression.
+
+## 10. Development roadmap and milestone status
+
+### Existing, verified foundations
+
+Accepted camera/body/aim work and cooperative basic movement; sword melee,
+sentinel chase/telegraph, frontal guard/parry; server-owned class labels, shared
+sentinel XP, levels and three shared prototype ranks; host save/location restore
+and visible post-load Character status (user screenshots 111–112).
+Might/Fortitude/Technique are **prototype shared ranks**, not the final class trees.
+Do not discard or silently convert existing saved ranks while progression is open.
+
+### Accepted milestone: Rogue evasion timing foundation
+
+An opt-in, host-owned active evade against the existing sentinel melee, with a
+short deterministic i-frame window, rearm delay, authoritative status, edge-trigger
+input and lifecycle tests. No random dodge, forced displacement, complete roll
+animation, final resource cost, projectile immunity or global damage immunity.
+Warrior block/parry stays unchanged. Mage defense remains the shared prototype
+until a separate repulsion slice. See [Rogue evade](rogue-evade.md).
+
+### Accepted milestone: commitment and defense recovery cancels
+
+Following user acceptance of evasion (screenshot 113), sword attacks gain a small
+collision-swept forward step and predicted movement commitment. A fresh defense
+can cancel the visual recovery only after the damaging phase, while movement
+and next-attack lock remain until the original end. Fresh staged launchers enable
+the tested systems and auto-equip the sword; encounters remain menu actions.
+See [attack commitment](attack-commitment.md). The user subsequently reported
+that everything works; no routine guest launch/retest is required.
+
+### Current milestone: directional Rogue roll and Mage repulsion
+
+The timing-only Rogue defense is now a grounded directional roll: no movement
+input defaults backward, held WASD chooses cardinal/normalized diagonal travel.
+Shared Pmove owns the collision-swept 0.6-second movement; the existing
+0.3-second i-frame window and 1.2-second rearm remain separate. The placeholder
+body tumbles without spinning the camera or changing the hull. A ready grounded
+roll deliberately replaces sword recovery movement from tick 5, without allowing
+an early next attack.
+
+Mage receives the next planned slice: one visible frontal sentinel within
+112 units can be pushed up to 64 units onto safe floor, interrupting its attack
+for 0.6 seconds. Cast attempts have a 2-second cooldown; no player shove,
+damage/XP, general immunity or finalized resource cost. Warrior mechanics remain
+unchanged. Prototype constants are tunable, not settled class balance. See
+[roll and repulsion](roll-and-repulse.md) for limits and verification.
+
+### Proposed subsequent order (recommendation)
+
+1. Starter weapon variants and explicit weapon definitions, then class equipment
+   policies; preserve neutral weapon access. No fake axe merely relabeling a sword.
+2. Small per-class resource prototypes with measured costs/regen and saved-state
+   policy, followed by a decision on class progression and prototype-rank migration.
+3. Searchable loot bags, inventory/storage and explicit save round trips; one
+   ingredient/consumable loop before large crafting/shop systems.
+4. Opening-village vertical slice: home, dog interaction, neighbor quest, farm
+   bugs, tutorial, chest and a return path, with shared co-op quest credit.
+5. Dialogue/quest state and evolving hub persistence, then vessel travel and a
+   portal-book visual prototype independent of final destination policy.
+6. Prediction-aware traversal/grapple prototype; one approved class interaction
+   at a time. Later class skills, biomes and bosses grow from these tested pieces.
+
+No further design answers are required before completing the next bounded
+milestone. Remaining decisions are recorded here rather than interrupting it.

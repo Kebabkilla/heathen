@@ -565,6 +565,7 @@ static void InitClientPersistant(gclient_t *client)
     const gitem_t   *item;
 
     memset(&client->pers, 0, sizeof(client->pers));
+    G_ValidateCharacter(&client->pers.character);
 
     item = FindItem("Blaster");
     client->pers.selected_item = ITEM_INDEX(item);
@@ -1048,6 +1049,7 @@ static void PutClientInServer(edict_t *ent)
     gclient_t   *client;
     int     i;
     client_persistant_t saved;
+    heathen_character_t character;
     bool        pose_subscribed;
     client_respawn_t    resp;
     vec3_t temp, temp2;
@@ -1062,6 +1064,7 @@ static void PutClientInServer(edict_t *ent)
     client = ent->client;
 
     memcpy(userinfo, client->pers.userinfo, sizeof(userinfo));
+    character = client->pers.character;
 
     // deathmatch wipes most client data every spawn
     if (deathmatch->value) {
@@ -1097,6 +1100,11 @@ static void PutClientInServer(edict_t *ent)
     if (client->pers.health <= 0)
         InitClientPersistant(client);
     client->resp = resp;
+    // Coop respawn restores an older pers snapshot; character progress must
+    // come from this player immediately before death, not that old snapshot.
+    client->pers.character = character;
+    G_ValidateCharacter(&client->pers.character);
+    client->resp.coop_respawn.character = client->pers.character;
 
     // copy some data from the client to the entity
     FetchClientEntData(ent);
@@ -1260,6 +1268,10 @@ void ClientBegin(edict_t *ent)
     int     i;
 
     ent->client = game.clients + (ent - g_edicts - 1);
+    // A map/load handshake can retain the engine connection and call Begin
+    // without another ClientConnect. ReadLevel deliberately cleared this flag;
+    // restore it only when that slot actually finishes entering the game.
+    ent->client->pers.connected = true;
 
     if (deathmatch->value) {
         ClientBeginDeathmatch(ent);
@@ -1488,6 +1500,9 @@ void ClientDisconnect(edict_t *ent)
     ent->inuse = false;
     ent->classname = "disconnected";
     ent->client->pers.connected = false;
+    // No account authentication yet: a reused slot must not inherit progress.
+    memset(&ent->client->pers.character, 0, sizeof(ent->client->pers.character));
+    memset(&ent->client->resp.coop_respawn.character, 0, sizeof(ent->client->resp.coop_respawn.character));
 
     // FIXME: don't break skins on corpses, etc
     //playernum = ent-g_edicts-1;
@@ -1556,6 +1571,12 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
             client->ps.pmove.pm_type = PM_GIB;
         else if (ent->deadflag)
             client->ps.pmove.pm_type = PM_DEAD;
+        else if (G_RogueRolling(ent) &&
+                 !(client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)))
+            client->ps.pmove.pm_type = PM_HEATHEN_ROLL;
+        else if (client->melee_attack.active && client->sword_selection == SWORD_EQUIP_SWORD &&
+                 !(client->ps.pmove.pm_flags & (PMF_TIME_TELEPORT | PMF_TIME_WATERJUMP | PMF_TIME_LAND)))
+            client->ps.pmove.pm_type = PM_HEATHEN_ATTACK;
         else
             client->ps.pmove.pm_type = PM_NORMAL;
 
@@ -1645,6 +1666,8 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
 
     client->oldbuttons = client->buttons;
     client->buttons = ucmd->buttons;
+    client->sword_guard.input_forward = ucmd->forwardmove;
+    client->sword_guard.input_side = ucmd->sidemove;
     G_RecordSwordGuard(ent);
     client->latched_buttons |= client->buttons & ~client->oldbuttons;
 

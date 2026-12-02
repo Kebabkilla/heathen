@@ -37,7 +37,7 @@ static inline bool entity_is_optimized(const centity_state_t *state)
 {
     return cls.serverProtocol == PROTOCOL_VERSION_Q2PRO
         && state->number == cl.frame.clientNum + 1
-        && cl.frame.ps.pmove.pm_type < PM_DEAD;
+        && PM_LiveMovement(cl.frame.ps.pmove.pm_type);
 }
 
 static inline void
@@ -247,6 +247,15 @@ static void set_active_state(void)
 {
     cls.state = ca_active;
 
+    // Launcher opt-in, gated to the Heathen game and its class acknowledgement.
+    // Never negotiate a private channel on an arbitrary server or during demos.
+    if (!cls.demo.playback && !strcmp(cl.gamedir, "mygame") && Cvar_VariableInteger("cl_heathen_defaults") &&
+        cl.frame.ps.stats[STAT_HEATHEN_CHARACTER] >= HEATHEN_CLASS_BASE + 1 &&
+        cl.frame.ps.stats[STAT_HEATHEN_CHARACTER] <= HEATHEN_CLASS_BASE + 3) {
+        cl.poseFollow = true;
+        CL_ClientCommand("posecap 1");
+    }
+
     cl.serverdelta = Q_align_down(cl.frame.number, CL_FRAMEDIV);
     cl.time = cl.servertime = 0; // set time, needed for demos
 #if USE_FPS
@@ -272,7 +281,7 @@ static void set_active_state(void)
         // set initial cl.predicted_origin and cl.predicted_angles
         VectorScale(cl.frame.ps.pmove.origin, 0.125f, cl.predicted_origin);
         VectorScale(cl.frame.ps.pmove.velocity, 0.125f, cl.predicted_velocity);
-        if (cl.frame.ps.pmove.pm_type < PM_DEAD &&
+        if (PM_LiveMovement(cl.frame.ps.pmove.pm_type) &&
             cls.serverProtocol > PROTOCOL_VERSION_DEFAULT) {
             // enhanced servers don't send viewangles
             CL_PredictAngles();
@@ -495,8 +504,25 @@ static float lerp_entity_alpha(const centity_t *ent)
 // prediction. Keep backlerp intact: it can also participate in origin lerping.
 static void CL_ApplyPlayerFrameStyle(entity_t *ent)
 {
-    if (cl_player_stepframes->integer)
+    if (cl_player_stepframes->integer || (PlayerRollFrame(ent->oldframe) && !PlayerRollFrame(ent->frame)))
         ent->oldframe = ent->frame;
+}
+
+// Reserved entity-frame tag selects a procedural tumble of the original
+// crouched placeholder, not an out-of-range MD2 frame or a new collision hull.
+static bool CL_ApplyRogueRoll(entity_t *ent, const centity_state_t *state)
+{
+    vec3_t offset;
+    float phase;
+
+    if (strcmp(cl.gamedir, "mygame") || state->modelindex != MODELINDEX_PLAYER || !PlayerRollFrame(state->frame))
+        return false;
+    phase = (state->frame - HEATHEN_ROLL_FRAME + .5f) / HEATHEN_ROLL_FRAMES;
+    PlayerPose_Roll(state->angles[YAW], state->angles[ROLL], phase, ent->angles, offset);
+    VectorAdd(ent->origin, offset, ent->origin);
+    VectorAdd(ent->oldorigin, offset, ent->oldorigin);
+    ent->frame = ent->oldframe = 135;
+    return true;
 }
 
 // Soft idle cone: small aim changes leave the mesh facing still. Outside
@@ -521,7 +547,7 @@ static void CL_UpdateBodyTurnPreview(void)
     cl.legMotionActive = false;
     if (!cl_bodyturnpreview->integer || !cl.frame.valid || !cl.bsp ||
         !cl.thirdPersonView || cls.demo.playback ||
-        cl.frame.ps.pmove.pm_type != PM_NORMAL || cl.frame.ps.stats[STAT_HEALTH] <= 0) {
+        !PM_PlayerMovement(cl.frame.ps.pmove.pm_type) || cl.frame.ps.stats[STAT_HEALTH] <= 0) {
         cl.bodyTurnValid = false;
         return;
     }
@@ -732,6 +758,8 @@ static int CL_SetupHeldSword(entity_t *draw, const centity_state_t *state)
         return -1;
     if (number == cl.frame.clientNum + 1 && !cl.thirdPersonView)
         return -1;
+    if (!strcmp(cl.gamedir, "mygame") && PlayerRollFrame(owner->current.frame))
+        return -1; // Stow the blade while tumbling; never a detached floating sword.
     pose = &cl.swordOwnerDraw[number - 1];
     VectorCopy(pose->angles, angles);
     AngleVectors(angles, forward, right, up);
@@ -1130,9 +1158,11 @@ static void CL_AddPacketEntities(void)
 
         ent.scale = s1->scale;
 
+        // Roll is a full-body draw; split legs must not remain upright beneath it.
+        bool rolling_body = CL_ApplyRogueRoll(&ent, s1);
         // Optional split replaces only the main draw, never linked effects.
-        if (!CL_AddSplitBodyPreview(&ent, s1->number, s1->modelindex, effects) &&
-            !CL_AddRemoteBodyPreview(&ent, s1->number, s1->modelindex, effects)) {
+        if (rolling_body || (!CL_AddSplitBodyPreview(&ent, s1->number, s1->modelindex, effects) &&
+            !CL_AddRemoteBodyPreview(&ent, s1->number, s1->modelindex, effects))) {
             if (s1->modelindex == MODELINDEX_PLAYER)
                 CL_CacheSwordOwner(&ent, s1->number);
             V_AddEntity(&ent);
@@ -1575,7 +1605,7 @@ static void CL_UpdateAimDebug(void)
 
     cl.aimDebugValid = false;
     if (!cl_aimdebug->integer || !cl.frame.valid || !cl.bsp ||
-        cl.frame.ps.pmove.pm_type != PM_NORMAL || cl.frame.ps.stats[STAT_HEALTH] <= 0)
+        !PM_PlayerMovement(cl.frame.ps.pmove.pm_type) || cl.frame.ps.stats[STAT_HEALTH] <= 0)
         return;
 
     VectorMA(cl.refdef.vieworg, 8192, cl.v_forward, end);
@@ -1748,10 +1778,10 @@ void CL_CalcViewValues(void)
             LerpAngles(ops->viewangles, ps->viewangles, lerp,
                        cl.refdef.viewangles);
         }
-    } else if (ps->pmove.pm_type < PM_DEAD) {
+    } else if (PM_LiveMovement(ps->pmove.pm_type)) {
         // use predicted values
         VectorCopy(cl.predicted_angles, cl.refdef.viewangles);
-    } else if (ops->pmove.pm_type < PM_DEAD && cls.serverProtocol > PROTOCOL_VERSION_DEFAULT) {
+    } else if (PM_LiveMovement(ops->pmove.pm_type) && cls.serverProtocol > PROTOCOL_VERSION_DEFAULT) {
         // lerp from predicted angles, since enhanced servers
         // do not send viewangles each frame
         LerpAngles(cl.predicted_angles, ps->viewangles, lerp, cl.refdef.viewangles);

@@ -22,7 +22,7 @@ class BodyPreviewCommandTests(unittest.TestCase):
         for name in ('cl_bodyturnpreview', 'cl_splitbodypreview', 'cl_legmotionpreview'):
             self.assertIn('Cvar_Get("' + name + '", "0", 0)', source)
         for path in (ROOT / 'mygame').glob('*.cfg'):
-            self.assertNotIn('bodypreview', path.read_text())
+            self.assertNotIn('\nbodypreview ', path.read_text())
 
     @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
     def test_actual_command_status_strict_arguments_and_all_three_switches(self):

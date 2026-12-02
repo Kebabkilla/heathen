@@ -29,7 +29,7 @@ class OrientationTests(unittest.TestCase):
         self.assertIn('cl.frame.ps.pmove.velocity, 0.125f', draw)
         self.assertNotIn('cl.refdef.viewangles', draw)
         self.assertNotIn('Cvar_Set', draw)
-        self.assertIn('PM_NORMAL', draw)
+        self.assertIn('PM_PlayerMovement', draw)
         self.assertIn('SNAP MOVE', draw)
         active = extract_function(screen, 'static void SCR_DrawActive(void)')
         self.assertGreater(active.index('SCR_DrawOrientationDebug();'), active.index('SCR_Draw2D();'))

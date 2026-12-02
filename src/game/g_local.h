@@ -542,6 +542,10 @@ extern  cvar_t  *g_meleetestalternate;
 extern  cvar_t  *g_swordpreview;
 extern  cvar_t  *g_swordequip;
 extern  cvar_t  *g_sentinels;
+extern  cvar_t  *g_progression;
+extern  cvar_t  *g_rogueevade;
+extern  cvar_t  *g_combatdefaults;
+extern  cvar_t  *g_magerepulse;
 extern  cvar_t  *g_meleearcdebug;
 
 int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward);
@@ -560,10 +564,22 @@ typedef struct {
     bool parry_live;
     int raised_frame;
     int ready_frame;
+    int evade_frame;
+    int evade_until;
+    int evade_ready_frame;
+    int roll_until;
+    float roll_yaw;
+    int input_forward;
+    int input_side;
+    int repulse_ready_frame;
 } sword_guard_t;
 
 void G_RecordSwordGuard(edict_t *ent);
 void G_ClearSwordGuard(edict_t *ent);
+bool G_RogueEvading(const edict_t *ent);
+void G_UpdateClassDefense(edict_t *ent);
+bool G_RogueRolling(const edict_t *ent);
+bool G_RepelSentinel(edict_t *ent);
 sword_defense_t G_CheckSwordGuard(edict_t *ent, const vec3_t attacker);
 void G_UpdateSentinels(void);
 void G_ResetSentinel(edict_t *ent);
@@ -868,11 +884,33 @@ void ReadLevel(const char *filename);
 #define ANIM_DEATH      5
 #define ANIM_REVERSE    6
 
+#define CHARACTER_MAX_LEVEL 10
+#define CHARACTER_MAX_XP 4500
+#define CHARACTER_MAX_RANK 5
+typedef struct {
+    int class_id; // 1 Warrior, 2 Rogue, 3 Mage; no userinfo authority.
+    int xp;       // Cumulative; level/available points are derived.
+    int might;
+    int fortitude;
+    int technique;
+} heathen_character_t;
+
+void G_ValidateCharacter(heathen_character_t *character);
+int G_CharacterLevel(const heathen_character_t *character);
+void G_UpdateCharacter(edict_t *ent);
+void G_CharacterCommand(edict_t *ent);
+void G_CharacterKilled(edict_t *target, edict_t *attacker);
+int G_CharacterSwordDamage(const edict_t *ent, int base);
+int G_CharacterIncomingDamage(const edict_t *ent, int base);
+int G_CharacterParryFrames(const edict_t *ent);
+
 // client data that stays across multiple level loads
 typedef struct {
     char        userinfo[MAX_INFO_STRING];
     char        netname[16];
     int         hand;
+
+    heathen_character_t character; // Host-save/session persistence, not an account.
 
     bool        connected;  // a loadgame will leave valid entities that
                             // just don't have a connection yet
@@ -937,6 +975,7 @@ typedef struct {
 // deduplication: even a replacement dummy in the same slot is not hit twice.
 typedef struct {
     bool        active;
+    bool        defense_cancelled; // Animation only: movement/attack lock remains.
     int         start_frame;
     int         last_frame;
     int         spawn_frame;
@@ -1052,6 +1091,7 @@ struct gclient_s {
     edict_t     *chase_target;      // player we are chasing
     bool        update_chase;       // need to update chase info?
 
+    bool sword_initialized; // Explicit equipment choice suppresses auto-equip.
     sword_guard_t sword_guard; // Transient usercmd-driven frontal defense.
     sword_practice_t sword_practice; // Transient session, never serialized.
     sword_equipment_t sword_selection; // Transient override, not inventory.

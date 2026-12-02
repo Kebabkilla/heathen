@@ -89,6 +89,7 @@ static void Killed(edict_t *targ, edict_t *inflictor, edict_t *attacker, int dam
         targ->health = -999;
 
     targ->enemy = attacker;
+    G_CharacterKilled(targ, attacker); // Confirmed death, before free-only callback.
 
     if ((targ->svflags & SVF_MONSTER) && (targ->deadflag != DEAD_DEAD)) {
 //      targ->svflags |= SVF_DEADMONSTER;   // now treat as a different content type

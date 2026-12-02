@@ -29,7 +29,7 @@ class BodyTurnTests(unittest.TestCase):
         main = (ROOT / 'src/client/main.c').read_text()
         self.assertIn('Cvar_Get("cl_bodyturnpreview", "0", 0)', main)
         for config in (ROOT / 'mygame').glob('*.cfg'):
-            self.assertNotIn('cl_bodyturnpreview', config.read_text())
+            self.assertEqual('set cl_bodyturnpreview 1' in config.read_text(), config.name == 'heathen-client-test.cfg')
 
     @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
     def test_actual_math_and_state_lifecycle(self):

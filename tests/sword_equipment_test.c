@@ -1,6 +1,7 @@
 /* Actual equipment module/selection/weapon interception via preview harness.
  * GPL-2.0-or-later. */
-static cvar_t equip_gate;
+static cvar_t equip_gate, defaults_gate;
+cvar_t *g_combatdefaults=&defaults_gate;
 cvar_t *g_swordequip=&equip_gate;
 static int stock_thinks, changes;
 static bool is_quad;
@@ -14,7 +15,7 @@ static int equipment_model(const char *name) {
     assert(!strcmp(name,stock_weapon.view_model));return 88;
 }
 static void prepare(void) {
-    reset();equip_gate.value=1;gi.modelindex=equipment_model;
+    reset();equip_gate.value=1;defaults_gate.value=0;gi.modelindex=equipment_model;
     clients[0].pers.weapon=clients[1].pers.weapon=&stock_weapon;
     clients[0].ps.gunindex=clients[1].ps.gunindex=88;
     edicts[1].s.modelindex2=edicts[2].s.modelindex2=MODELINDEX_PLAYER;

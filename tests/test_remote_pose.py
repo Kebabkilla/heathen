@@ -58,7 +58,7 @@ class RemotePoseTests(unittest.TestCase):
         self.assertIn('ent->client->pose_subscribed = false;', disconnect)
         for path in (ROOT / 'mygame').glob('*.cfg'):
             self.assertNotIn('posefollow', path.read_text())
-            self.assertNotIn('g_posebroadcast', path.read_text())
+            self.assertEqual('set g_posebroadcast 1' in path.read_text(), path.name == 'heathen-test.cfg')
 
     @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
     def test_actual_capability_and_publisher(self):
