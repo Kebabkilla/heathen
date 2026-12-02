@@ -44,6 +44,7 @@ static void multicast(const vec3_t origin,multicast_t to) {}
 void G_ClearSwordEquipment(edict_t *ent) { assert(ent==&edicts[1]); }
 void G_StopSwordPractice(edict_t *ent) { assert(ent==&edicts[1]); }
 void G_ClearSentinels(edict_t *ent) { assert(ent==&edicts[1]); }
+void G_ClearSwordGuard(edict_t *ent) { memset(&ent->client->sword_guard,0,sizeof(ent->client->sword_guard)); }
 /* DISCONNECT */
 static void reset(void) {
     memset(edicts,0,sizeof(edicts));memset(clients,0,sizeof(clients));memset(&level,0,sizeof(level));

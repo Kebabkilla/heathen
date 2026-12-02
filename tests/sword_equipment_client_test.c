@@ -75,6 +75,9 @@ int main(void) {
         assert(Distance(draw.origin,expected)<.001f && draw.angles[PITCH]==pitch);
     }
     pose.angles[PITCH]=0;CL_CacheSwordOwner(&pose,1);
+    state.frame=2;CL_SetupHeldSword(&draw,&state);
+    assert(draw.angles[PITCH]==35 && draw.angles[ROLL]==-40 && !draw.frame);
+    state.frame=0;
     // Committed blade rotation survives even though the grip follows live upper yaw.
     state.frame=1;VectorSet(draw.angles,80,33.75f,0);
     CL_SetupHeldSword(&draw,&state);assert(draw.angles[PITCH]==80 && draw.angles[YAW]==33.75f);

@@ -88,6 +88,7 @@ void T_Damage(edict_t *target, edict_t *inflictor, edict_t *attacker, const vec3
 /* ANGLES */
 /* MELEE */
 /* SENTINEL */
+/* GUARD */
 /* COMMAND */
 
 static void reset(void)
@@ -131,6 +132,58 @@ int main(void)
     assert(last_damaged == &edicts[1] && strstr(screen, "your health 90"));
     ticks(9); assert(player_damage == 1); // No repeat damage during recovery.
     ticks(1); assert(e->sentinel.phase == SENTINEL_WINDUP);
+    // Holding guard blocks only frontal hits. Fresh input near impact parries
+    // once and creates a longer, visibly blue counterattack opportunity.
+    reset(); e=spawn(); clients[0].v_angle[YAW]=180;
+    clients[0].buttons=BUTTON_USE; G_RecordSwordGuard(&edicts[1]); ticks(16);
+    assert(!player_damage && edicts[1].health==100 && strstr(screen,"BLOCK"));
+    reset(); e=spawn(); ticks(15); clients[0].v_angle[YAW]=180;
+    clients[0].buttons=BUTTON_USE;G_RecordSwordGuard(&edicts[1]);ticks(1);
+    assert(!player_damage && e->sentinel.phase==SENTINEL_STAGGER && strstr(screen,"PARRY"));
+    assert(e->s.renderfx==RF_SHELL_BLUE);ticks(11);
+    assert(e->sentinel.phase==SENTINEL_STAGGER && !player_damage);
+    ticks(1);assert(e->sentinel.phase==SENTINEL_WINDUP);
+    reset();e=spawn();clients[0].v_angle[YAW]=0;clients[0].buttons=BUTTON_USE;
+    G_RecordSwordGuard(&edicts[1]);ticks(16);assert(player_damage==1); // Rear hit.
+    // Multiple input packets in one server tick cannot refresh the window;
+    // releasing/re-raising and equipment changes preserve rearm cooldown.
+    reset();vec3_t incoming={0,0,0};clients[0].v_angle[YAW]=180;
+    clients[0].buttons=BUTTON_USE;G_RecordSwordGuard(&edicts[1]);
+    assert(G_CheckSwordGuard(&edicts[1],incoming)==SWORD_DEFENSE_PARRY);
+    assert(G_CheckSwordGuard(&edicts[1],incoming)==SWORD_DEFENSE_BLOCK);
+    clients[0].oldbuttons=BUTTON_USE;G_RecordSwordGuard(&edicts[1]);
+    assert(G_CheckSwordGuard(&edicts[1],incoming)==SWORD_DEFENSE_BLOCK);
+    clients[0].buttons=0;G_RecordSwordGuard(&edicts[1]);
+    clients[0].buttons=BUTTON_USE;clients[0].oldbuttons=0;G_RecordSwordGuard(&edicts[1]);
+    assert(G_CheckSwordGuard(&edicts[1],incoming)==SWORD_DEFENSE_BLOCK);
+    G_ClearSwordGuard(&edicts[1]);G_RecordSwordGuard(&edicts[1]);
+    assert(G_CheckSwordGuard(&edicts[1],incoming)==SWORD_DEFENSE_BLOCK);
+    level.framenum+=10;G_RecordSwordGuard(&edicts[1]);
+    assert(G_CheckSwordGuard(&edicts[1],incoming)==SWORD_DEFENSE_PARRY);
+    for(int reason=0;reason<9;reason++) {
+        reset();clients[0].v_angle[YAW]=180;clients[0].buttons=BUTTON_USE;
+        G_RecordSwordGuard(&edicts[1]);
+        if(reason==0)equipment.value=0;
+        if(reason==1)melee.value=0;
+        if(reason==2)clients[0].sword_selection=SWORD_EQUIP_STOCK;
+        if(reason==3)edicts[1].health=0;
+        if(reason==4)clients[0].resp.spectator=true;
+        if(reason==5)clients[0].pers.connected=false;
+        if(reason==6)edicts[1].s.event=EV_PLAYER_TELEPORT;
+        if(reason==7)clients[0].v_angle[YAW]=NAN;
+        if(reason==8)level.intermission_framenum=1;
+        assert(G_CheckSwordGuard(&edicts[1],incoming)==SWORD_DEFENSE_NONE);
+        G_RecordSwordGuard(&edicts[1]);assert(!clients[0].sword_guard.held);
+    }
+    reset();clients[0].v_angle[YAW]=180;clients[0].buttons=BUTTON_USE;
+    G_RecordSwordGuard(&edicts[1]);level.framenum+=2;
+    assert(G_CheckSwordGuard(&edicts[1],incoming)==SWORD_DEFENSE_BLOCK); // Window expired.
+    // Cannot attack and defend simultaneously, including diagnostic requests.
+    assert(!G_StartMeleeTest(&edicts[1],(vec3_t){-1,0,0}));
+    clients[0].melee_attack.active=true;G_RecordSwordGuard(&edicts[1]);
+    assert(G_CheckSwordGuard(&edicts[1],incoming)==SWORD_DEFENSE_NONE);
+    clients[0].melee_attack.active=false;clients[0].buttons=0;G_RecordSwordGuard(&edicts[1]);
+    assert(!clients[0].sword_guard.held && G_CheckSwordGuard(&edicts[1],incoming)==SWORD_DEFENSE_NONE);
     // No aim tracking, wall penetration, spawn/teleport hits or queued replay.
     for (int reason = 0; reason < 9; reason++) {
         reset(); e = spawn(); ticks(10);

@@ -746,10 +746,14 @@ static int CL_SetupHeldSword(entity_t *draw, const centity_state_t *state)
     VectorCopy(draw->origin, draw->oldorigin);
     if (state->number > 0 && state->number < MAX_EDICTS)
         was_active = cl_entities[state->number].prev.frame == 1;
-    if (!state->frame && !was_active) {
+    if (state->frame != 1 && !was_active) {
         VectorCopy(angles, draw->angles);
+        if (state->frame == 2) {
+            draw->angles[PITCH] += 35;
+            draw->angles[ROLL] = -40;
+        }
     }
-    // Frame 1 is a private active-stroke marker, not an MD2 animation index.
+    // Frames 1/2 tag active stroke/guard, not MD2 animation indices.
     // Active blade angles still come from the committed server visual stroke.
     draw->skinnum = 0;
     draw->frame = draw->oldframe = 0;

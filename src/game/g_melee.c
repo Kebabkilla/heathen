@@ -246,7 +246,8 @@ bool G_StartMeleeTest(edict_t *ent, const vec3_t forward)
     float length = VectorLength(forward);
 
     if (g_meleetest->value != 2 || !MeleeTest_ActivePlayer(ent) ||
-        !isfinite(length) || fabsf(length - 1) > 0.001f || ent->client->melee_attack.active)
+        !isfinite(length) || fabsf(length - 1) > 0.001f || ent->client->melee_attack.active ||
+        (ent->client->sword_selection == SWORD_EQUIP_SWORD && (ent->client->buttons & BUTTON_USE)))
         return false;
     attack = &ent->client->melee_attack;
     memset(attack, 0, sizeof(*attack));

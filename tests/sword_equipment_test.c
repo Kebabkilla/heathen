@@ -59,6 +59,9 @@ int main(void) {
         assert(fabsf(held->s.origin[2]-(-5*sinf(DEG2RAD(pitch))-16*cosf(DEG2RAD(pitch))))<.001f);
     }
     clients[0].v_angle[PITCH]=0;
+    clients[0].sword_guard.held=true;G_UpdateSwordEquipment(&edicts[1]);
+    assert(held->s.frame==2 && held->s.angles[PITCH]==35 && held->s.angles[ROLL]==-40);
+    clients[0].sword_guard.held=false;
     // Visible swing is committed to attack direction; cannot steer damage/aim.
     clients[0].melee_attack.active=true;clients[0].melee_attack.start_frame=10;
     VectorSet(clients[0].melee_attack.direction,1,0,0);
@@ -69,6 +72,9 @@ int main(void) {
     clients[0].melee_attack.reverse=true;G_UpdateSwordEquipment(&edicts[1]);assert(held->s.angles[YAW]==33.75f);
     VectorSet(clients[0].melee_attack.direction,.70710678f,0,.70710678f);
     G_UpdateSwordEquipment(&edicts[1]);assert(fabsf(held->s.angles[PITCH]-35)<.001f);
+    clients[0].v_angle[PITCH]=60;level.framenum=18;G_UpdateSwordEquipment(&edicts[1]);
+    assert(fabsf(held->s.angles[PITCH]-20)<.001f); // Recovery returns to pitched idle.
+    clients[0].v_angle[PITCH]=0;
     clients[0].melee_attack.active=false;choose("unarmed");
     assert(frees==1 && clients[0].sword_selection==2 && clients[0].ps.gunindex==0);
     assert(clients[0].ps.stats[STAT_HEATHEN_EQUIPMENT]==HEATHEN_EQUIP_UNARMED && edicts[12].inuse);

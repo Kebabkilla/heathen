@@ -125,7 +125,7 @@ void G_SentinelEncounter(edict_t *ent, bool clear)
     sentinel->style = SENTINEL_RUNTIME_STYLE;
     SP_monster_heathen_sentinel(sentinel);
     sentinel->sentinel.owner_spawn = ent->client->respawn_framenum;
-    gi.centerprintf(ent, "SENTINEL - 150 HP\nSix sword hits to defeat it.\nDodge its red windup, then counterattack.\n");
+    gi.centerprintf(ent, "SENTINEL - 150 HP\nSix sword hits to defeat it.\nDodge or guard its red windup, then counterattack.\n");
 }
 
 static edict_t *Sentinel_FindPlayer(edict_t *self)
@@ -205,6 +205,19 @@ static void Sentinel_Strike(edict_t *self)
     hit = gi.trace(eye, NULL, NULL, end, self, MASK_SHOT);
     if (hit.startsolid || hit.allsolid || hit.ent != target)
         return; // Any wall, player or prop blocks: no retargeting mid-stroke.
+    sword_defense_t defense = G_CheckSwordGuard(target, self->s.origin);
+    if (defense == SWORD_DEFENSE_PARRY) {
+        self->sentinel.phase = SENTINEL_STAGGER;
+        self->sentinel.phase_frame = level.framenum + 12;
+        self->s.effects = EF_COLOR_SHELL;
+        self->s.renderfx = RF_SHELL_BLUE;
+        gi.centerprintf(target, "PARRY - sentinel staggered!\nCounterattack now.\n");
+        return;
+    }
+    if (defense == SWORD_DEFENSE_BLOCK) {
+        gi.centerprintf(target, "BLOCK - your health %d\n", target->health);
+        return;
+    }
     T_Damage(target, self, self, self->sentinel.direction, hit.endpos,
              hit.plane.normal, 10, 0, 0, MOD_HIT);
     if (target->health > 0)
@@ -262,6 +275,10 @@ void G_UpdateSentinels(void)
             continue;
         }
         self->s.effects = self->s.renderfx = 0;
+        if (state->phase == SENTINEL_STAGGER && level.framenum < state->phase_frame) {
+            self->s.effects = EF_COLOR_SHELL;
+            self->s.renderfx = RF_SHELL_BLUE;
+        }
         if (level.framenum < state->phase_frame)
             continue;
         state->phase = SENTINEL_IDLE;
@@ -284,7 +301,7 @@ void G_UpdateSentinels(void)
             self->s.effects = EF_COLOR_SHELL;
             self->s.renderfx = RF_SHELL_RED;
             self->s.frame = 46;
-            gi.centerprintf(target, "SENTINEL WINDUP - dodge!\n");
+            gi.centerprintf(target, "SENTINEL WINDUP - dodge or guard!\n");
         } else {
             Sentinel_Move(self, delta, distance);
         }

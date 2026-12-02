@@ -276,3 +276,19 @@ target after a short delay. Each player can start/stop their own session; host
 server cvars. Movement prediction, authoritative reach/damage and existing art
 are unchanged. The guide provides **one** Windows update and combined live check
 for both the reported movement jitter and the completed practice-loop milestone.
+
+
+## First hostile co-op encounter and active sword defense
+
+The [combined combat update](doc/sentinel-combat.md) adds default **left-click
+attack**, a sword grip/upper body that follows look pitch, and an original
+150-HP **sentinel**. Enable host `g_sentinels 1` alongside equipment and timed
+melee, then use **Equipment → Start sentinel encounter**. It approaches visible
+live players, telegraphs a committed strike in red, and can be dodged, blocked
+with **right-click**, or briefly staggered by a fresh timed **parry**. Either
+co-op player can defeat it with six sword contacts; sword friendly fire remains
+excluded. A minimal health/control strip works with the old test HUD hidden.
+
+This is a bounded open-floor combat slice, not navigation AI, final animation,
+stamina balance, loot or persistent progression. The guide bundles one Windows
+update/checkpoint; the user has already accepted stable held-sword movement.

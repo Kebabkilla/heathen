@@ -122,6 +122,7 @@ game_src = [
   'src/game/g_sword_equip.c',
   'src/game/g_sword_practice.c',
   'src/game/g_sentinel.c',
+  'src/game/g_sword_guard.c',
   'src/game/g_misc.c',
   'src/game/g_monster.c',
   'src/game/g_phys.c',

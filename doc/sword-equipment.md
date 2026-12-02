@@ -1,5 +1,8 @@
 # Select, hold and swing the imported sword
 
+**Latest development batch:** [hostile co-op encounter + block/parry](sentinel-combat.md)
+includes default mouse controls and the look-pitch fix, in one combined update.
+
 **Current combined update:** use [stable grip + repeatable practice](sword-practice.md)
 for the latest single Windows update/checkpoint. The original equipment instructions
 below are retained as implementation history.

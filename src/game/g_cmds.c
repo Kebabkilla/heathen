@@ -1110,6 +1110,8 @@ static void Cmd_SwordAttack_f(edict_t *ent)
         gi.cprintf(ent, PRINT_HIGH, "Sword attacks require host g_meleetest 2.\n");
         return;
     }
+    if (ent->client->buttons & BUTTON_USE)
+        return; // Lower the guard before beginning a new committed attack.
     // Same bounded camera-preference request, same authoritative query/timing.
     Cmd_MeleeTest_f(ent);
 }

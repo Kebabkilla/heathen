@@ -1645,6 +1645,7 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
 
     client->oldbuttons = client->buttons;
     client->buttons = ucmd->buttons;
+    G_RecordSwordGuard(ent);
     client->latched_buttons |= client->buttons & ~client->oldbuttons;
 
     // save light level the player is standing on for

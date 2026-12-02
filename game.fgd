@@ -66,3 +66,7 @@
 [
     angle(integer) : "Initial facing yaw (degrees)" : 0
 ]
+
+// MOUSE2/+use drives server frontal sword defense: hold to block, fresh raise
+// parries for 0.2s with a 1s rearm cooldown and 1.2s sentinel stagger.
+// Guard uses no movement/prediction flags. Held sword frame 2 is a visual guard tag.

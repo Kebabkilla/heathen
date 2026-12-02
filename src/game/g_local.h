@@ -554,6 +554,17 @@ void G_ClearSwordEquipment(edict_t *ent);
 void G_UpdateSwordEquipment(edict_t *ent);
 bool G_SwordWeaponOverride(const edict_t *ent);
 void G_SelectSword(edict_t *ent, int selection);
+typedef enum { SWORD_DEFENSE_NONE, SWORD_DEFENSE_BLOCK, SWORD_DEFENSE_PARRY } sword_defense_t;
+typedef struct {
+    bool held;
+    bool parry_live;
+    int raised_frame;
+    int ready_frame;
+} sword_guard_t;
+
+void G_RecordSwordGuard(edict_t *ent);
+void G_ClearSwordGuard(edict_t *ent);
+sword_defense_t G_CheckSwordGuard(edict_t *ent, const vec3_t attacker);
 void G_UpdateSentinels(void);
 void G_ResetSentinel(edict_t *ent);
 void G_ClearSentinels(edict_t *ent);
@@ -1041,6 +1052,7 @@ struct gclient_s {
     edict_t     *chase_target;      // player we are chasing
     bool        update_chase;       // need to update chase info?
 
+    sword_guard_t sword_guard; // Transient usercmd-driven frontal defense.
     sword_practice_t sword_practice; // Transient session, never serialized.
     sword_equipment_t sword_selection; // Transient override, not inventory.
     melee_test_attack_t melee_attack;

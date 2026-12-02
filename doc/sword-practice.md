@@ -1,5 +1,8 @@
 # Combined update: stable sword grip and repeatable practice
 
+**Latest development batch:** [hostile co-op encounter + block/parry](sentinel-combat.md)
+includes default mouse controls and the look-pitch fix, in one combined update.
+
 This is **one update/checkpoint** for the movement-jitter fix and the following
 practice-loop milestone. Screenshots 102–103 already confirmed that the custom
 sword appears and the second player sees it. No remodeling, re-export or repeat
