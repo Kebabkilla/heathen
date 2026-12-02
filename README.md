@@ -262,4 +262,17 @@ mesh-driven collision, and held first-person rendering remains deferred.
 Fresh staging explicitly prints `registered custom pilot` or `generated fallback`;
 check it before launching so the user's existing sword is used. No re-export
 is required for an already registered pilot. The new held attachment/primary
-routing require a focused Windows check; prior guard/pose baselines remain accepted.
+routing now have user-confirmed local/remote sword visibility; prior guard/pose
+baselines remain accepted.
+
+## Stable grip and repeatable sword practice
+
+The [combined practice update](doc/sword-practice.md) anchors the sword to the
+exact rendered upper body/hand instead of independently interpolating the held
+prop. **Escape → Equipment → Start/reset sword practice** places an owned target,
+shows hit/block/miss and remaining-HP feedback, and safely restores a destroyed
+target after a short delay. Each player can start/stop their own session; host
+`g_swordequip 1` and `g_meleetest 2` remain required. The guest menu never changes
+server cvars. Movement prediction, authoritative reach/damage and existing art
+are unchanged. The guide provides **one** Windows update and combined live check
+for both the reported movement jitter and the completed practice-loop milestone.

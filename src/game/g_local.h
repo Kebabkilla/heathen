@@ -553,6 +553,9 @@ void G_ClearSwordEquipment(edict_t *ent);
 void G_UpdateSwordEquipment(edict_t *ent);
 bool G_SwordWeaponOverride(const edict_t *ent);
 void G_SelectSword(edict_t *ent, int selection);
+void G_StartSwordPractice(edict_t *ent);
+void G_StopSwordPractice(edict_t *ent);
+void G_UpdateSwordPractice(edict_t *ent);
 bool G_StartMeleeTest(edict_t *ent, const vec3_t forward);
 void G_UpdateMeleeTest(edict_t *ent);
 void G_CancelMeleeTest(edict_t *ent);
@@ -929,6 +932,19 @@ typedef struct {
     bool        reverse;
 } melee_test_attack_t;
 
+// Existing dummy style field marks runtime practice fixtures for load cleanup.
+#define SWORD_PRACTICE_STYLE 0x4850
+
+typedef struct {
+    bool active;
+    bool waiting;
+    bool blocked_notice;
+    int retry_frame;
+    int spawn_frame;
+    vec3_t anchor;
+    float yaw;
+} sword_practice_t;
+
 typedef enum {
     SWORD_EQUIP_STOCK,
     SWORD_EQUIP_SWORD,
@@ -1019,6 +1035,7 @@ struct gclient_s {
     edict_t     *chase_target;      // player we are chasing
     bool        update_chase;       // need to update chase info?
 
+    sword_practice_t sword_practice; // Transient session, never serialized.
     sword_equipment_t sword_selection; // Transient override, not inventory.
     melee_test_attack_t melee_attack;
     bool        melee_next_reverse; // Completed timed sweeps alternate when opted in.

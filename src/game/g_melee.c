@@ -180,6 +180,8 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
         if (hits[i].guarded) {
             (*blocked_count)++;
             gi.cprintf(ent, PRINT_HIGH, "MELEE dummy=%d guard blocked hp=%d\n", number, target->health);
+            if (ent->client && ent->client->sword_selection == SWORD_EQUIP_SWORD)
+                gi.centerprintf(ent, "BLOCKED - target %d HP\nCircle to its side or rear.\n", target->health);
             continue;
         }
         damaged++;
@@ -189,6 +191,12 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
             MeleeTest_Push(target, eye);
         gi.cprintf(ent, PRINT_HIGH, "MELEE dummy=%d hp=%d\n", number,
                    target->inuse ? target->health : 0);
+        if (ent->client && ent->client->sword_selection == SWORD_EQUIP_SWORD) {
+            if (target->inuse && target->health > 0)
+                gi.centerprintf(ent, "HIT - target %d HP\n", target->health);
+            else
+                gi.centerprintf(ent, "TARGET DESTROYED\n");
+        }
     }
     return damaged;
 }
@@ -281,6 +289,8 @@ void G_UpdateMeleeTest(edict_t *ent)
 
         gi.cprintf(ent, PRINT_HIGH, "MELEE timed complete: dummy hits=%d blocked=%d (players untouched).\n",
                    attack->hit_count - attack->blocked_count, attack->blocked_count);
+        if (!attack->hit_count && ent->client->sword_selection == SWORD_EQUIP_SWORD)
+            gi.centerprintf(ent, "MISS - approach and aim at the target.\n");
         G_CancelMeleeTest(ent);
         ent->client->melee_next_reverse = next_reverse;
         return;

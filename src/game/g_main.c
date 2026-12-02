@@ -346,6 +346,13 @@ static void ClientEndServerFrames(void)
         G_UpdateMeleeTest(ent);
         G_UpdateSwordEquipment(ent);
     }
+    // Restore practice fixtures only after every player's attack group, never
+    // halfway through another player's contact collection.
+    for (i = 0; i < game.maxclients; i++) {
+        ent = g_edicts + 1 + i;
+        if (ent->inuse && ent->client)
+            G_UpdateSwordPractice(ent);
+    }
     G_UpdateMeleeDummies();
     G_SendPlayerPoses();
 }

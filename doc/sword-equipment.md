@@ -1,5 +1,9 @@
 # Select, hold and swing the imported sword
 
+**Current combined update:** use [stable grip + repeatable practice](sword-practice.md)
+for the latest single Windows update/checkpoint. The original equipment instructions
+below are retained as implementation history.
+
 The user reports that their beginner sword is imported and visible in-game.
 This milestone adds actual **per-player selection and a held sword**, rather
 than only the earlier stationary art preview. It uses the exact same registered
@@ -234,9 +238,9 @@ as MD2 frame 0. The hand follows the current upper body while blade direction
 remains committed. Per-pass cache invalidation prevents old POV/PVS/teleport
 roots from being reused. No prediction, collision, damage or gait setting changes.
 
-The Equipment menu also exposes target placement/clearing. These are being
-bundled with the following repeatable-practice milestone; no intermediate
-Windows rebuild/checkpoint is requested. Automated regressions cover exact
+The Equipment menu now exposes repeatable practice start/reset and stop. These
+are bundled with [the completed practice-loop milestone](sword-practice.md); no
+intermediate Windows rebuild/checkpoint was requested. Automated regressions cover exact
 cached roots, independent child-snapshot noise, torso yaw, smooth/stepped right
 arm movement, crouch, remote owner presence and committed blade rotation.
 Live movement-jitter resolution remains pending the combined update.

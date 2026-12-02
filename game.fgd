@@ -54,3 +54,6 @@
 // swordattack reuses timed dummy-only melee validation; blade artwork never determines damage.
 
 // Held sword frame 1 is an active visual-stroke tag; the client always renders MD2 frame 0.
+
+// swordpractice start|reset|stop: opt-in repeatable dummy training, not a map key/entity.
+// Runtime practice dummies carry an internal style marker for save/load cleanup.

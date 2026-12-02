@@ -1053,7 +1053,28 @@ static void Cmd_MeleeTarget_f(edict_t *ent)
         return;
     client->melee_swung = true;
     client->melee_swing_frame = level.framenum;
+    G_StopSwordPractice(ent);
     G_MeleeTestTarget(ent, clear);
+}
+
+static void Cmd_SwordPractice_f(edict_t *ent)
+{
+    const char *action = gi.argv(1);
+
+    if (gi.argc() != 2 || (strcmp(action, "start") && strcmp(action, "reset") && strcmp(action, "stop"))) {
+        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd swordpractice start|reset|stop\n");
+        return;
+    }
+    if (ent->client->melee_attack.active) {
+        gi.cprintf(ent, PRINT_HIGH, "Wait for swing recovery before changing practice targets.\n");
+        return;
+    }
+    if (!strcmp(action, "stop")) {
+        G_StopSwordPractice(ent);
+        gi.centerprintf(ent, "Sword practice stopped.\n");
+    } else {
+        G_StartSwordPractice(ent);
+    }
 }
 
 static void Cmd_SwordSelect_f(edict_t *ent)
@@ -1284,6 +1305,8 @@ void ClientCommand(edict_t *ent)
         Cmd_MeleeTest_f(ent);
     else if (Q_stricmp(cmd, "meleetarget") == 0)
         Cmd_MeleeTarget_f(ent);
+    else if (Q_stricmp(cmd, "swordpractice") == 0)
+        Cmd_SwordPractice_f(ent);
     else if (Q_stricmp(cmd, "swordselect") == 0)
         Cmd_SwordSelect_f(ent);
     else if (Q_stricmp(cmd, "swordattack") == 0)

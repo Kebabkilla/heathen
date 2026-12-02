@@ -913,6 +913,7 @@ void ReadGame(const char *filename)
         game.clients[i].cameraaim_reported = false;
         game.clients[i].cameraaim_report_frame = 0;
         memset(&game.clients[i].melee_attack, 0, sizeof(game.clients[i].melee_attack));
+        memset(&game.clients[i].sword_practice, 0, sizeof(game.clients[i].sword_practice));
         game.clients[i].sword_selection = 0;
         // Retain the saved equipment stat until ReadLevel restores stock visuals.
         game.clients[i].melee_next_reverse = false;
@@ -1050,6 +1051,7 @@ void ReadLevel(const char *filename)
         ent->client->cameraaim_report_frame = 0;
         memset(&ent->client->melee_attack, 0, sizeof(ent->client->melee_attack));
         G_ClearSwordEquipment(ent);
+        G_StopSwordPractice(ent);
         ent->client->sword_selection = 0;
         ent->client->ps.stats[STAT_HEATHEN_EQUIPMENT] = 0;
         ent->client->melee_next_reverse = false;
@@ -1064,6 +1066,14 @@ void ReadLevel(const char *filename)
 
         if (!ent->inuse)
             continue;
+
+        // Practice sessions are intentionally not serialized. Remove even a
+        // malformed/orphaned loaded fixture without touching map dummies.
+        if (ent->style == SWORD_PRACTICE_STYLE && ent->classname &&
+            !strcmp(ent->classname, "misc_heathen_dummy")) {
+            G_FreeEdict(ent);
+            continue;
+        }
 
         // fire any cross-level triggers
         if (ent->classname)

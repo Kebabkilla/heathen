@@ -13,6 +13,7 @@ static int timed_starts;
 bool G_StartMeleeTest(edict_t *ent,const vec3_t direction) {
     assert(ent==&edicts[1]);timed_starts++;client.melee_attack.active=true;return true;
 }
+void G_StopSwordPractice(edict_t *ent) { assert(ent==&edicts[1]); }
 /* MELEE_COMMAND */
 /* TARGET_COMMAND */
 int main(void) {

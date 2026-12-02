@@ -68,6 +68,7 @@ void G_SelectSword(edict_t *ent, int selection)
     }
     if (selection == client->sword_selection)
         return;
+    G_StopSwordPractice(ent);
     G_ClearSwordEquipment(ent);
     client->sword_selection = (sword_equipment_t)selection;
     G_UpdateSwordEquipment(ent);
