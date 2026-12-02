@@ -1026,12 +1026,13 @@ static void Cmd_MeleeTarget_f(edict_t *ent)
     gclient_t *client = ent->client;
     bool clear;
 
-    if (!g_meleetest->value) {
-        gi.cprintf(ent, PRINT_HIGH, "Melee test disabled; host must set g_meleetest 1.\n");
-        return;
-    }
     if (gi.argc() != 1 && (gi.argc() != 2 || strcmp(gi.argv(1), "clear"))) {
         gi.cprintf(ent, PRINT_HIGH, "Usage: cmd meleetarget [clear]\n");
+        return;
+    }
+    clear = gi.argc() == 2;
+    if (!clear && !g_meleetest->value) {
+        gi.cprintf(ent, PRINT_HIGH, "Melee test disabled; host must set g_meleetest 1.\n");
         return;
     }
     if (!ent->inuse || !client || !client->pers.connected || ent->health <= 0 ||
@@ -1048,7 +1049,6 @@ static void Cmd_MeleeTarget_f(edict_t *ent)
         return;
     client->melee_swung = true;
     client->melee_swing_frame = level.framenum;
-    clear = gi.argc() == 2;
     G_MeleeTestTarget(ent, clear);
 }
 

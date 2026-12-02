@@ -5,8 +5,11 @@
 Yes, pre-made models can be used **when their license permits the intended use
 and redistribution**. Blender is the recommended authoring/cleanup/rigging tool.
 Keep an editable master rig there; the game-ready format is an export, not your
-only copy of the model. No particular Blender version or third-party exporter
-has been installed or validated for Heathen yet.
+only copy of the model. The user reports Blender **5.3** and has no candidate model selected. That exact
+release and third-party exporter compatibility have not been verified here.
+Start with [the complete-beginner sword exercise](blender-first-sword.md): exact
+keys, mouse actions, expected results, undo/recovery and saving the editable file.
+No exporter installation is needed for that lesson.
 
 Do not spend weeks making every animation before proving the pipeline. First
 bring one licensed mesh through scale/orientation/UV/lighting checks, then one
@@ -88,9 +91,13 @@ one-click exporter instructions or version compatibility are promised here.
 
 ## Beginner-friendly Blender plan
 
-These are authoring stages, not version-specific click-by-click exporter steps.
-Once your Blender version and a pilot model are known, the precise UI/add-on
-instructions can be verified for that setup.
+All future modeling lessons should follow the texture-guide style: assume no
+modeling experience, define unfamiliar words, give exact keys/menu actions,
+explain what should appear and show how to undo a mistake. Do not substitute
+"just rig/UV/export it" for instructions. The overview below describes the larger
+plan; [the first sword lesson](blender-first-sword.md) is the hands-on starting point.
+Exporter-specific instructions still require verification against the reported
+Blender 5.3 installation and the chosen add-on.
 
 ### 1. Keep source art separate and backed up
 
@@ -203,7 +210,8 @@ added. No custom model has been imported or an exporter installed by this guide.
 ## What to provide for the first real import
 
 - A model link or the actual model/source/texture files and license.
-- Your Blender version (or say Blender is not installed yet).
+- Blender 5.3 is already reported; verify add-on compatibility with the actual
+  installed version before giving exporter-specific steps.
 - Whether the first asset should be a **static sword/prop** or a **humanoid**.
 
 The safest first character candidate is a simple, clearly licensed low-poly

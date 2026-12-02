@@ -50,5 +50,14 @@ int main(void) {
     assert(timed_starts==1 && strikes==4 && client.melee_attack.active);
     Cmd_MeleeTest_f(&edicts[1]);assert(timed_starts==1);
     arguments=1;level.framenum=10;Cmd_MeleeTarget_f(&edicts[1]);assert(placements==2);
+    // The host can stop combat first without stranding the requester's fixture.
+    reset();enabled.value=0;arguments=2;args[1]="clear";
+    Cmd_MeleeTarget_f(&edicts[1]);assert(placements==3 && cleared && !queries);
+    Cmd_MeleeTarget_f(&edicts[1]);assert(placements==3); // Existing rate limit retained.
+    level.framenum=6;args[1]="clear extra";
+    Cmd_MeleeTarget_f(&edicts[1]);assert(placements==3);
+    arguments=1;Cmd_MeleeTarget_f(&edicts[1]);assert(placements==3); // Placement still gated.
+    arguments=2;args[1]="clear";client.pers.connected=false;
+    Cmd_MeleeTarget_f(&edicts[1]);assert(placements==3);
     return 0;
 }

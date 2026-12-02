@@ -131,7 +131,10 @@ int main(void) {
             field = prefix + accessor + 'melee_attack'
             self.assertIn('memset(&' + field + ', 0, sizeof(' + field + '));', source)
         client = (ROOT / 'src/game/p_client.c').read_text()
-        self.assertIn('G_CancelMeleeTest(ent);', extract_function(client, 'void ClientDisconnect('))
+        disconnect = extract_function(client, 'void ClientDisconnect(')
+        self.assertIn('G_CancelMeleeTest(ent);', disconnect)
+        self.assertIn('G_ClearMeleeTestTargets(ent);', disconnect)
+        self.assertLess(disconnect.index('G_ClearMeleeTestTargets(ent);'), disconnect.index('ent->inuse = false;'))
         spawn = extract_function(client, 'static void PutClientInServer(edict_t *ent)\n{')
         self.assertIn('memset(client, 0, sizeof(*client));', spawn)
         saved = (ROOT / 'src/game/g_save.c').read_text().split('static const save_field_t clientfields[] = {')[1].split('};', 1)[0]
@@ -171,6 +174,21 @@ int main(void) {
             (ROOT / 'src/game/g_misc.c').read_text(), 'void debris_die('))
         harness = harness.replace('/* FREE_EDICT */', extract_function(
             (ROOT / 'src/game/g_utils.c').read_text(), 'void G_FreeEdict('))
+        harness = harness.replace('/* MELEE_MODULE */',
+                                  (ROOT / 'src/game/g_melee.c').read_text().replace('#include "g_local.h"', ''))
+        self.compile_run(harness)
+
+    @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
+    def test_actual_disconnect_removes_only_departing_players_fixture_with_gate_off(self):
+        harness = (ROOT / 'tests/melee_test.c').read_text().split('int main(void)')[0]
+        harness += (ROOT / 'tests/melee_disconnect_test.c').read_text()
+        harness = harness.replace('../src/game/g_local.h', str(ROOT / 'src/game/g_local.h'))
+        for marker, filename, signature in (
+                ('ANGLES', 'src/shared/shared.c', 'void AngleVectors('),
+                ('FREE_DIE', 'src/game/g_misc.c', 'void debris_die('),
+                ('FREE_EDICT', 'src/game/g_utils.c', 'void G_FreeEdict('),
+                ('DISCONNECT', 'src/game/p_client.c', 'void ClientDisconnect(')):
+            harness = harness.replace('/* ' + marker + ' */', extract_function((ROOT / filename).read_text(), signature))
         harness = harness.replace('/* MELEE_MODULE */',
                                   (ROOT / 'src/game/g_melee.c').read_text().replace('#include "g_local.h"', ''))
         self.compile_run(harness)

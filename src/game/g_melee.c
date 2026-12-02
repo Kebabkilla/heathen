@@ -196,6 +196,17 @@ void SP_misc_heathen_dummy(edict_t *ent)
     gi.linkentity(ent);
 }
 
+// Runtime fixtures belong to the requester slot, never to a map target group.
+// Cleanup is independent of the attack gate and must not emit disconnect text.
+void G_ClearMeleeTestTargets(edict_t *ent)
+{
+    for (int i = game.maxclients + 1; i < globals.num_edicts; i++) {
+        edict_t *dummy = &g_edicts[i];
+        if (MeleeTest_IsDummy(dummy) && dummy->activator == ent)
+            G_FreeEdict(dummy);
+    }
+}
+
 void G_MeleeTestTarget(edict_t *ent, bool clear)
 {
     static const vec3_t mins = { -16, -16, -24 };
@@ -206,11 +217,7 @@ void G_MeleeTestTarget(edict_t *ent, bool clear)
 
     // Bound runtime placements to one per requester slot, alive or loaded.
     // activator, NOT owner: engine traces intentionally ignore owned entities.
-    for (int i = game.maxclients + 1; i < globals.num_edicts; i++) {
-        dummy = &g_edicts[i];
-        if (MeleeTest_IsDummy(dummy) && dummy->activator == ent)
-            G_FreeEdict(dummy);
-    }
+    G_ClearMeleeTestTargets(ent);
     if (clear) {
         gi.cprintf(ent, PRINT_HIGH, "Your runtime melee dummy cleared.\n");
         return;

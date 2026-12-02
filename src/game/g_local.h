@@ -540,6 +540,7 @@ extern  cvar_t  *g_meleearcdebug;
 
 int G_MeleeTestStrike(edict_t *ent, const vec3_t eye, const vec3_t forward);
 void G_MeleeTestTarget(edict_t *ent, bool clear);
+void G_ClearMeleeTestTargets(edict_t *ent);
 bool G_StartMeleeTest(edict_t *ent, const vec3_t forward);
 void G_UpdateMeleeTest(edict_t *ent);
 void G_CancelMeleeTest(edict_t *ent);

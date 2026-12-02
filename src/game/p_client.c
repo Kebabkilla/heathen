@@ -1460,6 +1460,7 @@ void ClientDisconnect(edict_t *ent)
         return;
 
     G_CancelMeleeTest(ent);
+    G_ClearMeleeTestTargets(ent);
     ent->client->pose_subscribed = false;
     gi.bprintf(PRINT_HIGH, "%s disconnected\n", ent->client->pers.netname);
 

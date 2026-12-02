@@ -193,3 +193,14 @@ character controller. Keep a licensed, editable Blender master and validate one
 small isolated export before producing a full animation set. Arbitrary models
 are not currently registered/staged automatically; do not overwrite the reserved
 generated player/split meshes.
+
+Blender **5.3** is the user's reported authoring version. Modeling instructions
+must be complete-beginner, texture-guide style: exact shortcuts/menu actions,
+plain definitions, expected results and undo steps. Start with the
+[first sword exercise](doc/blender-first-sword.md), without installing exporters
+or changing game assets. Art practice is optional and does not block development.
+
+Training-fixture cleanup now also works after the host disables the melee gate
+(`cmd meleetarget clear`, after the current attack/cooldown). Disconnect removes
+only that player's runtime dummy, keeping other players' and map-authored
+fixtures. Attack/damage behavior is unchanged.

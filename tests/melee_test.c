@@ -153,5 +153,13 @@ int main(void) {
         if(test==4)results[1].ent=&edicts[2]; // Don't place on a teammate's head.
         G_MeleeTestTarget(&edicts[1],false);assert(!allocations);
     }
+    // Disconnect cleanup: own runtime dummy only, no traces/network/text/spawns.
+    reset();gate.value=0;edicts[11].activator=&edicts[1];edicts[12].activator=&edicts[2];
+    edicts[13].inuse=true;SP_misc_heathen_dummy(&edicts[13]); // Map fixture: no requester.
+    edicts[14].inuse=true;edicts[14].classname="other_prop";edicts[14].activator=&edicts[1];
+    G_ClearMeleeTestTargets(&edicts[1]);
+    assert(frees==1 && !edicts[11].inuse && edicts[12].inuse && edicts[13].inuse && edicts[14].inuse);
+    assert(!queries && !allocations && !messages && !prints);
+    G_ClearMeleeTestTargets(&edicts[1]);assert(frees==1); // Safe/idempotent.
     return 0;
 }
