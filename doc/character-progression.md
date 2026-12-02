@@ -171,3 +171,100 @@ runtime and saves rather than trying to convert them.
 Runtime encounters remain a convenient prototype source of XP, not an anti-farm
 or economy-balanced release system. Future encounter/progression balancing can
 replace that source without giving clients authority over rewards.
+
+## Save/load follow-up: screenshots 106–110
+
+The user demonstrated Rogue XP/level progression and a Technique purchase
+(one available point became Technique rank 1 / zero free points). A Mage record
+and successful **host** save are also shown. The user reports that loading
+restored character positions, but Character menu actions then appeared inert.
+This is **not** recorded as full post-load character/party acceptance.
+
+The guest's `You must be in a game to save` message comes from its local engine,
+which is not running the server. Only the host saves/loads the party. A guest
+must not start a second local server to work around that message.
+
+Two issues were corrected:
+
+1. `ReadLevel` marks game clients disconnected. The engine can retain an existing
+   connection through map/load reset and call `ClientBegin` without another
+   `ClientConnect`. `ClientBegin` now restores `pers.connected` when that slot
+   actually enters the game. It does not reset saved characters, positions or
+   XP, and does not mark clients connected early during `ReadLevel`.
+2. The legacy HUD is disabled by the launch config, and the normal HUD also
+   suppresses center messages while menus are open. Gameplay replies now have
+   a fallback draw **after the menu**, before the console. With the normal HUD
+   visible they are not drawn twice. Menus prioritize the latest reply over an
+   older combat message queue. Character actions have explanatory hover/status
+   text and separate messages for class lock, no points, maximum rank and
+   unfinished attack/guard. Selecting your already-saved class shows status.
+
+The restrictions themselves are unchanged: a character with any XP cannot
+switch class; a character with zero free points cannot buy another skill.
+Loading deliberately preserves those restrictions, rather than refunding points.
+Status remains available after a completed load, and an actually available
+skill point can be spent.
+
+### Apply this fix while retaining the new progression save
+
+**No further save-version change:** progression version 9 / 0x101 saves from
+this milestone remain compatible. The older pre-progression saves are still
+incompatible. Keep both old runtime folders as backups.
+
+Close both games, then run:
+
+```bat
+cd /d "C:\game projects\heathen"
+git pull --ff-only
+ninja -C build
+python tools\stage_runtime.py --map tpp_sandbox --name build-runtime-character-fix-host
+python tools\stage_runtime.py --map tpp_sandbox --name build-runtime-character-fix-guest
+```
+
+Stop on any failure. Confirm `Sword asset: registered custom pilot` in both
+stage outputs. Use fresh folder names if those names exist. Fresh staging does
+not copy saves automatically. For the earlier example runtime/save names, copy
+**only the host's named save folder**, not an old executable or game DLL:
+
+```bat
+xcopy "build-runtime-character-host\mygame\save\character01" "build-runtime-character-fix-host\mygame\save\character01\" /E /I
+```
+
+Substitute your actual old host runtime and save name if different. Keep the
+source folder intact; if it isn't found, locate it rather than creating a new
+empty save or overwriting a working one. Staged launchers disable the external
+home directory, so the host's saves live beneath its own `mygame\save` folder.
+The guest does not need a separate copy of the party save.
+
+```bat
+start "" "C:\game projects\heathen\build-runtime-character-fix-host\launch-test.cmd"
+start "" "C:\game projects\heathen\build-runtime-character-fix-guest\launch-join.cmd"
+```
+
+On the host, enable the usual gates and load the transferred save:
+
+```text
+set g_swordequip 1
+set g_meleetest 2
+set g_sentinels 1
+set g_progression 1
+load character01
+```
+
+Then use **Escape → Character → Status / skill points** on each resumed player.
+It should respond visibly without requiring a disconnect/reconnect. Class/skill
+restrictions should explain themselves. Reselect equipment as before. Do not
+use a manual disconnect as a repair for the old bug: character disconnect
+cleanup intentionally clears that session slot's progress.
+
+### Verification for the fix
+
+150 tests run: **149 passed, one optional Blender integration skipped**. The new
+actual-C regression resumes two loaded existing clients through `ClientBegin`
+without calling `ClientConnect`, then checks preserved records/position, status,
+spending a saved free point, class/no-point messages, and resumed shared XP.
+A renderer-helper test checks hidden-HUD/menu fallback, latest-menu-reply
+selection, normal-HUD duplicate avoidance, and invalid/loading-state exclusion.
+Both build configurations pass without new warnings. Seven focused test groups
+(eight compiled runs, including both save-codec layouts) pass ASan + UBSan.
+The live Windows post-load fix remains pending confirmation.

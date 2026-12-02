@@ -102,14 +102,22 @@ void G_CharacterCommand(edict_t *ent)
         gi.cprintf(ent, PRINT_HIGH, "Usage: cmd character status | class warrior|rogue|mage | skill might|fortitude|technique\n");
         return;
     }
-    if (!Character_Player(ent) || ent->client->melee_attack.active || (ent->client->buttons & BUTTON_USE)) {
+    if (!Character_Player(ent)) {
+        gi.centerprintf(ent, "Character changes require a living, active player.\nStatus remains available after loading.\n");
+        return;
+    }
+    if (ent->client->melee_attack.active || (ent->client->buttons & BUTTON_USE)) {
         gi.centerprintf(ent, "Finish recovery and lower guard before character changes.\n");
         return;
     }
     if (!strcmp(action, "class")) {
         id = !strcmp(choice, "warrior") ? 1 : !strcmp(choice, "rogue") ? 2 : !strcmp(choice, "mage") ? 3 : 0;
-        if (!id || character->xp) {
-            gi.centerprintf(ent, "Choose Warrior, Rogue or Mage before earning XP.\nClass does not reset progress or grant a new kit.\n");
+        if (!id) {
+            gi.centerprintf(ent, "Class choices: Warrior / Rogue / Mage.\n");
+            return;
+        }
+        if (id != character->class_id && character->xp) {
+            gi.centerprintf(ent, "Class locked: you have earned XP.\nYour saved class is %s. Loading does not reset it.\n", Character_ClassName(character->class_id));
             return;
         }
         character->class_id = id;
@@ -117,8 +125,20 @@ void G_CharacterCommand(edict_t *ent)
         if (!strcmp(choice, "might")) rank = &character->might;
         else if (!strcmp(choice, "fortitude")) rank = &character->fortitude;
         else if (!strcmp(choice, "technique")) rank = &character->technique;
-        if (!rank || Character_Points(character) <= 0 || *rank >= CHARACTER_MAX_RANK) {
-            gi.centerprintf(ent, "Need a free skill point and a rank below 5.\nMight / Fortitude / Technique only.\n");
+        if (!rank) {
+            gi.centerprintf(ent, "Skill choices: Might / Fortitude / Technique.\n");
+            return;
+        }
+        if (*rank >= CHARACTER_MAX_RANK) {
+            gi.centerprintf(ent, "That skill is already at maximum rank 5.\n");
+            return;
+        }
+        if (Character_Points(character) <= 0) {
+            int level = G_CharacterLevel(character);
+            if (level < CHARACTER_MAX_LEVEL)
+                gi.centerprintf(ent, "No free skill points.\nNext point at level %d (%d total XP).\nLoading does not refund spent points.\n", level + 1, 50 * level * (level + 1));
+            else
+                gi.centerprintf(ent, "No free skill points; maximum level reached.\nLoading does not refund spent points.\n");
             return;
         }
         (*rank)++;

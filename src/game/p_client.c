@@ -1268,6 +1268,10 @@ void ClientBegin(edict_t *ent)
     int     i;
 
     ent->client = game.clients + (ent - g_edicts - 1);
+    // A map/load handshake can retain the engine connection and call Begin
+    // without another ClientConnect. ReadLevel deliberately cleared this flag;
+    // restore it only when that slot actually finishes entering the game.
+    ent->client->pers.connected = true;
 
     if (deathmatch->value) {
         ClientBeginDeathmatch(ent);

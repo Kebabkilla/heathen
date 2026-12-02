@@ -12,12 +12,16 @@ level_locals_t level;
 static cvar_t enabled, sentinel_gate;
 cvar_t *g_progression = &enabled, *g_sentinels = &sentinel_gate;
 static int arguments, queries, notices;
+static char last_notice[1024];
 static const char *words[3];
 static bool occluded[2];
 static int argc_mock(void) { return arguments; }
 static char *argv_mock(int i) { return (char *)(i < arguments ? words[i] : ""); }
 static void print(edict_t *e, int p, const char *fmt, ...) {}
-static void center(edict_t *e, const char *fmt, ...) { assert(e->client); notices++; }
+static void center(edict_t *e, const char *fmt, ...) {
+    va_list ap;assert(e->client);notices++;
+    va_start(ap,fmt);vsnprintf(last_notice,sizeof(last_notice),fmt,ap);va_end(ap);
+}
 static trace_t q_gameabi trace_mock(const vec3_t start, const vec3_t mins, const vec3_t maxs,
                                     const vec3_t end, edict_t *ignore, int mask)
 {

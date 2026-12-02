@@ -144,6 +144,49 @@ int main(void) {
         test.compile_run = compile_progression
         test.test_actual_game_damage_in_both_directions_and_free_only_enemy_death()
 
+    @unittest.skipUnless(shutil.which('cc'), 'Requires C compiler')
+    def test_loaded_existing_connections_begin_without_connect_and_character_actions_work(self):
+        source = character_harness().split('int main(void)')[0]
+        source += r"""
+static cvar_t zero;
+cvar_t *deathmatch=&zero;
+static void ClientBeginDeathmatch(edict_t *ent) { assert(false); }
+static void InitClientResp(gclient_t *client) { assert(false); }
+static void PutClientInServer(edict_t *ent) { assert(false); }
+void G_InitEdict(edict_t *ent) { assert(false); }
+void MoveClientToIntermission(edict_t *ent) { assert(false); }
+void ClientEndServerFrame(edict_t *ent) { G_UpdateCharacter(ent); }
+static void broadcast(int priority,const char *fmt,...) {}
+static void write_int(int value) {}
+static void multicast(const vec3_t origin,multicast_t to) {}
+"""
+        source += extract_function((ROOT / 'src/game/p_client.c').read_text(), 'void ClientBegin(')
+        source += r"""
+int main(void) {
+ reset();gi.bprintf=broadcast;gi.WriteByte=write_int;gi.WriteShort=write_int;gi.multicast=multicast;
+ clients[0].pers.character=(heathen_character_t){3,100,0,0,0};
+ clients[1].pers.character=(heathen_character_t){2,200,0,0,1};
+ // ReadLevel marks game clients unconnected. The existing engine connections
+ // resume through Begin, not through another ClientConnect call.
+ clients[0].pers.connected=clients[1].pers.connected=false;
+ arguments=2;words[1]="status";G_CharacterCommand(&edicts[1]);assert(!notices);
+ vec3_t position;VectorCopy(edicts[1].s.origin,position);
+ ClientBegin(&edicts[1]);ClientBegin(&edicts[2]);
+ assert(clients[0].pers.connected && clients[1].pers.connected);
+ assert(VectorCompare(edicts[1].s.origin,position) && clients[0].pers.character.xp==100);
+ assert(clients[1].pers.character.xp==200 && clients[1].pers.character.technique==1);
+ G_CharacterCommand(&edicts[1]);assert(strstr(last_notice,"Mage - level 2"));
+ command("skill","technique");assert(clients[0].pers.character.technique==1);
+ command("skill","might");assert(!clients[0].pers.character.might && strstr(last_notice,"No free skill points"));
+ command("class","rogue");assert(clients[0].pers.character.class_id==3 && strstr(last_notice,"Class locked"));
+ command("class","mage");assert(strstr(last_notice,"Mage - level 2")); // Idempotent current class.
+ G_CharacterKilled(&edicts[11],&edicts[1]);
+ assert(clients[0].pers.character.xp==150 && clients[1].pers.character.xp==250);
+ return 0;
+}
+"""
+        self.compile_run(source)
+
     def test_server_dispatch_save_version_ownership_and_no_userinfo_identity(self):
         save = (ROOT / 'src/game/g_save.c').read_text()
         self.assertIn('#define SAVE_VERSION    9', save)

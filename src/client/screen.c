@@ -2497,6 +2497,27 @@ static void SCR_DrawActive(void)
     SCR_DrawOrientationDebug();
 }
 
+// Gameplay replies must remain visible with the legacy HUD hidden and while
+// a menu is open. Draw after UI_Draw so a Character reply is not covered by it.
+// The normal HUD still owns center prints when it can draw them (no duplicates).
+static void SCR_DrawGameMessages(void)
+{
+    if (cls.state != ca_active || !cl.frame.valid ||
+        (scr_draw2d->integer > 0 && !(cls.key_dest & KEY_MENU)))
+        return;
+    if (scr_centertail == scr_centerhead)
+        return;
+    // In a menu the latest reply matters, not an older combat-message queue.
+    if ((cls.key_dest & KEY_MENU) && scr_centerhead - scr_centertail > 1)
+        scr_centertail = scr_centerhead - 1;
+    R_SetScale(1);
+    R_ClearColor();
+    scr.hud_width = r_config.width;
+    scr.hud_height = r_config.height;
+    SCR_DrawCenterString();
+    R_ClearColor();
+}
+
 //=======================================================
 
 /*
@@ -2540,6 +2561,7 @@ void SCR_UpdateScreen(void)
 
     // draw main menu
     UI_Draw(cls.realtime);
+    SCR_DrawGameMessages();
 
     // draw console
     Con_DrawConsole();
