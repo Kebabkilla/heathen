@@ -180,5 +180,16 @@ animation is added.
 
 For the timed test, host `g_meleearcdebug 1` optionally draws short-lived,
 server-clipped sample centerlines using the engine's existing asset-free beam
-effect. Default off; geometry only, not weapon art or hit confirmation. Mode-2
-Windows timing/visualization acceptance is pending; mode 1 remains accepted.
+effect. Default off; geometry only, not weapon art or hit confirmation. The user
+accepted basic Windows mode-2 sample-line visibility and a single 25-damage hit
+across the timed window; mode 1 remains accepted.
+
+## Model authoring/import direction
+
+See [custom models and Blender workflow](doc/custom-models.md) before replacing
+placeholder art. The engine loads MD2/optional MD3 and has an MD5 skeletal
+replacement path, but not a direct Blender/FBX/glTF importer or a finished layered
+character controller. Keep a licensed, editable Blender master and validate one
+small isolated export before producing a full animation set. Arbitrary models
+are not currently registered/staged automatically; do not overwrite the reserved
+generated player/split meshes.

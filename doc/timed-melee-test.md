@@ -81,8 +81,8 @@ and placement while pending. Normal and UI-disabled/variable-FPS builds compile.
 
 This is not animation/weapon-socket alignment, combat against players/enemies,
 parry/block/stamina/XP, latency compensation or continuous collision. Windows
-mode-2 timing/arc-visualization acceptance is pending; accepted mode-1 damage
-tests need not be repeated.
+basic Windows mode-2 timing/arc-visualization acceptance passed (see record
+below); accepted mode-1 damage tests need not be repeated.
 
 ## Optional sample-line visualization
 
@@ -171,3 +171,20 @@ baseline. Turn `g_meleearcdebug 0` off when finished; it does not change damage.
 Clear runtime fixtures after the attack finishes, restore the temporary F10
 binding, and set `g_meleetest 0` when no longer testing. No final weapon or swing
 animation is included by these collision lines.
+
+## Accepted Windows checkpoint (screenshots 95–98)
+
+The user confirmed the short swing lines were visible. The initial attempt
+printed `Dummy placement blocked; use an open floor area.`, so those completed
+swings had no fixture to hit. Retrying placement in open space succeeded;
+screenshot 97 shows the 100-HP placement message, and screenshot 98 shows a timed
+start, one dummy HP update to **75**, and `MELEE timed complete: dummy hits=1`.
+The user confirmed "everything is cool" and approved continued development.
+
+This accepts basic visible sample lines and one hit across the timed active
+window. Placement refusal was a reported clearance rejection followed by a
+successful retry, not evidence that placement always fails. No repeat captures
+are requested for this baseline. Live teleport/gap cancellation, rapid-input
+recovery behavior, two-player simultaneous swings and every debug endpoint are
+not individually established by the screenshots; their automated regressions
+remain separate from visual acceptance.
