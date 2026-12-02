@@ -267,4 +267,12 @@ A renderer-helper test checks hidden-HUD/menu fallback, latest-menu-reply
 selection, normal-HUD duplicate avoidance, and invalid/loading-state exclusion.
 Both build configurations pass without new warnings. Seven focused test groups
 (eight compiled runs, including both save-codec layouts) pass ASan + UBSan.
-The live Windows post-load fix remains pending confirmation.
+### Potwierdzenie testu w Windows — zrzuty 111–112
+
+Użytkownik potwierdził, że poprawka działa po wczytaniu zapisu. W obu oknach
+menu Postać wyświetla teraz odpowiedź serwera. Zrzuty pokazują zachowane,
+odrębne dane: Łotrzyk — poziom 2, 200/300 PD, Technika 1, zero wolnych punktów;
+Mag — poziom 1, 50/100 PD, wszystkie rangi 0, zero wolnych punktów. Potwierdzono
+usunięcie zgłoszonego problemu z menu po wczytaniu. Nie jest to osobny dowód
+zakupu kolejnej umiejętności po wczytaniu: obie widoczne postacie nie mają
+wolnego punktu. PR11 nadal wymaga osobnej zgody użytkownika na scalenie.
