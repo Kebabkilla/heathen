@@ -292,7 +292,10 @@ static void Sentinel_Strike(edict_t *self)
         self->sentinel.phase_frame = level.framenum + 12;
         self->s.effects = EF_COLOR_SHELL;
         self->s.renderfx = RF_SHELL_BLUE;
-        gi.centerprintf(target, "PARRY - sentinel staggered!\nCounterattack now.\n");
+        if (target->client->skill_trial.defender >= 2 && g_progression->value)
+            gi.centerprintf(target, "PARRY - keep RMB held!\nHold LMB now for a fast shield bash.\n");
+        else
+            gi.centerprintf(target, "PARRY - sentinel staggered!\nCounterattack now.\n");
         return;
     }
     if (defense == SWORD_DEFENSE_BLOCK) {

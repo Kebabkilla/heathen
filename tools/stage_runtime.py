@@ -21,7 +21,8 @@ from generate_blockout import generate_assets
 from generate_runtime import generate_runtime_assets
 from import_texture import registered_imports
 from import_sky_study import registered_skies
-from static_model import registered_pilot, generate_fallback, generate_starter_axe, generate_loot_bag, SLOT
+from static_model import (registered_pilot, generate_fallback, generate_starter_axe,
+                          generate_loot_bag, generate_starter_shield, SLOT)
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_CONFIGS = ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg',
@@ -141,6 +142,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
         generate_runtime_assets(game)
         generate_fallback(game)
         generate_starter_axe(game)
+        generate_starter_shield(game)
         generate_loot_bag(game)
         if sword:
             for filename, data in sword[1].items():

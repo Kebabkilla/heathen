@@ -29,8 +29,8 @@ appropriate provenance. The chained explosive weapon's final name is undecided.
 | Classes | Warrior, Rogue, Mage | Ranger is an obsolete name for Rogue, not a fourth class. |
 | Mentor | First encountered later in the desert | Not an early companion immediately after the opening cave incident. |
 | Transmutation | Enemies become frogs only | Chicken transformation is discarded. Frog legs remain an alchemy idea. |
-| Warrior defense | Retain implemented frontal hold-block and fresh timed parry | Do not replace it with an unrelated defense system or silently alter accepted timing. Shield equipment is future work. |
-| Rogue defense | Active dodge with invulnerability frames | No passive random damage-avoidance roll. |
+| Warrior defense | Block by default; Parry is the first Defender unlock, then Shield Bash | Latest decision gates the accepted timed-parry mechanic behind a skill. Shield Run also needs a Weapon Master skill, not yet defined. |
+| Rogue defense | Early Acrobatics Dodge unlock; cooldown-refilled charges and longer i-frames deeper in the path | No passive random avoidance, Focus cost or separate Stamina pool. |
 | Explosive Warrior weapons | Include both shockwave hammers and the returning chained explosive morgenstern | They are separate families, not mutually exclusive alternatives. |
 | Starter weapons | Include variants, such as starting sword and axe | Hammer is also an original candidate; final roster/balance is not fixed. |
 | Secret cross-class items | Super-secret, granting specific abilities | No entire trees, class armor or class weapons unless individually and explicitly authorized. |
@@ -245,8 +245,12 @@ is a **recommended prototype**, to preserve existing movement prediction.
 ### Warrior
 
 Broad melee repertoire, physical armor emphasis, magical defense obtained partly
-through trinkets. Keep the accepted weapon hold-block/timed-parry mechanics.
-Shields and their visuals/equipment rules are future additions, not already done.
+through trinkets. Latest tree headings: **Defender / Weapon Master / Berserker**.
+Basic block is free; Defender starts with **Parry**, expanding to **Shield Bash**
+by holding attack after a successful parry while still blocking. **Shield Run**
+also requires a still-unnamed Weapon Master skill. Remaining nodes are undecided.
+The first free gameplay test uses an original cosmetic shield, not final equipment
+ownership or a finished shield animation rig.
 
 **Latest resource direction:** Rage builds in combat; Stamina is spent and recovers
 in a more conventional manner. Earlier Adrenaline/Rest wording is superseded as
@@ -277,8 +281,9 @@ emission and a returning wall-bouncing throw.
 Stealth, daggers, bows/crossbows and increased mobility. No innate physical or
 magical resistance. **Active dodge with deterministic i-frames**, not random
 evasion. The user subsequently confirmed that the current roll remains
-**cooldown-only**, without a Focus cost or a separate Stamina pool. Timing
-upgrades and future abilities remain to be balanced.
+**cooldown-only**, without a Focus cost or a separate Stamina pool. Dodge is an
+early Acrobatics unlock; deeper progress passively grants more dodge charges and
+longer i-frames. Test tiers and recharge values are provisional, not final nodes.
 
 **Latest resource direction:** Focus pays for entering stealth, precision/sniper
 shots and selected abilities; it does not regenerate in combat. A possible Combo
@@ -573,3 +578,14 @@ three points spent in a given tree grants a passive character-stat bonus. Health
 or resource maxima, regeneration and damage are possible examples only: the user
 will design actual trees, point acquisition and bonus values. No final stat system
 or playable tree is implied by the current read-only menu plan.
+
+
+### Current skill gameplay trial (not permanent progression)
+
+The user selected **free per-player test selections**, not XP purchases or a
+one-point-per-level policy. [Skill Gameplay Test](skill-gameplay-test.md) now
+exercises Warrior block-only / Parry / Parry-to-Shield-Bash and Rogue locked /
+1–3 charge Acrobatics tiers. The user approved provisional 1.2s sequential charge
+refill, 0.3/0.4/0.5s i-frames and 10-damage/1s-stun bash for testing. Selections
+are unsaved and reset on respawn/map/load. No Shield Run, complete tree, new
+resource pool or final three-point passive mapping is implied.

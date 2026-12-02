@@ -407,3 +407,15 @@ or separate Rogue Stamina pool was added. Shared prototype ranks are now retired
 the [progression guide](doc/character-progression.md) records the future descending
 skill-tree layout and passive bonus every three points in a tree. No replacement
 stats, spendable points or invented trees have been implemented.
+
+
+## Free skill gameplay test: Defender and Acrobatics
+
+[Review and main-window gameplay guide](doc/skill-gameplay-test.md): Warrior starts
+with block only; free per-player test selections unlock Parry and then a short
+hold-attack-after-parry Shield Bash. Rogue Dodge is an early Acrobatics unlock,
+with test tiers of 1/2/3 sequentially recharging charges and longer i-frames. The
+original generated shield is cosmetic. No XP is spent, no permanent skill economy
+is invented, and test choices reset on respawn/map/load. Shield Run awaits its
+Weapon Master prerequisite; the full Defender/Weapon Master/Berserker trees
+remain user-designed work in progress. Live gameplay acceptance is not claimed.

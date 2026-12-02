@@ -255,6 +255,7 @@ bool G_StartMeleeTest(edict_t *ent, const vec3_t forward)
 
     if (g_meleetest->value != 2 || !MeleeTest_ActivePlayer(ent) ||
         ent->client->ps.pmove.pm_type == PM_HEATHEN_ROLL ||
+        ent->client->sword_guard.bash_until > level.framenum ||
         !isfinite(length) || fabsf(length - 1) > 0.001f || ent->client->melee_attack.active ||
         (G_MeleeEquipped(ent->client->sword_selection) &&
          ((ent->client->buttons & BUTTON_USE) ||

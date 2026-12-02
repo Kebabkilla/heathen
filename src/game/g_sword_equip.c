@@ -21,6 +21,56 @@ static bool Sword_Owned(const edict_t *prop, const edict_t *ent)
            !strcmp(prop->classname, "heathen_sword_held") && prop->activator == ent;
 }
 
+static bool Shield_Owned(const edict_t *prop, const edict_t *ent)
+{
+    return prop->inuse && prop->classname &&
+           !strcmp(prop->classname, "heathen_shield_held") && prop->activator == ent;
+}
+
+// Cosmetic only: original test shield, not inventory ownership or a hitbox.
+static void Shield_Update(edict_t *ent)
+{
+    edict_t *held = NULL;
+    gclient_t *client = ent->client;
+    bool visible = client->pers.character.class_id == 1 && G_MeleeEquipped(client->sword_selection);
+    vec3_t angles = { 0 }, forward, right, up;
+
+    for (int i = game.maxclients + 1; i < globals.num_edicts; i++) {
+        edict_t *prop = &g_edicts[i];
+        if (!Shield_Owned(prop, ent))
+            continue;
+        if (!visible || held)
+            G_FreeEdict(prop);
+        else
+            held = prop;
+    }
+    if (!visible)
+        return;
+    if (!held) {
+        // An optional attachment must not turn edict exhaustion into a fatal.
+        bool room = globals.num_edicts < game.maxentities;
+        for (int i = game.maxclients + 1; !room && i < globals.num_edicts; i++)
+            room = !g_edicts[i].inuse && (!g_edicts[i].freetime || level.time - g_edicts[i].freetime > .5f);
+        if (!room)
+            return;
+        held = G_Spawn();
+        held->classname = "heathen_shield_held";
+        held->activator = ent;
+        held->movetype = MOVETYPE_NONE;
+        held->solid = SOLID_NOT;
+        held->s.skinnum = ent - g_edicts;
+        held->s.modelindex = gi.modelindex("models/heathen_shield/model.md2");
+    }
+    held->s.frame = client->sword_guard.bash_until > level.framenum ? 3 : client->sword_guard.held ? 2 : 0;
+    angles[YAW] = client->v_angle[YAW];
+    AngleVectors(angles, forward, right, up);
+    VectorMA(ent->s.origin, held->s.frame == 3 ? 23 : held->s.frame == 2 ? 15 : 3, forward, held->s.origin);
+    VectorMA(held->s.origin, held->s.frame ? -7 : -15, right, held->s.origin);
+    VectorMA(held->s.origin, client->ps.pmove.pm_flags & PMF_DUCKED ? -10 : 0, up, held->s.origin);
+    VectorCopy(angles, held->s.angles);
+    gi.linkentity(held);
+}
+
 bool G_SwordWeaponOverride(const edict_t *ent)
 {
     // Keep suppressing until the frame cleanup restores stock, even if the host
@@ -40,7 +90,7 @@ void G_ClearSwordEquipment(edict_t *ent)
               (HeathenMeleeEquipment(client->ps.stats[STAT_HEATHEN_EQUIPMENT]) ||
                client->ps.stats[STAT_HEATHEN_EQUIPMENT] == HEATHEN_EQUIP_UNARMED));
     for (int i = game.maxclients + 1; i < globals.num_edicts; i++)
-        if (Sword_Owned(&g_edicts[i], ent))
+        if (Sword_Owned(&g_edicts[i], ent) || Shield_Owned(&g_edicts[i], ent))
             G_FreeEdict(&g_edicts[i]);
     client->sword_selection = 0;
     client->ps.stats[STAT_HEATHEN_EQUIPMENT] = 0;
@@ -63,7 +113,7 @@ void G_SelectSword(edict_t *ent, int selection)
         gi.cprintf(ent, PRINT_HIGH, "Equipment disabled; host must set g_swordequip 1.\n");
         return;
     }
-    if (client->melee_attack.active || client->ps.pmove.pm_type == PM_HEATHEN_ROLL || client->grenade_framenum || client->weaponstate == WEAPON_FIRING) {
+    if (client->melee_attack.active || client->ps.pmove.pm_type == PM_HEATHEN_ROLL || client->sword_guard.bash_until > level.framenum || client->grenade_framenum || client->weaponstate == WEAPON_FIRING) {
         gi.cprintf(ent, PRINT_HIGH, "Finish the current attack before changing equipment.\n");
         return;
     }
@@ -112,6 +162,7 @@ void G_UpdateSwordEquipment(edict_t *ent)
         else
             held = prop;
     }
+    Shield_Update(ent);
     if (client->sword_selection == SWORD_EQUIP_UNARMED)
         return;
     if (!held) {

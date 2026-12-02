@@ -1,5 +1,8 @@
 # Character progression foundation and retired prototype stats
 
+> **Latest playable slice:** [free Skill Gameplay Test](skill-gameplay-test.md).
+> Parry/Dodge now require explicit test selections; no permanent purchases yet.
+
 ## Current character state
 
 The server owns **Warrior / Rogue / Mage identity and cumulative XP**. Levels

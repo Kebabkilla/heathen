@@ -1,5 +1,9 @@
 # Directional Rogue roll and Mage repulsion
 
+> **Latest skill behavior:** see [Skill Gameplay Test](skill-gameplay-test.md).
+> With progression enabled, Warrior Parry and Rogue Dodge now require explicit
+> free test selections. This older guide records the earlier combat foundation.
+
 > PR11 was merged with user approval. The subsequent
 > [starter-weapon update](starter-weapons.md) adds a neutral axe with the same
 > class defenses. Its axe recovery cancel begins at tick 6; sword remains tick 5.

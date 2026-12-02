@@ -124,8 +124,47 @@ void G_CharacterCommand(edict_t *ent)
                         "Trees, bonus choices and values are not implemented.\n");
         return;
     }
+    if (gi.argc() == 3 && !strcmp(action, "trial")) {
+        sword_guard_t *guard = &ent->client->sword_guard;
+        int defender = -1, acrobatics = -1;
+
+        if (!Character_Player(ent) || ent->client->melee_attack.active ||
+            ent->client->ps.pmove.pm_type != PM_NORMAL || guard->held ||
+            guard->ready_frame > level.framenum || guard->evade_ready_frame > level.framenum ||
+            guard->repulse_ready_frame > level.framenum || guard->bash_until > level.framenum ||
+            guard->bash_window_until > level.framenum || ent->client->grenade_framenum ||
+            ent->client->weaponstate == WEAPON_FIRING) {
+            gi.centerprintf(ent, "Finish recovery, refill dodge charges and lower block before test changes.\n");
+            return;
+        }
+        if (character->class_id == 1) {
+            if (!strcmp(choice, "block")) defender = 0;
+            else if (!strcmp(choice, "parry")) defender = 1;
+            else if (!strcmp(choice, "bash")) defender = 2;
+        } else if (character->class_id == 2) {
+            if (!strcmp(choice, "locked")) acrobatics = 0;
+            else if (!strcmp(choice, "dodge1")) acrobatics = 1;
+            else if (!strcmp(choice, "dodge2")) acrobatics = 2;
+            else if (!strcmp(choice, "dodge3")) acrobatics = 3;
+        }
+        if (defender < 0 && acrobatics < 0) {
+            gi.centerprintf(ent, "SKILL GAMEPLAY TEST - free, not purchases\n"
+                            "Warrior: block / parry / bash (includes Parry)\n"
+                            "Rogue: locked / dodge1 / dodge2 / dodge3\n"
+                            "Choose your class first. No Mage trial skills yet.\n");
+            return;
+        }
+        if (defender >= 0) ent->client->skill_trial.defender = defender;
+        if (acrobatics >= 0) {
+            ent->client->skill_trial.acrobatics = acrobatics;
+            guard->dodge_initialized = false;
+        }
+        gi.centerprintf(ent, "SKILL GAMEPLAY TEST: %s\nFree selection; no XP or points spent.\n"
+                        "Resets on respawn, map change or load.\n", choice);
+        return;
+    }
     if (gi.argc() != 3 || strcmp(action, "class")) {
-        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd character status|skills | class warrior|rogue|mage\n");
+        gi.cprintf(ent, PRINT_HIGH, "Usage: cmd character status|skills | class warrior|rogue|mage | trial choice\n");
         return;
     }
     if (!Character_Player(ent)) {
@@ -133,6 +172,8 @@ void G_CharacterCommand(edict_t *ent)
         return;
     }
     if (ent->client->melee_attack.active || ent->client->ps.pmove.pm_type == PM_HEATHEN_ROLL ||
+        ent->client->sword_guard.bash_until > level.framenum ||
+        ent->client->sword_guard.evade_ready_frame > level.framenum ||
         (ent->client->buttons & BUTTON_USE)) {
         gi.centerprintf(ent, "Finish recovery and lower guard before character changes.\n");
         return;

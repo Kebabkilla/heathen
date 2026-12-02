@@ -117,3 +117,12 @@
 // one claim, 9 carried maximum, +25 HP capped at actual maximum, no recovery cancel.
 // Safe world/brush-supported drop; 32-bag cap; optional drop never exhausts edicts.
 // Current saves 11/0x103 read 9/0x101 and 10/0x102; player supplies and bag contents saved.
+
+// Free Skill Gameplay Test menu: Warrior block-only -> Parry -> Shield Bash;
+// Rogue Dodge locked or Acrobatics tiers 1/2/3 (charges and 0.3/0.4/0.5s i-frames).
+// Sequential 1.2s recharge, no Focus/Stamina. Test selections are unsaved/reset
+// on respawn/map/load, not final purchases. Shield Bash: hold attack while still
+// blocking after a successful parry; 64-unit world-blocked sentinel-only trace,
+// 10 damage + 1s blue-shell stun. Cosmetic original shield has no map keys/hitbox.
+// Defender / Weapon Master / Berserker trees are not complete; Shield Run awaits
+// its Weapon Master prerequisite. No new map entities or map rebuild required.

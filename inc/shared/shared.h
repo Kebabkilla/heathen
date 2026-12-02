@@ -1333,6 +1333,9 @@ enum {
 #define STAT_HEATHEN_CONC      21
 #define STAT_HEATHEN_RESOURCES 22
 #define HEATHEN_MAGE_RESOURCES 0x486d
+#define STAT_HEATHEN_SKILL_TRIAL 23 // Read-only tagged test skill/charge display.
+#define HEATHEN_SKILL_TRIAL_BASE 0x5000
+#define HEATHEN_EVADE_LOCKED   0x48e7
 
 // Read-only character presentation within the legacy 32-stat envelope.
 #define STAT_HEATHEN_CHARACTER 24

@@ -267,6 +267,39 @@ def generate_loot_bag(game_dir):
     (folder / 'skin.tga').write_bytes(encode_tga(128, 128, bytes(pixels)))
 
 
+def generate_starter_shield(game_dir):
+    """Original slab-and-bands test shield, +X face, centered at forearm."""
+    from generate_runtime import BOX_FACES, box_vertices
+    normals = {84: [0, 0, -1], 5: [0, 0, 1], 143: [-1, 0, 0],
+               52: [1, 0, 0], 104: [0, -1, 0], 32: [0, 1, 0]}
+    parts = [((-1, -8, -10, 1, 8, 10), False),
+             ((1, -9, -11, 2, 9, -8), True),
+             ((1, -9, 8, 2, 9, 11), True),
+             ((1, -2, -8, 3, 2, 8), True),
+             ((-3, -2, -4, -1, 2, 4), True)]
+    triangles = []
+    for bounds, metal in parts:
+        vertices = box_vertices([bounds])
+        left, right = (.55, .95) if metal else (.05, .45)
+        uv = [[left, .05], [right, .05], [right, .95], [left, .95]]
+        for face, ni in BOX_FACES:
+            for order in ((0, 1, 2), (0, 2, 3)):
+                triangles.append([{'position': list(vertices[face[i]]),
+                                   'normal': normals[ni], 'uv': uv[i]} for i in order])
+    folder = Path(game_dir) / 'models/heathen_shield'
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / 'model.md2').write_bytes(encode_md2(
+        {'schema': 1, 'triangles': triangles}, 128, 128,
+        skin_path='models/heathen_shield/skin.tga'))
+    pixels = bytearray()
+    for y in range(128):
+        for x in range(128):
+            shade = ((x // 8 + y // 16) % 2) * 8
+            color = (91, 58, 32) if x < 64 else (118, 121, 119)
+            pixels.extend(v + shade for v in color)
+    (folder / 'skin.tga').write_bytes(encode_tga(128, 128, bytes(pixels)))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mesh');parser.add_argument('texture')

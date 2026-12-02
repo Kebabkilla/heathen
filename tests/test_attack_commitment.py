@@ -57,9 +57,9 @@ int main(void) {
  clients[0].buttons=BUTTON_USE;G_RecordSwordGuard(&edicts[1]);
  level.framenum++;G_UpdateMeleeTest(&edicts[1]);clients[0].oldbuttons=BUTTON_USE;
  G_RecordSwordGuard(&edicts[1]);assert(!clients[0].melee_attack.defense_cancelled);
- clients[0].oldbuttons=0;clients[0].sword_guard.evade_ready_frame=1000;
+ clients[0].oldbuttons=0;clients[0].sword_guard.dodge_charges=0;clients[0].sword_guard.dodge_recharge_frame=1000;
  G_RecordSwordGuard(&edicts[1]);assert(!clients[0].melee_attack.defense_cancelled);
- clients[0].sword_guard.evade_ready_frame=0;G_RecordSwordGuard(&edicts[1]);
+ clients[0].sword_guard.dodge_recharge_frame=0;clients[0].sword_guard.dodge_initialized=false;G_RecordSwordGuard(&edicts[1]);
  assert(clients[0].melee_attack.defense_cancelled && G_RogueEvading(&edicts[1]));
  return 0;
 }

@@ -746,12 +746,14 @@ static int CL_SetupHeldSword(entity_t *draw, const centity_state_t *state)
     vec3_t angles, forward, right, up;
     float hand_x, hand_z, old_z;
     bool was_active = false;
+    bool shield;
     int number = state->skinnum;
 
     if (number < 1 || number > MAX_CLIENTS || state->modelindex <= 0 ||
         state->modelindex >= cl.csr.max_models ||
         (Q_strcasecmp(cl.configstrings[cl.csr.models + state->modelindex], "models/heathen_sword/model.md2") &&
-         Q_strcasecmp(cl.configstrings[cl.csr.models + state->modelindex], "models/heathen_axe/model.md2")))
+         Q_strcasecmp(cl.configstrings[cl.csr.models + state->modelindex], "models/heathen_axe/model.md2") &&
+         Q_strcasecmp(cl.configstrings[cl.csr.models + state->modelindex], "models/heathen_shield/model.md2")))
         return 0;
     owner = &cl_entities[number];
     if (owner->serverframe != cl.frame.number || owner->current.modelindex != MODELINDEX_PLAYER ||
@@ -761,9 +763,21 @@ static int CL_SetupHeldSword(entity_t *draw, const centity_state_t *state)
         return -1;
     if (!strcmp(cl.gamedir, "mygame") && PlayerRollFrame(owner->current.frame))
         return -1; // Stow the blade while tumbling; never a detached floating sword.
+    shield = !Q_strcasecmp(cl.configstrings[cl.csr.models + state->modelindex], "models/heathen_shield/model.md2");
     pose = &cl.swordOwnerDraw[number - 1];
     VectorCopy(pose->angles, angles);
     AngleVectors(angles, forward, right, up);
+    if (shield) {
+        float z = pose->frame >= 135 && pose->frame <= 177 ? -10 : 0;
+        float old = pose->oldframe >= 135 && pose->oldframe <= 177 ? -10 : 0;
+        VectorMA(pose->origin, state->frame == 3 ? 23 : state->frame == 2 ? 15 : 3, forward, draw->origin);
+        VectorMA(draw->origin, state->frame ? -7 : -15, right, draw->origin);
+        VectorMA(draw->origin, z * (1 - pose->backlerp) + old * pose->backlerp, up, draw->origin);
+        VectorCopy(draw->origin, draw->oldorigin);
+        VectorCopy(angles, draw->angles);
+        draw->skinnum = draw->frame = draw->oldframe = 0;
+        return number;
+    }
     hand_x = CL_SwordHandX(pose->frame) * (1 - pose->backlerp) +
              CL_SwordHandX(pose->oldframe) * pose->backlerp;
     hand_z = pose->frame >= 135 && pose->frame <= 177 ? -16 : -8;

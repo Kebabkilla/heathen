@@ -967,8 +967,10 @@ void ReadGame(const char *filename)
         game.clients[i].cameraaim_report_frame = 0;
         memset(&game.clients[i].melee_attack, 0, sizeof(game.clients[i].melee_attack));
         memset(&game.clients[i].sword_guard, 0, sizeof(game.clients[i].sword_guard));
+        memset(&game.clients[i].skill_trial, 0, sizeof(game.clients[i].skill_trial));
         game.clients[i].ps.stats[STAT_HEATHEN_EVADE] = 0;
         game.clients[i].ps.stats[STAT_HEATHEN_EVADE_WAIT] = 0;
+        game.clients[i].ps.stats[STAT_HEATHEN_SKILL_TRIAL] = 0;
         memset(&game.clients[i].sword_practice, 0, sizeof(game.clients[i].sword_practice));
         game.clients[i].sword_selection = 0;
         game.clients[i].sword_initialized = false;
@@ -1116,8 +1118,10 @@ void ReadLevel(const char *filename)
         ent->client->cameraaim_report_frame = 0;
         memset(&ent->client->melee_attack, 0, sizeof(ent->client->melee_attack));
         memset(&ent->client->sword_guard, 0, sizeof(ent->client->sword_guard));
+        memset(&ent->client->skill_trial, 0, sizeof(ent->client->skill_trial));
         ent->client->ps.stats[STAT_HEATHEN_EVADE] = 0;
         ent->client->ps.stats[STAT_HEATHEN_EVADE_WAIT] = 0;
+        ent->client->ps.stats[STAT_HEATHEN_SKILL_TRIAL] = 0;
         G_ClearSwordEquipment(ent);
         G_StopSwordPractice(ent);
         ent->client->sword_selection = 0;

@@ -110,7 +110,8 @@ static void reset(void)
         edicts[i].inuse = true; edicts[i].client = &clients[i - 1]; edicts[i].health = 100;
         edicts[i].groundentity = edicts;
         edicts[i].takedamage = DAMAGE_YES; edicts[i].viewheight = 22;
-        clients[i - 1].pers.connected = true; clients[i - 1].sword_selection = SWORD_EQUIP_SWORD;
+        clients[i - 1].pers.connected = true;
+        clients[i - 1].skill_trial.defender = clients[i - 1].skill_trial.acrobatics = 1; clients[i - 1].sword_selection = SWORD_EQUIP_SWORD;
         edicts[i].s.origin[0] = i == 1 ? 60 : 200;
     }
     gi.argc = argc_mock; gi.argv = argv_mock; gi.cprintf = print; gi.centerprintf = center;

@@ -1,5 +1,9 @@
 # First hostile co-op combat encounter
 
+> **Latest skill behavior:** see [Skill Gameplay Test](skill-gameplay-test.md).
+> With progression enabled, Warrior Parry and Rogue Dodge now require explicit
+> free test selections. This older guide records the earlier combat foundation.
+
 **Accepted:** the user reports “everything is good - both host and client”
 after this combined checkpoint (screenshots 104–105). PR #10 was authorized
 and merged as `d53597d77d117918a23ee9eadaee0d07689acacb`. The screenshots show

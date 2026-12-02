@@ -371,7 +371,7 @@ class StagingTests(unittest.TestCase):
         manifest = json.loads((output / 'manifest.json').read_text())
         paths = {p.relative_to(output).as_posix() for p in output.rglob('*') if p.is_file()}
         self.assertEqual(set(manifest['files']), paths - {'manifest.json'})
-        for slot in ('heathen_axe', 'heathen_loot'):
+        for slot in ('heathen_axe', 'heathen_loot', 'heathen_shield'):
             for name in ('model.md2', 'skin.tga'):
                 self.assertIn('mygame/models/' + slot + '/' + name, manifest['files'])
                 self.assertTrue((output / 'mygame/models' / slot / name).is_file())

@@ -252,7 +252,7 @@ int main(void) {
         for transient in ('melee_attack', 'weapon_selection', 'sword_selection'):
             self.assertNotIn(transient, fields)
         equip = (ROOT / 'src/game/g_sword_equip.c').read_text()
-        self.assertNotIn('class_id', equip)  # Neutral starters, not specialist kit permissions.
+        self.assertNotIn('class_id', extract_function(equip, 'void G_SelectSword('))  # Starters remain neutral; shield cosmetic is Warrior-only.
         self.assertIn('G_MeleeWeapon(ent->client->melee_attack.weapon_selection)', (ROOT / 'src/game/g_sword_guard.c').read_text())
 
 

@@ -57,11 +57,28 @@ end
 
 begin character
     title "Character"
+    action -s "Free per-player test selections, not XP purchases; reset on respawn/load." "Skill Gameplay Test" pushmenu skilltrial
     action -s "Read-only plan; temporary stat spending has been removed." "Future skill tree plan" cmd character skills
     action -s "Shows your current class, prototype level and XP." "Character status" cmd character status
     action -s "Class changes lock after earning XP; loading keeps your class." "Choose Warrior" cmd character class warrior
     action -s "Class changes lock after earning XP; loading keeps your class." "Choose Rogue" cmd character class rogue
     action -s "Class changes lock after earning XP; loading keeps your class." "Choose Mage" cmd character class mage
+    action "Resume" forcemenuoff
+    action "Back" popmenu
+end
+
+// Unfinished trees: test abilities without inventing a permanent point economy.
+begin skilltrial
+    title "Skill Gameplay Test (FREE)"
+    action "Warrior: Defender / block only" cmd character trial block
+    action "Defender: unlock Parry" cmd character trial parry
+    action "Defender: Parry -> Shield Bash" cmd character trial bash
+    action "Weapon Master: tree not designed" cmd character skills
+    action "Berserker: tree not designed" cmd character skills
+    action "Rogue: Dodge locked" cmd character trial locked
+    action "Acrobatics: Dodge / 1 charge / 0.3s" cmd character trial dodge1
+    action "Acrobatics: 2 charges / 0.4s" cmd character trial dodge2
+    action "Acrobatics: 3 charges / 0.5s" cmd character trial dodge3
     action "Resume" forcemenuoff
     action "Back" popmenu
 end

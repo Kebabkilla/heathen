@@ -575,6 +575,13 @@ typedef struct {
     int input_forward;
     int input_side;
     int repulse_ready_frame;
+    bool dodge_initialized;
+    int dodge_charges;
+    int dodge_recharge_frame;
+    bool bash_attack_released;
+    int bash_window_until;
+    int bash_hold_frame;
+    int bash_until;
 } sword_guard_t;
 
 void G_RecordSwordGuard(edict_t *ent);
@@ -1091,6 +1098,11 @@ struct gclient_s {
     bool        update_chase;       // need to update chase info?
 
     bool sword_initialized; // Explicit equipment choice suppresses auto-equip.
+    // Free, deliberately unsaved gameplay selections, not final skill ownership.
+    struct {
+        int defender;   // 0 block only, 1 Parry, 2 Parry + Shield Bash.
+        int acrobatics; // 0 locked, 1..3 charge/i-frame test tiers.
+    } skill_trial;
     sword_guard_t sword_guard; // Transient usercmd-driven frontal defense.
     sword_practice_t sword_practice; // Transient session, never serialized.
     int mage_resource_tick; // Transient server-frame schedule, never offline catch-up.

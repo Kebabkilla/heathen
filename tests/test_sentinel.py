@@ -95,6 +95,7 @@ int main(void) {
         self.assertLess(think.index('client->buttons = ucmd->buttons;'), think.index('G_RecordSwordGuard(ent);'))
         self.assertLess(think.index('G_RecordSwordGuard(ent);'), think.index('client->latched_buttons |='))
         guard = (ROOT / 'src/game/g_sword_guard.c').read_text()
+        guard = guard.replace(extract_function(guard, 'static void SwordGuard_Bash(edict_t *ent)\n{'), '')
         for forbidden in ('T_Damage(', 'gi.trace(', 'gi.cvar', 'PMF_NO_PREDICTION', 'ucmd->', 'gi.Write'):
             self.assertNotIn(forbidden, guard)
         save = (ROOT / 'src/game/g_save.c').read_text()

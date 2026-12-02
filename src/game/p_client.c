@@ -1514,6 +1514,8 @@ void ClientDisconnect(edict_t *ent)
     memset(&ent->client->pers.mage_resources, 0, sizeof(ent->client->pers.mage_resources));
     memset(&ent->client->resp.coop_respawn.mage_resources, 0, sizeof(ent->client->resp.coop_respawn.mage_resources));
     ent->client->mage_resource_tick = 0;
+    memset(&ent->client->skill_trial, 0, sizeof(ent->client->skill_trial));
+    ent->client->ps.stats[STAT_HEATHEN_SKILL_TRIAL] = 0;
     ent->client->pers.healing_draughts = ent->client->resp.coop_respawn.healing_draughts = 0;
     memset(&ent->client->pers.character, 0, sizeof(ent->client->pers.character));
     memset(&ent->client->resp.coop_respawn.character, 0, sizeof(ent->client->resp.coop_respawn.character));

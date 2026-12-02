@@ -160,6 +160,7 @@ int main(void) {
 
     def test_lifecycle_save_compatibility_host_authority_and_no_prediction_changes(self):
         guard = (ROOT / 'src/game/g_sword_guard.c').read_text()
+        guard = guard.replace(extract_function(guard, 'static void SwordGuard_Bash(edict_t *ent)\n{'), '')
         for forbidden in ('rand(', 'random(', 's.origin[0] =', 'PMF_NO_PREDICTION',
                           'gi.cvar_set', 'gi.trace(', 'T_Damage(', 'ucmd->', 'FL_GODMODE'):
             self.assertNotIn(forbidden, guard)
