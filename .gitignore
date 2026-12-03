@@ -63,3 +63,6 @@ __pycache__/
 # Deterministic local cloud-dome exports; editable graph/PNG stays external.
 /mygame/env/*.sky-dome.json
 /mygame/env/*.sky-source.png
+
+# Derived local crate editor preview (retained source registry is separate).
+/mygame/models/heathen_crate/

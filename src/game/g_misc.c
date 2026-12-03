@@ -1709,20 +1709,44 @@ void SP_misc_teleporter_dest(edict_t *ent)
 }
 
 
-// Original static prop. Fixed asset path and collider; no arbitrary model key,
-// destructive behavior, think callbacks, special lighting or movement flags.
-void SP_misc_heathen_crate(edict_t *ent)
+// Original static prop. Network model scale and the authoritative box must
+// agree. Half-step scales keep right-angle bounds exactly representable in
+// the existing packed-solid format; rotated boxes conservatively enclose art.
+static void SetCrateScale(edict_t *ent, float requested)
 {
-    float yaw = ent->s.angles[YAW] * (M_PIf / 180.0f);
-    float extent = 16.0f * (fabsf(cosf(yaw)) + fabsf(sinf(yaw)));
+    float scale = isfinite(requested) && requested > 0 ? Q_clipf(requested, 0.5f, 4) : 1;
+    float yaw = isfinite(ent->s.angles[YAW]) ? ent->s.angles[YAW] : 0;
+    float radians = yaw * (M_PIf / 180.0f);
+    float extent;
 
+    scale = roundf(scale * 2) * 0.5f;
+    if (!game.csr.extended)
+        scale = 1; // Legacy protocols cannot carry model scale.
+    ent->x.scale = scale;
+    ent->s.angles[YAW] = yaw;
     ent->s.angles[PITCH] = 0;
     ent->s.angles[ROLL] = 0;
+    extent = 16 * scale * (fabsf(cosf(radians)) + fabsf(sinf(radians)));
+    // Match the existing solid-box coordinate quantum on server and client.
+    extent = ceilf((extent - 0.001f) / 8) * 8;
+    VectorSet(ent->mins, -extent, -extent, 0);
+    VectorSet(ent->maxs, extent, extent, 32 * scale);
+}
+
+void SP_misc_heathen_crate(edict_t *ent)
+{
+    SetCrateScale(ent, st.crate_scale);
     ent->movetype = MOVETYPE_NONE;
     ent->solid = SOLID_BBOX;
     ent->takedamage = DAMAGE_NO;
     ent->s.modelindex = gi.modelindex("models/heathen_crate/model.md2");
-    VectorSet(ent->mins, -extent, -extent, 0);
-    VectorSet(ent->maxs, extent, extent, 32);
     gi.linkentity(ent);
+}
+
+void G_RestoreCrateScale(edict_t *ent)
+{
+    if (ent->classname && !strcmp(ent->classname, "misc_heathen_crate"))
+        // Existing save fields already retain maxs: derive the visual scale
+        // from authoritative height, avoiding any save-format change.
+        SetCrateScale(ent, ent->maxs[2] / 32);
 }

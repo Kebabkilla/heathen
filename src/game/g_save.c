@@ -1096,6 +1096,8 @@ void ReadLevel(const char *filename)
         ent->inuse = true;
         ent->s.number = entnum;
 
+        // Restore the crate's visual extension from its saved collider height.
+        G_RestoreCrateScale(ent);
         // let the server rebuild world links for this ent
         memset(&ent->area, 0, sizeof(ent->area));
         gi.linkentity(ent);

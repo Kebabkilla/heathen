@@ -150,9 +150,20 @@
 // See doc/sunny-stormy-sky.md; keep the sky brush shell sealed and solid.
 
 
-// Local original mesh import required: tools/import_crate.py. Fixed 32-unit prop.
+// Local original mesh import required: tools/import_crate.py. Base size 32 units.
 // Yaw rotations are supported; non-right angles use a conservative enclosing box.
-@PointClass size(-16 -16 0, 16 16 32) color(160 112 64) = misc_heathen_crate : "Original static wooden crate (32 units)"
+@PointClass size(-16 -16 0, 16 16 32) color(160 112 64) model({ "path": ":models/heathen_crate/model.md2", "scale": [ crate_scale, 1 ] }) = misc_heathen_crate : "Original static wooden crate (32 units)"
 [
     angle(integer) : "Facing yaw (multiples of 90 give exact box collision)" : 0
+    crate_scale(choices) : "Uniform crate scale (model and collision)" : "1" =
+    [
+        "0.5" : "0.5 - 16 units"
+        "1" : "1 - 32 units"
+        "1.5" : "1.5 - 48 units"
+        "2" : "2 - 64 units"
+        "2.5" : "2.5 - 80 units"
+        "3" : "3 - 96 units"
+        "3.5" : "3.5 - 112 units"
+        "4" : "4 - 128 units"
+    ]
 ]

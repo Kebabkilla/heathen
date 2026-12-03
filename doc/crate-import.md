@@ -1,7 +1,8 @@
 # Import your original Blender crate
 
-One static, non-breakable **32 x 32 x 32 game-unit** crate with solid box
-collision. No loot, pushing, physics simulation or destruction is added. This
+One static, non-breakable crate with a **32 x 32 x 32 game-unit base size**
+and solid box collision. The placement/scale follow-up adds uniform half-step
+scales from 0.5 to 4; see [placement and audit](crate-placement-and-audit.md). No loot, pushing, physics simulation or destruction is added. This
 is separate from the accepted character/animation import, which remains unchanged.
 The user's screenshot is Blender 5.3, Edit Mode, with a textured cube. A screenshot
 is not a mesh/UV/texture export; the actual files remain on the user's PC.
@@ -59,9 +60,9 @@ used by your UVs**, not a screenshot/render of the cube:
 3. Keep its original supported square resolution (64, 128, 256, 512 or 1024). Use
    RGB or fully opaque RGBA; do not arbitrarily upscale or repaint it. Confirm
    the saved image shows the same wood/braces seen on your cube. No UV changes.
-4. If the material is procedural-only, has several materials/images, tiled UVs
-   outside 0..1, or transparent pixels, stop and report that condition. A single
-   atlas/bake is needed; do not flatten it by screenshotting the model.
+4. If the material is procedural-only, has several materials/images, or transparent pixels, stop and report that condition. A single
+   atlas/bake is needed; do not flatten it by screenshotting the model. The
+   PR #25 follow-up supports repeating crate UVs within +/-8 without re-unwrapping.
 
 Keep actual mesh/texture authorship and license information. If the texture is
 third-party, preserve its source/license and do not describe it as your original
@@ -135,15 +136,18 @@ or close/reopen TrenchBroom if the entity list has not refreshed.
 
 2. Press **Escape** to deselect geometry. Use the **Entity Browser**, search for
    **misc_heathen_crate**, and drag one into an open floor area. It is a point
-   entity, not a conversion of a world brush. The editor displays a box proxy;
-   no model preview is required.
+   entity, not a conversion of a world brush. The initial definition displays a box proxy. The placement/scale follow-up
+   adds a textured model preview after the generated files are copied into
+   the editor asset path; see the linked placement guide.
 3. Its `origin` is the **bottom center**. For example, if the floor top is Z=0,
    an empty position could be `0 0 0`; choose an actually clear XY location in
    your map, not blindly the example. The crate extends 16 units each way in XY
    and 32 upward. Do not put it inside the floor or on a player start.
-4. Leave `angle` 0 initially. Multiples of 90 give exact box collision. Other
+4. Leave `crate_scale` at 1 and `angle` 0 initially. Multiples of 90 give exact box collision. Other
    yaw angles use a conservative enclosing axis-aligned box, so corners have
-   extra collision. Pitch/roll are not supported. It cannot move or break.
+   extra collision. Pitch/roll are not supported. It cannot move or break. Scale through the `crate_scale` property, not by
+   stretching a brush; after the follow-up update its model and collider scale
+   together.
 5. Press **Ctrl+S**. Ctrl+Z undoes an accidental placement before saving.
 
 ## 6. Compile daylight and update the existing runtime
