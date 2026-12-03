@@ -88,3 +88,70 @@ as camera parallax or claim the painted PNG features already move.
 Resolve the label/runtime issue first, then continue the stronger layered sky
 presentation. Brown-earth ground and exterior mapping remain next. Do not expand
 character work, change its chest, edit map geometry or infer sky acceptance.
+
+## Stronger moving-cloud shader revision
+
+The user confirmed that strength 1 was still barely visible. Higher values do
+not help because the renderer clamps strength to [0,1]. The previous tint was
+only `sky * 0.8 + 0.18`, with both masks averaged before a single blend.
+
+The revised `write_heathen_clouds` composites far then near independently:
+blue-grey far (`sky * 0.25 + (0.38,0.42,0.48)`) and brighter near
+(`sky * 0.15 + (0.72,0.74,0.76)`). At full strength and mask, each layer reaches
+its own tint; near occludes far. Tints remain bounded and keep some background
+influence. Strength zero and clear masks preserve the background exactly.
+World-plane heights, drift rates, source art, horizon fade and opt-in default
+remain unchanged. This does not animate the painted background.
+
+Requires a newly built executable; existing Windows runtime cannot gain the
+change through a console command. Keep `set gl_heathen_clouds 1` in the user's
+local day config for the first audition of the new build; the earlier 0.4
+setting still attenuates the effect. No new art import is needed. Distinctness
+and appearance still require GPU/user evaluation, not just numerical tests.
+
+Verification: 252 tests, 251 pass and one optional Blender skip with
+HEATHEN_SANITIZE=1; full client/server/game Ninja build using locally compiled
+SDL2 succeeds. Shader harness generates desktop GLSL 130/140 and ES 300; no
+external GLSL validator or live GPU was available. Numeric/source-bound tests
+cover separate layer compositing, bounded output, disabled/clear identity,
+full-mask opacity and improved contrast on the representative blue background.
+
+### Confirmed Windows audit and minimal update
+
+The user's image-136 audit identifies `heathen_sunny_v2` as the supplied stormy
+PNG and `heathen_stormy_v2` as the supplied sunny PNG. Both imported/staged face
+sets and configs match; the executable matches the build. This establishes
+reversed local source registration, not an additional renderer selection bug.
+Preserve both registrations. The user's local `heathen-sky-local-day.cfg`
+intentionally selects `heathen_stormy_v2` for the verified blue artwork, and
+`launch-advanced-sky.cmd` applies it through `cl_beginmapcmd` after map entry.
+These two files were created locally by the user, not by the staging tool.
+
+After the PR is approved and merged, close the game and run in the usual
+Windows build Command Prompt:
+
+```bat
+cd /d "C:\game projects\heathen"
+git pull --ff-only
+ninja -C build
+```
+
+Only if the build succeeded, replace the existing preview executable:
+
+```bat
+copy /Y "build\q2pro.exe" "build-runtime-sky-fix-v2\q2pro.exe"
+notepad "build-runtime-sky-fix-v2\mygame\heathen-sky-local-day.cfg"
+```
+
+Ensure the config contains `set gl_heathen_clouds 1`, save, then launch:
+
+```bat
+start "" "C:\game projects\heathen\build-runtime-sky-fix-v2\launch-advanced-sky.cmd"
+```
+
+No Ninja reconfiguration, texture import, stage_runtime invocation or
+`vid_restart` is needed. This is an intentional in-place executable-only local
+preview update; the runtime's original manifest executable hash will therefore
+be stale, while its asset hashes remain useful. Do not treat that manifest as a
+fresh staged-build receipt. These commands assume the user's normal checkout
+tracks main after merge; they do not switch branches or discard local changes.
