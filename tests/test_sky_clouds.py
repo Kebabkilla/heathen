@@ -113,6 +113,61 @@ class SkyCloudTests(unittest.TestCase):
         self.assertGreater(sum(abs(a-b) for a,b in zip(new,sky)),
                            3*sum(abs(a-b) for a,b in zip(old,sky)))
 
+    def test_authored_mode_has_no_stationary_upper_sample_and_is_opt_in(self):
+        shader = (ROOT / 'src/refresh/shader.c').read_text()
+        main = (ROOT / 'src/refresh/main.c').read_text()
+        self.assertIn('Cvar_Get("gl_heathen_skyanim", "0", 0)', main)
+        self.assertIn('gls.u_block.heathen_sky[3] = gl_heathen_skyanim->integer != 0;', shader)
+        art = shader[shader.index('vec3 hf_authored_sky()'):shader.index('vec3 hf_clouds(')]
+        self.assertNotIn('v_dir', art)
+        self.assertIn('texture(u_texture, vec3(0.0, -1.0, 0.0))', art)
+        self.assertEqual(art.count('hf_art_layer('), 2)
+        self.assertIn('if (u_heathen_sky.w > 0.0)', shader)
+        self.assertIn('sky_color = texture(u_texture, v_dir).rgb;', shader)
+        self.assertIn('vec4 diffuse = vec4(hf_clouds(sky_color), 1.0)', shader)
+        self.assertIn('return texture(u_texture, world.xzy).rgb;', shader)
+        self.assertIn('wind * u_time * u_heathen_sky.y + offset', shader)
+        self.assertIn('if (distance_up <= 0.0) return color;', shader)
+        config = (ROOT / 'mygame/heathen-sky-animated.cfg').read_text()
+        self.assertIn('set gl_heathen_cloudheight 2048', config)
+        self.assertIn('set gl_heathen_skyanim 1', config)
+        self.assertFalse(any(line.startswith('sky ') for line in config.splitlines()))
+        self.assertIn("'heathen-sky-animated.cfg'", (ROOT / 'tools/stage_runtime.py').read_text())
+        for variant in ('sunny', 'stormy'):
+            for suffix in ('', '-v2'):
+                self.assertIn('set gl_heathen_skyanim 0',
+                    (ROOT / ('mygame/heathen-sky-'+variant+suffix+'.cfg')).read_text())
+
+    def test_mirrored_art_coordinates_are_periodic_continuous_and_above_dome_fade(self):
+        # Numerical reference tied to the production sampler expression.
+        shader = (ROOT / 'src/refresh/shader.c').read_text()
+        self.assertIn('(1.0 - abs(mod(p + 1.0, 4.0) - 2.0)) * 0.48', shader)
+        self.assertIn('vec3(2.0 * q, 1.0 - r2) / (1.0 + r2)', shader)
+        def world(x,y):
+            q = tuple((1-abs((p+1)%4-2))*.48 for p in (x,y))
+            r2 = sum(p*p for p in q)
+            return (2*q[0]/(1+r2), 2*q[1]/(1+r2), (1-r2)/(1+r2))
+        for i in range(-60,61):
+            x,y = i/7, i/13
+            direction = world(x,y)
+            self.assertAlmostEqual(sum(c*c for c in direction), 1)
+            self.assertGreater(direction[2], .35)  # No baked smooth-v2 horizon fade.
+            for a,b in zip(direction,world(x+4,y-8)):
+                self.assertAlmostEqual(a,b)
+        for boundary in (-5,-3,-1,1,3,5):
+            for a,b in zip(world(boundary-1e-7,.4), world(boundary+1e-7,.4)):
+                self.assertAlmostEqual(a,b,places=6)
+        # Fixed camera: art moves with wind; speed zero freezes wind but does
+        # not remove camera-translation parallax. Rates sample independently.
+        point = lambda camera,height,scale,wind,time,speed: tuple(
+            (camera[i]+(.4,.3)[i]*(height-camera[2])/.8)/scale + wind[i]*time*speed
+            for i in (0,1))
+        args = ((0,0,24),2048,4096,(.014,.004))
+        self.assertNotEqual(world(*point(*args,0,3)),world(*point(*args,10,3)))
+        self.assertEqual(point(*args,0,0),point(*args,10,0))
+        self.assertNotEqual(point(*args,10,0),point((100,0,24),2048,4096,(.014,.004),10,0))
+        self.assertNotEqual(point(*args,10,3),point((0,0,24),4096,6144,(.006,.002),10,3))
+
     def test_opt_in_only_world_coordinates_independent_layers_and_no_gameplay_changes(self):
         main = (ROOT / 'src/refresh/main.c').read_text()
         self.assertIn('Cvar_Get("gl_heathen_clouds", "0", 0)', main)

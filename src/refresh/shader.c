@@ -515,6 +515,37 @@ static void write_heathen_clouds(sizebuf_t *buf)
             float n = hf_noise(p) * 0.57 + hf_noise(p * 2.0) * 0.29 + hf_noise(p * 4.0) * 0.14;
             return floor(smoothstep(0.48, 0.78, n) * 5.0 + 0.5) / 5.0;
         }
+        // The dome importer uses world Z up; cubemap lookup uses Y up.
+        // Mirror a central patch of the retained dome: arbitrary source edges
+        // need not tile, and no six-face scrolling boundaries are introduced.
+        vec3 hf_art_sample(vec2 p) {
+            vec2 q = (1.0 - abs(mod(p + 1.0, 4.0) - 2.0)) * 0.48;
+            float r2 = dot(q, q);
+            vec3 world = vec3(2.0 * q, 1.0 - r2) / (1.0 + r2);
+            return texture(u_texture, world.xzy).rgb;
+        }
+        vec3 hf_art_layer(vec3 color, vec3 base, vec3 ray,
+                          float height, float scale, vec2 wind, vec2 offset, float opacity) {
+            float distance_up = height - u_vieworg.z;
+            if (distance_up <= 0.0) return color;
+            vec2 p = (u_vieworg.xy + ray.xy * distance_up / max(ray.z, 0.08)) / scale;
+            p += wind * u_time * u_heathen_sky.y + offset;
+            vec3 art = hf_art_sample(p);
+            vec3 delta = abs(art - base);
+            float mask = smoothstep(0.025, 0.18, max(delta.r, max(delta.g, delta.b)));
+            return mix(color, art, mask * opacity * smoothstep(0.08, 0.3, ray.z));
+        }
+        vec3 hf_authored_sky() {
+            // Dome exports have a uniform lower hemisphere: open-sky color.
+            // Never retain a fixed upper-dome sample behind the moving layers.
+            vec3 base = texture(u_texture, vec3(0.0, -1.0, 0.0)).rgb;
+            vec3 ray = normalize(v_sky_ray);
+            if (ray.z <= 0.08) return base;
+            vec3 color = hf_art_layer(base, base, ray, u_heathen_sky.z * 2.0,
+                6144.0, vec2(0.006, 0.002), vec2(1.3, 0.7), 0.75);
+            return hf_art_layer(color, base, ray, u_heathen_sky.z,
+                4096.0, vec2(0.014, 0.004), vec2(0.0), 1.0);
+        }
         vec3 hf_clouds(vec3 color) {
             if (u_heathen_sky.x <= 0.0) return color;
             vec3 ray = normalize(v_sky_ray);
@@ -602,7 +633,14 @@ static void write_fragment_shader(sizebuf_t *buf, glStateBits_t bits)
             vec4 diffuse = vec4((solid.rgb - alpha.rgb * 0.25) * 0.65, 1.0);
         )
     } else if (bits & GLS_DEFAULT_SKY) {
-        GLSL(vec4 diffuse = texture(u_texture, v_dir); diffuse.rgb = hf_clouds(diffuse.rgb);)
+        GLSL(
+            vec3 sky_color;
+            if (u_heathen_sky.w > 0.0)
+                sky_color = hf_authored_sky();
+            else
+                sky_color = texture(u_texture, v_dir).rgb;
+            vec4 diffuse = vec4(hf_clouds(sky_color), 1.0);
+        )
     } else {
         GLSL(vec2 tc = v_tc;)
 
@@ -1038,7 +1076,7 @@ static void shader_setup_3d(void)
     gls.u_block.heathen_sky[0] = isfinite(gl_heathen_clouds->value) ? Q_clipf(gl_heathen_clouds->value, 0, 1) : 0;
     gls.u_block.heathen_sky[1] = isfinite(gl_heathen_cloudspeed->value) ? Q_clipf(gl_heathen_cloudspeed->value, 0, 4) : 1;
     gls.u_block.heathen_sky[2] = isfinite(gl_heathen_cloudheight->value) ? Q_clipf(gl_heathen_cloudheight->value, 256, 16384) : 2048;
-    gls.u_block.heathen_sky[3] = 0;
+    gls.u_block.heathen_sky[3] = gl_heathen_skyanim->integer != 0;
 }
 
 static void shader_disable_state(void)
