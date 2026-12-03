@@ -216,3 +216,18 @@ this particular failure, because execution stopped before output creation.
 After this lookup fix: **233 tests run, 232 pass, one optional Blender API skip**,
 including the existing sanitizer/optional GLSL checks; standard Ninja and
 `git diff --check` pass. No C/runtime behavior changed in this correction.
+
+
+### User-confirmed real Blender export
+
+After downloading/running the corrected exporter, the user reported success.
+This confirms execution on the actual local Blender 5.3 scene after the explicit
+modifier-target lookup fix. Keep `exports/hero-pose-v1` unchanged; do not rerun
+inspection or ask for another export merely to repeat this confirmation.
+
+The exported geometry/PNG remain local. This is not yet converter validation,
+MD3 loading or GPU appearance acceptance. Next is conversion and the isolated
+in-game audition from sections 3–5. PR #13 remains an approval checkpoint before
+the normal main-branch update/build/staging workflow; export success is not
+permission to merge. Full animation/player replacement and derived test skins
+remain separate later milestones.

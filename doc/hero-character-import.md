@@ -232,3 +232,8 @@ inspection or request the downloaded mesh/texture as an AI upload. The next
 [dedicated single-pose exporter and in-game appearance audition](character-pose-preview.md)
 keeps the character separate from players/enemies/sword assets and excludes it
 from default staging. It has no animation/rig-controller integration yet.
+
+
+The corrected pose exporter subsequently succeeded in the user's real Blender
+5.3 scene. Local pose export is now confirmed; conversion and the isolated
+in-game appearance audition are next, not another rig/report preparation loop.
