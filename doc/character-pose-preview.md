@@ -188,3 +188,31 @@ finished rig adapter or playable replacement.
 
 These are automated source/synthetic checks, not execution of this new exporter
 inside the user's Blender scene or a live GPU appearance/performance check.
+
+### First real-scene export failure: corrected armature lookup
+
+The first real Blender 5.3 attempt stopped with `Selected mesh needs an armature`
+before writing an export. The earlier report already showed `[rig, null]`
+Armature modifier targets. Blender's convenience `find_armature()` lookup can
+return that final empty target when the rig is not selected; selecting only the
+mesh is still correct. Do not delete the empty modifier or change the character.
+
+The exporter now resolves unique, enabled Armature modifier targets explicitly,
+ignoring empty/viewport-disabled modifiers and refusing multiple distinct active
+rigs. It does not search for an arbitrary object named `rig` or bypass evaluated
+geometry. Regression tests reproduce the failed convenience lookup with the
+reported targeted-plus-empty stack in both orders, check no scene mutation, and
+check ambiguity/disabled/invalid targets. This fixes the observed discovery bug;
+a successful real-scene export is still pending.
+
+To avoid reusing Blender's old in-memory text, download the updated script as
+`C:\game projects\heathen-art\tools\blender_export_character_v2.py`. Open that
+new filename with **Text → Open** in the Text Editor and confirm its header says
+`blender_export_character_v2.py` before **Alt+P**. The new code includes
+`def resolve_armature(obj):`; the old script did not. The output folder remains
+`characters\hero\exports\hero-pose-v1`. No previous export needs deleting for
+this particular failure, because execution stopped before output creation.
+
+After this lookup fix: **233 tests run, 232 pass, one optional Blender API skip**,
+including the existing sanitizer/optional GLSL checks; standard Ninja and
+`git diff --check` pass. No C/runtime behavior changed in this correction.

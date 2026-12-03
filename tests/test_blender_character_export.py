@@ -61,7 +61,7 @@ def fixture(path,mirror=False):
     bones={name:N(head_local=Vec(point)) for name,point in
            [('pelvis',(0,90,0)),('head',(0,180,0)),
             ('upper_arm_left',(0,150,30)),('upper_arm_right',(0,150,-30))]}
-    rig=N(data=N(bones=bones),matrix_world=Matrix(),animation_data=None)
+    rig=N(type='ARMATURE',name='FixtureRig',data=N(bones=bones),matrix_world=Matrix(),animation_data=None)
     points=[(-10,0,-20),(10,0,-20),(0,0,20),(0,200,0)]
     faces=[(0,1,2),(0,3,1),(1,3,2),(2,3,0)]
     loops=[N(vertex_index=i) for face in faces for i in face]
@@ -72,7 +72,8 @@ def fixture(path,mirror=False):
     cleared=[]
     evaluated=N(matrix_world=Matrix(mirror),to_mesh=lambda:mesh,to_mesh_clear=lambda:cleared.append(True))
     obj=N(type='MESH',material_slots=[N(material=material)],data=N(polygons=[N(material_index=0)]),
-          find_armature=lambda:rig,evaluated_get=lambda graph:evaluated)
+          modifiers=[N(type='ARMATURE',show_viewport=True,object=rig)],
+          evaluated_get=lambda graph:evaluated)
     bpy=N(context=N(mode='OBJECT',selected_objects=[obj],evaluated_depsgraph_get=lambda:None,
                     scene=N(frame_current=1)),data=N(filepath=str(path)),app=N(background=True))
     return bpy,mesh,rig,image,cleared
@@ -106,6 +107,43 @@ class BlenderCharacterExportTests(unittest.TestCase):
             elif kind=='uv':mesh.uv_layers.active=None
             with self.subTest(kind=kind),self.assertRaises(RuntimeError):exporter.collect_pose(bpy)
             self.assertEqual(cleared,[True] if kind=='uv' else [])
+
+    def test_targeted_plus_empty_modifier_exports_even_if_blender_lookup_fails(self):
+        for empty_first in (False,True):
+            bpy,mesh,rig,image,cleared=fixture(Path('source/hero.blend'))
+            obj=bpy.context.selected_objects[0]
+            empty=N(type='ARMATURE',show_viewport=True,object=None)
+            if empty_first:obj.modifiers.insert(0,empty)
+            else:obj.modifiers.append(empty)
+            # Reproduce the reported Blender convenience-lookup failure.
+            obj.find_armature=lambda:None
+            before=repr((obj.modifiers,mesh,rig,image))
+            self.assertIs(exporter.resolve_armature(obj),rig)
+            pose,pixels=exporter.collect_pose(bpy)
+            self.assertTrue(character_preview.convert(json.dumps(pose),pixels)['model.md3'].startswith(b'IDP3'))
+            self.assertEqual(before,repr((obj.modifiers,mesh,rig,image)))
+            self.assertEqual(cleared,[True])
+
+    def test_resolver_ignores_disabled_and_empty_targets_but_rejects_ambiguity(self):
+        bpy,*_=fixture(Path('source/hero.blend'))
+        obj=bpy.context.selected_objects[0];rig=obj.modifiers[0].object
+        other=N(type='ARMATURE',name='OtherRig')
+        obj.modifiers.extend([N(type='ARMATURE',show_viewport=False,object=other),
+                              N(type='SUBSURF',show_viewport=True),
+                              N(type='ARMATURE',show_viewport=True,object=rig)])
+        self.assertIs(exporter.resolve_armature(obj),rig)
+        obj.modifiers.append(N(type='ARMATURE',show_viewport=True,object=other))
+        with self.assertRaisesRegex(RuntimeError,'Multiple enabled rig targets'):
+            exporter.resolve_armature(obj)
+        obj.modifiers=[N(type='ARMATURE',show_viewport=True,object=None)]
+        with self.assertRaisesRegex(RuntimeError,'No enabled Armature modifier'):
+            exporter.resolve_armature(obj)
+        obj.modifiers=[N(type='ARMATURE',show_viewport=False,object=rig)]
+        with self.assertRaisesRegex(RuntimeError,'No enabled Armature modifier'):
+            exporter.resolve_armature(obj)
+        obj.modifiers=[N(type='ARMATURE',show_viewport=True,object=N(type='MESH'))]
+        with self.assertRaisesRegex(RuntimeError,'non-armature'):
+            exporter.resolve_armature(obj)
 
     def test_atomic_external_export_no_blend_change_and_no_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:

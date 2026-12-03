@@ -53,6 +53,33 @@ def base_color_image(obj):
     return image.name, data
 
 
+
+def resolve_armature(obj):
+    """Use explicit enabled modifier targets; do not guess from scene names.
+
+    Blender's find_armature() convenience lookup can return None for a modifier
+    stack with multiple Armature modifiers, even when only one has a target.
+    Empty/disabled modifiers must stay untouched; evaluated_get still evaluates
+    the original stack when collecting geometry.
+    """
+    targets = []
+    for modifier in obj.modifiers:
+        if modifier.type != 'ARMATURE' or not modifier.show_viewport:
+            continue
+        target = modifier.object
+        if target is None:
+            continue
+        if target.type != 'ARMATURE':
+            raise RuntimeError('Enabled Armature modifier targets a non-armature object')
+        if not any(target is previous for previous in targets):
+            targets.append(target)
+    if not targets:
+        raise RuntimeError('No enabled Armature modifier has a rig target; report this error without editing the rig')
+    if len(targets) != 1:
+        raise RuntimeError('Multiple enabled rig targets; pilot cannot choose a skeleton safely')
+    return targets[0]
+
+
 def collect_pose(bpy):
     if bpy.context.mode != 'OBJECT':
         raise RuntimeError('Return to Object Mode before exporting')
@@ -60,9 +87,7 @@ def collect_pose(bpy):
     if len(selected) != 1 or selected[0].type != 'MESH':
         raise RuntimeError('Select only the character mesh, not the rig')
     obj = selected[0]
-    rig = obj.find_armature()
-    if rig is None:
-        raise RuntimeError('Selected mesh needs an armature')
+    rig = resolve_armature(obj)
     if rig.animation_data and (rig.animation_data.action or len(rig.animation_data.nla_tracks)):
         raise RuntimeError('Single-pose pilot excludes actions/NLA; use the no-animation copy')
     image_name, png = base_color_image(obj)
