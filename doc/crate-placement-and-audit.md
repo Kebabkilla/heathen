@@ -159,4 +159,61 @@ audit download is required to retry the import.
 A successful numeric import does not prove the baked image contains the intended
 color for every repeated face. Inspect all six sides in TrenchBroom/in-game.
 If one differs, diagnose that bake/UV interaction before changing the mapping.
-The Windows import, texture appearance and scaled collision remain pending.
+The Windows import, texture appearance and scaled TrenchBroom preview are now
+confirmed by the user. Runtime scaling/collision were subsequently accepted
+after enabling the host extension switch (see acceptance below).
+
+
+## Runtime scale requires the host extension switch
+
+The user's next screenshots confirmed correct textures and editor scale but a
+base-size runtime crate. The host configuration omitted `g_protocol_extensions`,
+whose engine/game default is deliberately 0. That selects the legacy fallback
+above: both model and collider become scale 1. Protocol 36 alone does not prove
+that the game extensions are enabled.
+
+`mygame/heathen-test.cfg` now sets `g_protocol_extensions 1` before `map`.
+The isolated runtime stager copies that setting and preserves it when selecting
+another map. The generic game default and legacy fallback are unchanged; the
+join config needs no server switch. Extended hosts require the supplied modern
+Q2PRO client rather than legacy clients.
+
+### Existing Windows runtime: no reimport or map rebuild
+
+1. Fully quit the game (the switch is latched at game initialization).
+2. Open the **runtime** host config, not the repository copy:
+   `C:\game projects\heathen\build-runtime-sky-fix-v2\mygame\heathen-test.cfg`.
+3. Add `set g_protocol_extensions 1` near the top, before the existing `map`
+   line, and save. If the setting already exists, change it instead. Preserve
+   the existing `map tpp_sandbox` and all other settings. Do not copy the stock
+   host config wholesale: its default map is `tpp_test`.
+4. Relaunch the existing `launch-advanced-sky.cmd`. During server startup the
+   console should print `Game supports Q2PRO protocol extensions.`. A protocol
+   number without that message is not sufficient.
+5. Start from the newly spawned map, not an old save made with fallback-size
+   crates. Compare the two authored sizes and walk/jump onto them. Old saves
+   correctly retain the collider size they saved; they cannot recover a map's
+   intended larger scale from an already saved scale-1 collider.
+
+No changes to the JSON, baked PNG, model, BSP, placement, character or sky are
+needed for this correction. Setting the cvar in a live console without quitting
+and restarting does not reinitialize game feature negotiation.
+
+Regression coverage checks host-command order, selected-map staging, the actual
+production feature gate with support/enabled combinations, and the production
+crate helper through entity packet packing. Earlier save/collision tests remain
+in place. These headless tests do not replace live Windows visual/collision
+acceptance or claim a full client/server network session was exercised.
+
+
+## Windows acceptance
+
+After adding `set g_protocol_extensions 1` to the existing runtime host config
+and relaunching, the user confirmed: "Scaled properly, collisions are ok,
+texture is ok" (screenshot 165). Runtime model scale, collision and texture
+appearance are accepted. The screenshot shows the small and large crates
+together. No art reimport or map rebuild was needed for the extension correction.
+This confirms the reported local runtime issue is resolved; it does not claim
+new remote co-op or save/load acceptance. The next planned art task is the
+seamless, less repetitive brown-earth ground. The mirrored-looking sky report
+remains noted separately; no sky or character changes were made here.

@@ -168,6 +168,58 @@ class CrateTests(unittest.TestCase):
             link=Path(directory)/'linked';link.symlink_to(Path(directory),target_is_directory=True)
             with self.assertRaises(RuntimeError):crate.registered_crate(link/'mygame')
 
+    def test_host_enables_extensions_before_first_map_without_changing_engine_default(self):
+        config=(ROOT/'mygame/heathen-test.cfg').read_text()
+        commands=[line.strip() for line in config.splitlines()
+                  if line.strip() and not line.lstrip().startswith('//')]
+        self.assertLess(commands.index('set g_protocol_extensions 1'),
+                        next(i for i,line in enumerate(commands) if line.startswith('map ')))
+        main=(ROOT/'src/game/g_main.c').read_text()
+        self.assertIn('gi.cvar("g_protocol_extensions", "0", CVAR_LATCH)',main)
+        import stage_runtime
+        self.assertIn('set g_protocol_extensions 1',stage_runtime.host_config_for_map(config.encode(),'tpp_sandbox').decode())
+
+    @unittest.skipUnless(shutil.which('cc'),'Requires C compiler')
+    def test_real_extension_gate_crate_scale_and_entity_packet_packing(self):
+        main=(ROOT/'src/game/g_main.c').read_text()
+        gate=main[main.index('    // enable protocol extensions if supported'):main.index('    // export our own features')]
+        misc=(ROOT/'src/game/g_misc.c').read_text()
+        scale=extract_function(misc,'static void SetCrateScale(')
+        msg=(ROOT/'src/common/msg.c').read_text()
+        pack=msg[msg.index('#define PACK_COORDS(out, in)'):msg.index('void MSG_WriteDeltaEntity(')]
+        extension=next(line for line in (ROOT/'src/server/server.h').read_text().splitlines()
+                       if line.startswith('#define ENT_EXTENSION('))
+        header=(ROOT/'inc/common/msg.h').read_text()
+        packet_type=header[header.index('typedef struct {'):header.index('} entity_packed_t;')+len('} entity_packed_t;')]
+        source='#include "'+str(ROOT/'src/game/g_local.h')+'"\n#include <assert.h>\n'+packet_type+'\n'
+        source+='''
+game_locals_t game;
+void q_noreturn Com_Error(error_type_t code,const char *fmt,...) { abort(); }
+const cs_remap_t cs_remap_new={.extended=true},cs_remap_old={0};
+static cvar_t support,enabled;
+cvar_t *sv_features=&support,*g_protocol_extensions=&enabled;
+static void select_features(void) {
+ int features=0;
+'''+gate+'''
+ assert(!!(features & GMF_PROTOCOL_EXTENSIONS)==game.csr.extended);
+}
+'''+extension+'\n'+scale+'\n'+pack+'''
+int main(void) {
+ for(int supported=0;supported<2;supported++) for(int active=0;active<2;active++) {
+  support.value=supported?GMF_PROTOCOL_EXTENSIONS:0;enabled.value=active;select_features();
+  edict_t crate={0};crate.s.number=1;SetCrateScale(&crate,2);
+  bool extended=supported && active;
+  assert(crate.x.scale==(extended?2:1));assert(crate.maxs[2]==(extended?64:32));
+  entity_packed_t packet={0};MSG_PackEntity(&packet,&crate.s,ENT_EXTENSION(&game.csr,&crate));
+  assert(packet.scale==(extended?32:0));
+  float client_scale=packet.scale?packet.scale/16.0f:1;
+  assert(client_scale==crate.x.scale);
+ }
+ return 0;
+}
+'''
+        self.compile_run(source)
+
     @unittest.skipUnless(shutil.which('cc'),'Requires C compiler')
     def test_actual_save_codec_retains_scale_without_new_save_fields_both_abis(self):
         import test_mage_resources

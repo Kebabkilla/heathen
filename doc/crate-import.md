@@ -162,6 +162,16 @@ Stop on any failure; wait for **SUCCESS**. The preset applies sun160/sky45,
 not global fullbright, and does not edit your map. See
 [outdoor daylight](outdoor-daylight.md) for worldspawn tuning and rollback.
 
+Before launching, enable scaled props in the existing runtime host config:
+open `build-runtime-sky-fix-v2\mygame\heathen-test.cfg`, add
+`set g_protocol_extensions 1` before its `map tpp_sandbox` line, and save.
+Do not overwrite this file with the stock config (that would select `tpp_test`).
+Fully quit/relaunch for this latched switch. Look for
+`Game supports Q2PRO protocol extensions.` during server startup.
+If textures/editor placement already work and only runtime scale is wrong,
+[apply just the config correction](crate-placement-and-audit.md#existing-windows-runtime-no-reimport-or-map-rebuild);
+no repeat import, build or map compile is needed for that correction.
+
 Only after successful import/build/compile, copy into the existing runtime:
 
 ```bat
