@@ -746,3 +746,19 @@ See [outdoor daylight](outdoor-daylight.md) for exact existing-runtime update,
 editor persistence/tuning and reversible trial. Screenshot's black strip is
 unresolved: inspect geometry/sky flags, do not delete sealed shell or assume
 shader failure. Ground/exterior art remains next after sky/daylight trial.
+
+### Original crate pilot before brown-earth ground
+
+User confirms screenshot black strip was an unlit wall; no shader/map-shell fix
+needed. PR #22 merged with approval. User created a textured Blender crate and
+requests import, then explicitly returns to the previously requested seamless,
+non-repetitive brown-earth ground. Added isolated local static-crate exporter /
+validated MD2+TGA registry, optional staging and misc_heathen_crate editor/entity
+support. Fixed 32-unit solid cube, bottom-center origin; no loot/destruction or
+physics/character detour. Mesh/PNG stay local; actual texture provenance required.
+See [crate import](crate-import.md) for exact Blender 5.3 keys, source/export paths,
+one-line import, editor placement and existing-runtime updates including game
+DLL/daylight BSP. Pending actual local export and Windows texture/UV/collision
+check; don't claim screenshot alone imported. Ground follows this one-crate pilot:
+quiet earth + sparse pebble/root + worn path, native128 Material Maker/no PBR;
+seamless alone does not prevent repetition and TrenchBroom has no auto-randomizer.

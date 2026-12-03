@@ -24,6 +24,7 @@ from import_texture import registered_imports
 from import_sky_study import registered_skies
 from import_sky_panorama import registered_panorama_skies
 from import_sky_dome import registered_domes
+from import_crate import registered_crate, SLOT as CRATE_SLOT
 from static_model import (registered_pilot, generate_fallback, generate_starter_axe,
                           generate_loot_bag, generate_starter_shield, SLOT)
 
@@ -120,6 +121,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test', characte
     skies = registered_skies(root / 'mygame')
     panorama_skies = registered_panorama_skies(root / 'mygame')
     dome_skies = registered_domes(root / 'mygame')
+    crate = registered_crate(root / 'mygame')
     sword = registered_pilot(root / 'mygame')
     character = load_preview(character_preview) if character_preview is not None else None
 
@@ -151,6 +153,11 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test', characte
         generate_starter_axe(game)
         generate_starter_shield(game)
         generate_loot_bag(game)
+        if crate:
+            crate_dir = game / CRATE_SLOT
+            crate_dir.mkdir(parents=True)
+            for filename, data in crate[1].items():
+                (crate_dir / filename).write_bytes(data)
         if sword:
             for filename, data in sword[1].items():
                 (game / SLOT / filename).write_bytes(data)
@@ -194,6 +201,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test', characte
                     'sky_studies': [receipt for receipt, _ in skies],
                     'panorama_skies': [receipt for receipt, _ in panorama_skies],
                     'dome_skies': [receipt for receipt, _ in dome_skies],
+                    'crate': crate[0] if crate else None,
                     'sword_pilot': sword[0] if sword else None,
                     'character_preview': character[0] if character else None,
                     'files': files}

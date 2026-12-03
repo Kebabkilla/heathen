@@ -606,6 +606,7 @@ bool G_StartMeleeTest(edict_t *ent, const vec3_t forward);
 void G_UpdateMeleeTest(edict_t *ent);
 void G_CancelMeleeTest(edict_t *ent);
 void SP_misc_heathen_dummy(edict_t *ent);
+void SP_misc_heathen_crate(edict_t *ent);
 extern  cvar_t  *g_posecheck;
 extern  cvar_t  *g_posebroadcast;
 extern  cvar_t  *maxclients;

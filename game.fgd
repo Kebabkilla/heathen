@@ -148,3 +148,11 @@
 // Authored cloud-dome exports use the existing worldspawn sky basename/SURF_SKY.
 // heathen_sunny_v1 / heathen_stormy_v1 are local registered art, not map entities.
 // See doc/sunny-stormy-sky.md; keep the sky brush shell sealed and solid.
+
+
+// Local original mesh import required: tools/import_crate.py. Fixed 32-unit prop.
+// Yaw rotations are supported; non-right angles use a conservative enclosing box.
+@PointClass size(-16 -16 0, 16 16 32) color(160 112 64) = misc_heathen_crate : "Original static wooden crate (32 units)"
+[
+    angle(integer) : "Facing yaw (multiples of 90 give exact box collision)" : 0
+]
