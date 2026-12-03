@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import struct
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -93,7 +94,7 @@ class DomeTests(unittest.TestCase):
 
     def test_invalid_inputs_collisions_symlinks_and_failed_publish(self):
         rgb,_=artwork()
-        for args in ((128,128,rgb,64),(128,256,rgb,128),(64,64,rgb,128),(128,128,rgb[:-1],128)):
+        for args in ((128,128,rgb,64),(128,256,rgb,128),(64,64,rgb,128),(2048,2048,rgb,128),(128,128,rgb,2048),(128,128,rgb[:-1],128)):
             with self.assertRaises(RuntimeError):dome.project(*args)
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);source=root/'clouds.png';source.write_bytes(png(128,128,channels=3,pixels=rgb))
@@ -116,6 +117,71 @@ class DomeTests(unittest.TestCase):
             dome.import_dome(source,'valid','fixture',128,root)
             (env/'valid.sky-source.png').write_bytes(b'bad')
             with self.assertRaises(RuntimeError):dome.registered_domes(root/'mygame')
+
+    def test_1024_source_roundtrip_keeps_source_and_fine_features(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);source=root/'clouds1024.png'
+            # A native one-pixel edge near the source center, not an enlarged
+            # low-res fixture. Adjacent source texels remain distinguishable.
+            size=1024
+            row=bytes((30,60,90))*512+bytes((200,210,220))*512
+            rgb=row*size
+            original=png(size,size,channels=3,pixels=rgb)
+            source.write_bytes(original)
+            base=bytes((30,60,90))
+            vector=lambda u: (2*(2*u-1)/(1+(2*u-1)**2),0,(1-(2*u-1)**2)/(1+(2*u-1)**2))
+            self.assertEqual(dome.sample(rgb,size,vector(511/1023),base,dome.SMOOTH),base)
+            self.assertEqual(dome.sample(rgb,size,vector(512/1023),base,dome.SMOOTH),bytes((200,210,220)))
+            receipt=dome.import_dome(source,'native1024','Original native test art',128,root,smooth=True)
+            self.assertEqual(receipt['source_dimensions'],[1024,1024])
+            self.assertEqual(dome.registered_domes(root/'mygame')[0][0],receipt)
+            self.assertEqual(source.read_bytes(),original)
+            self.assertEqual((root/'mygame/env/native1024.sky-source.png').read_bytes(),original)
+            with self.assertRaisesRegex(RuntimeError,'exists'):
+                dome.import_dome(source,'native1024','No overwrite',128,root,smooth=True)
+
+    def test_1024_faces_real_projection_headers_and_shared_edges(self):
+        # Exercise the real large output path once, including bilinear/fade
+        # math; use a smaller source to bound fixture storage, not a stub.
+        rgb,_=artwork()
+        faces=dome.project(128,128,rgb,1024,dome.SMOOTH)
+        shared={}
+        for face,suffix in enumerate(dome.SUFFIXES):
+            data=faces[suffix]
+            self.assertEqual(len(data),18+1024*1024*3)
+            self.assertEqual(struct.unpack_from('<HH',data,12),(1024,1024))
+            for x,y in ((0,i) for i in range(1024)):
+                direction=dome.direction(face,x,y,1024)
+                pixel=data[18+(y*1024+x)*3:18+(y*1024+x+1)*3]
+                if direction in shared:self.assertEqual(shared[direction],pixel)
+                shared[direction]=pixel
+            for x,y in ((1023,i) for i in range(1024)):
+                direction=dome.direction(face,x,y,1024)
+                pixel=data[18+(y*1024+x)*3:18+(y*1024+x+1)*3]
+                if direction in shared:self.assertEqual(shared[direction],pixel)
+                shared[direction]=pixel
+            for y in (0,1023):
+                for x in range(1,1023):
+                    direction=dome.direction(face,x,y,1024)
+                    pixel=data[18+(y*1024+x)*3:18+(y*1024+x+1)*3]
+                    if direction in shared:self.assertEqual(shared[direction],pixel)
+                    shared[direction]=pixel
+        self.assertEqual(len(shared),12*1022+8)
+        self.assertIn(1024,dome.DOME_SIZES)
+        # Reuse the actual large projection above for publication/registry
+        # checks rather than repeating its costly pixel loop twice more.
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);source=root/'clouds.png'
+            source.write_bytes(png(128,128,channels=3,pixels=rgb))
+            with patch.object(dome,'project',return_value=faces) as project:
+                receipt=dome.import_dome(source,'large_faces','Original test art',1024,root,smooth=True)
+                registered=dome.registered_domes(root/'mygame')
+                self.assertEqual(project.call_count,2)
+                self.assertEqual(project.call_args.args[3],1024)
+            self.assertEqual(receipt['face_size'],1024)
+            self.assertEqual(registered[0][0],receipt)
+            for suffix in dome.SUFFIXES:
+                self.assertEqual(registered[0][1]['large_faces'+suffix+'.tga'],faces[suffix])
 
     def test_staging_only_registered_outputs_and_sunny_stormy_configs(self):
         from test_runtime_tools import StagingTests

@@ -710,3 +710,14 @@ bounded non-rigid time-varying deformation of the existing authored samples.
 Mode 1 preserves scroll-only comparison. Height stays 2048/4096. No claim to
 solve source detail or exactly reproduce the linked video's unseen playback.
 No source edits or new art import required; visual acceptance pending.
+
+### Accepted evolving sky; native-resolution follow-up
+
+The user reports PR #19 works in-game. Keep the softer 0.65 procedural overlay,
+evolving authored mode 2 and heights 2048/4096. Next add native 1024 PNG/source
+and face support to the deterministic dome importer, preserving every existing
+projection mode/import. No renderer, art, character or ground changes in this
+step. Higher resolution must be exported from the graph, not an enlarged 256
+PNG; visual improvement remains to be checked. See [native 1024 preview](sky-1024-preview.md)
+for exact source paths, sunny-first import, existing-runtime copy/selection and
+rollback. Ground/exterior work follows finishing this sky-detail step.

@@ -22,6 +22,7 @@ from import_sky_study import SUFFIXES, environment_directory
 ROOT = Path(__file__).resolve().parents[1]
 NEAREST = 'cloud-dome-nearest-v1'
 SMOOTH = 'cloud-dome-smooth-v2'
+DOME_SIZES = (128, 256, 512, 1024)
 BAYER = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
 
 
@@ -70,8 +71,8 @@ def sample(rgb, width, vector, horizon, mode=NEAREST):
 def project(width, height, rgb, size, mode=NEAREST):
     if mode not in (NEAREST, SMOOTH):
         raise RuntimeError('Unknown cloud-dome projection mode')
-    if type(size) is not int or size not in (128, 256, 512) or width != height or width not in (128, 256, 512):
-        raise RuntimeError('Use a square 128/256/512 cloud PNG; cube faces 128, 256 or 512')
+    if type(size) is not int or size not in DOME_SIZES or width != height or width not in DOME_SIZES:
+        raise RuntimeError('Use a square 128/256/512/1024 cloud PNG; cube faces 128, 256, 512 or 1024')
     if len(rgb) != width*height*3:
         raise RuntimeError('Invalid cloud pixel count')
     horizon = horizon_color(rgb)
@@ -148,7 +149,7 @@ def registered_domes(game):
                 or receipt.get('mode') not in (NEAREST, SMOOTH) or receipt.get('name') != name
                 or not isinstance(receipt.get('source_note'), str)
                 or not 1 <= len(receipt['source_note'].strip()) <= 512
-                or type(receipt.get('face_size')) is not int or receipt['face_size'] not in (128,256,512)):
+                or type(receipt.get('face_size')) is not int or receipt['face_size'] not in DOME_SIZES):
             raise RuntimeError('Invalid cloud-dome metadata')
         source = directory/(name+'.sky-source.png')
         if source.is_symlink() or not source.is_file() or source.stat().st_size > MAX_PNG_BYTES:
@@ -177,7 +178,7 @@ def main():
     parser.add_argument('source', type=Path)
     parser.add_argument('--name', required=True)
     parser.add_argument('--source-note', required=True)
-    parser.add_argument('--size', type=int, choices=(128,256,512), default=256)
+    parser.add_argument('--size', type=int, choices=DOME_SIZES, default=256)
     parser.add_argument('--smooth', action='store_true',
                         help='Sky-only bilinear sampling and continuous horizon blend (adds intermediate RGB colors)')
     args = parser.parse_args()
