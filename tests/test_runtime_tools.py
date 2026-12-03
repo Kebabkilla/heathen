@@ -479,6 +479,8 @@ class StagingTests(unittest.TestCase):
         self.assertFalse((output / 'mygame/maps/tpp_test.bsp').exists())
         host = (output / 'mygame/heathen-test.cfg').read_bytes()
         self.assertIn(b'map tpp_sandbox\n', host)
+        self.assertLess(host.index(b'set g_protocol_extensions 1'),
+                        host.index(b'map tpp_sandbox\n'))
         self.assertNotIn(b'map tpp_test', host)
         self.assertEqual((output / 'mygame/heathen-join-test.cfg').read_bytes(),
                          (self.root / 'mygame/heathen-join-test.cfg').read_bytes())
