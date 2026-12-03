@@ -685,3 +685,17 @@ alone is intentional. The already visible overlay needs no repeated enable/resta
 hypothesis. Keep the liked prototype, then develop distinct layered presentation;
 static painted PNG features are not already animated. Ground/exteriors remain
 next; keep character geometry unchanged. See [audit steps](sky-variant-audit.md).
+
+### Authored-cloud motion follow-up
+
+The user likes the stronger visible procedural clouds (Windows images 144/145),
+but requests that the authored clouds themselves scroll, Quake-1-style, instead
+of remaining a fixed skybox behind the effect. Added opt-in authored-layer mode
+reusing a mirrored central patch of the registered dome at independent rates,
+over its uniform sky-color base, followed by the liked procedural overlay.
+No new source imports or edits; mirrored repetition/estimated coverage remain
+preview trade-offs, not final acceptance. Requested near plane is now 2048,
+far 4096, applied by `heathen-sky-animated.cfg` after the local day config.
+See [authored sky preview](animated-authored-sky.md) for exact in-place Windows
+update, controls, limitations and comparison. Do not resume old runtime-snapshot
+proliferation or change accepted character work.
