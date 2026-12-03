@@ -12,6 +12,13 @@
     sky(string) : "Sky environment basename (registered six-face env set)"
     skyrotate(string) : "Sky rotation degrees per second" : "0"
     skyaxis(string) : "Sky rotation axis" : "0 0 1"
+    // ericw light compiler keys only; no runtime sky brightness coupling.
+    _sunlight(integer) : "Baked directional sunlight brightness" : 0
+    _sunlight_color(string) : "Sunlight RGB (0 to 1)" : "1 0.95 0.85"
+    _sun_mangle(string) : "Sun direction yaw pitch roll (negative pitch shines down)" : "135 -50 0"
+    _sunlight_penumbra(string) : "Sun shadow softness in degrees" : "4"
+    _sunlight2(integer) : "Baked upper-hemisphere skylight brightness" : 0
+    _sunlight2_color(string) : "Skylight RGB (0 to 1)" : "0.8 0.9 1"
 ]
 
 @BaseClass size(-16 -16 -24, 16 16 32) = PlayerStart
