@@ -11,7 +11,7 @@ UVs/hard normals, accounts for mirrored transforms, and fits its cube bounds to
 X/Y -16..16, Z 0..32. It writes a JSON exchange without applying transforms or
 editing the scene. One mesh, one material, no rig/shape keys/animation, at most
 512 triangles. The importer validates all geometry and an opaque square
-128/256/512/1024 PNG, writes MD2/TGA plus retained sources/provenance into an
+64/128/256/512/1024 PNG, writes MD2/TGA plus retained sources/provenance into an
 ignored local registry, and refuses overwrites. Runtime uses only model/skin.
 No source mesh, texture or blend upload is needed.
 
@@ -38,7 +38,13 @@ No source mesh, texture or blend upload is needed.
 
 ## 2. Save the texture used by the crate
 
-The engine cannot load Blender materials/nodes. Export the **same image already
+The user's material includes a Brightness/Contrast node. To preserve that
+adjustment, follow [bake the adjusted crate color](crate-baked-color.md), saving
+its result as the `crate1.png` used below. Do not simply save the original image
+and expect shader adjustments to be included. 64-pixel support requires the
+follow-up importer update after PR #23.
+
+For a material with no color-changing nodes, export the **same image already
 used by your UVs**, not a screenshot/render of the cube:
 
 1. Open Blender's **UV Editing** workspace. In the Image Editor, choose the
@@ -50,7 +56,7 @@ used by your UVs**, not a screenshot/render of the cube:
    C:\game projects\heathen-art\models\crate1\crate1.png
    ```
 
-3. Keep its original supported square resolution (128, 256, 512 or 1024). Use
+3. Keep its original supported square resolution (64, 128, 256, 512 or 1024). Use
    RGB or fully opaque RGBA; do not arbitrarily upscale or repaint it. Confirm
    the saved image shows the same wood/braces seen on your cube. No UV changes.
 4. If the material is procedural-only, has several materials/images, tiled UVs
