@@ -46,7 +46,7 @@ class CrateTests(unittest.TestCase):
 
     def test_conversion_paths_skin_sizes_bounds_and_source_preservation(self):
         source=json.dumps(fixture_mesh()).encode()
-        for size in (128,256,512,1024):
+        for size in (64,128,256,512,1024):
             skin=png(size,size,channels=3,pixels=bytes((150,100,50))*(size*size))
             output=crate.convert(source,skin)
             header=struct.unpack_from('<17I',output['model.md2'])
@@ -70,7 +70,7 @@ class CrateTests(unittest.TestCase):
             root=fixture.root;game=root/'mygame'
             source=root/'crate.mesh.json';skin=root/'crate.png'
             data=json.dumps(fixture_mesh()).encode();source.write_bytes(data)
-            pixels=png(128,128,channels=3,pixels=bytes((150,100,50))*(128*128));skin.write_bytes(pixels)
+            pixels=png(64,64,channels=3,pixels=bytes((150,100,50))*(64*64));skin.write_bytes(pixels)
             destination=crate.import_crate(source,skin,'Original artist','Original mesh and texture',game)
             registered=crate.registered_crate(game)
             self.assertEqual(source.read_bytes(),data)

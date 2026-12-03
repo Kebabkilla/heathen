@@ -36,7 +36,7 @@ def convert(mesh_data, png_data):
     if any(abs(a-b) > .001 for a,b in zip(lo+hi,[-16,-16,0,16,16,32])):
         raise RuntimeError('Crate must fit fixed bounds -16 -16 0 to 16 16 32; use the crate exporter')
     width,height,rgb = decode_png(png_data)
-    return {'model.md2': encode_md2(mesh,width,height,skin_path=SLOT+'/skin.tga',atlas_sizes=(128,256,512,1024)),
+    return {'model.md2': encode_md2(mesh,width,height,skin_path=SLOT+'/skin.tga',atlas_sizes=(64,128,256,512,1024)),
             'skin.tga': encode_tga(width,height,rgb)}
 
 

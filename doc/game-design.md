@@ -762,3 +762,17 @@ DLL/daylight BSP. Pending actual local export and Windows texture/UV/collision
 check; don't claim screenshot alone imported. Ground follows this one-crate pilot:
 quiet earth + sparse pebble/root + worn path, native128 Material Maker/no PBR;
 seamless alone does not prevent repetition and TrenchBroom has no auto-randomizer.
+
+### Crate adjusted-color export
+
+PR #23 merged with user approval. User's Blender material has an image feeding
+Brightness/Contrast (-0.020 / 0.100) before Principled Base Color, and wants that
+adjusted result. Save-source-image is insufficient: use temporary Cycles Emit
+bake of adjusted color to a separate opaque sRGB PNG, without baking lighting
+or applying view transform twice. Preserve saved original blend/material and
+source image; restore the saved blend after saving bake. No runtime fullbright.
+Source is named crate1_64.png (actual dimensions not confirmed). Crate-only
+importer now accepts 64 alongside larger sizes, avoiding forced upscale; sword
+default limits unchanged. Guide: [baked crate color](crate-baked-color.md).
+Actual Blender bake/mesh export and local crate placement remain pending. Ground
+remains next after this one prop, not a character or general material detour.
