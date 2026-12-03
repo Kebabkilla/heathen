@@ -3,7 +3,7 @@
 The user reports `Expected finite numeric vector within model limits` from
 `import_crate.py`. This message alone cannot establish whether a position,
 normal or UV is invalid. The actual exchange file has not been supplied/read in
-the agent workspace. Do not assume UV layout, change the texture, or request a
+the agent workspace, but the user supplied the local audit output (see below). Do not assume UV layout, change the texture, or request a
 new Blender export before collecting the failing field.
 
 ## Read-only audit, without another bake/export
@@ -28,12 +28,13 @@ Blender restart, package install or PR merge. It is a field-range audit, not a
 substitute for the importer's full shape/degeneracy/texture checks.
 
 The updated importer also labels vector errors with triangle index, corner
-index, field name and rejected value. Limits remain unchanged: positions finite
-within +/-128 before fixed crate bounds checks; unit normals; UVs inside 0..1.
-There is no automatic UV clamp/wrap, rescaling, remapping or error suppression.
+index, field name and rejected value. Position and normal limits remain unchanged. The audit-confirmed repeat-UV
+follow-up accepts crate UVs within +/-8, preserving signed tile offsets in MD2
+texcoords and GL commands; sword atlas imports remain restricted to 0..1. There
+is no automatic per-corner modulo/clamp, rescaling, remapping or error suppression.
 Out-of-range UVs may reflect an intentionally repeated material, a small
 floating-point border error, or a genuine unwrap problem; determine which from
-the actual values before deciding a correction. None is established yet.
+the actual values before deciding a correction. The user's observed offsets are real repeated tiles, not floating-point edge noise.
 
 ## Placeable game object, not a brush texture
 
@@ -128,3 +129,34 @@ cause of the user's actual failed mesh, TrenchBroom model-display acceptance,
 network loss behavior or live Windows collision acceptance. First get the audit
 output, correct only its demonstrated cause, then place/test a few sizes before
 scattering many. Ground remains the next art task after one working crate.
+
+
+## Confirmed audit result: repeated UVs
+
+Image 158 reports 12 triangles; positions -16..16 XY, 0..32 Z; normal ranges
+-1..1; UV U approximately -0.984..1.984, V approximately -1.971..1.987.
+The old audit reports 18 UV failures against its former 0..1-only limit.
+These are substantial multi-tile offsets. The screenshot's source Image Texture
+uses Repeat and the renderer already uses GL_REPEAT for IT_SKIN textures.
+Support the existing mapping rather than demanding a new unwrap or painting.
+
+The crate converter now allows bounded repeat UVs (+/-8); MD2 ST coordinates
+remain signed, including negative values, and tile offsets survive the command
+stream. Never modulo each corner independently: that collapses spanning edges.
+Existing fully 0..1 atlas sources retain the previous byte-for-byte encoding,
+so their registered outputs remain regenerable. This is crate-only opt-in;
+shared encoder default/sword validation stays unchanged. PNGs/normals/positions
+still undergo all existing validation. No image/source writes or UV corrections.
+
+After PR #25 approval/merge, pull and build in the normal Windows build prompt,
+then rerun the **same** import command using the current mesh JSON and baked
+PNG. The previous rejection occurred before registry publication, so no existing
+successful import is assumed and no cleanup/re-export is requested. If it now
+reports an existing registry, stop rather than selectively replacing files.
+On success, follow the editor asset-copy and placement steps above. No further
+audit download is required to retry the import.
+
+A successful numeric import does not prove the baked image contains the intended
+color for every repeated face. Inspect all six sides in TrenchBroom/in-game.
+If one differs, diagnose that bake/UV interaction before changing the mapping.
+The Windows import, texture appearance and scaled collision remain pending.

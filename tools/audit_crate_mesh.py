@@ -29,19 +29,19 @@ def audit(path):
         for ci,corner in enumerate(tri):
             prefix='triangle %d corner %d '%(ti,ci)
             if not isinstance(corner,dict):issues.append(prefix+'expected corner object');continue
-            for key,count,limit in (('position',3,128),('normal',3,1.001),('uv',2,1)):
+            for key,count,limit in (('position',3,128),('normal',3,1.001),('uv',2,8)):
                 value=corner.get(key)
                 if (not isinstance(value,list) or len(value)!=count
                         or any(type(x) not in (int,float) or not math.isfinite(x) for x in value)):
                     issues.append(prefix+key+': malformed/nonfinite vector');continue
                 ranges[key].append(value)
-                if any(abs(x)>limit for x in value) or (key=='uv' and min(value)<0):
+                if any(abs(x)>limit for x in value):
                     issues.append(prefix+key+' outside importer range: '+repr(value))
                 if key=='normal' and abs(sum(x*x for x in value)-1)>.01:
                     issues.append(prefix+'normal is not unit length: '+repr(value))
     summary={k:[[min(v[i] for v in rows),max(v[i] for v in rows)] for i in range(len(rows[0]))]
              if rows else [] for k,rows in ranges.items()}
-    return {'triangles':len(triangles),'ranges':summary,'issues':issues}
+    return {'triangles':len(triangles),'ranges':summary,'issues':issues,'repeated_uv_corners':sum(any(v<0 or v>1 for v in uv) for uv in ranges['uv'])}
 
 
 def main():
@@ -55,6 +55,7 @@ def main():
     print('Triangles:',result['triangles'])
     for key,value in result['ranges'].items():print(key+' per-axis min/max:',value)
     for issue in result['issues'][:8]:print('CHECK:',issue)
+    print('Repeated-UV corners (supported within +/-8):',result['repeated_uv_corners'])
     print('Invalid field reports:',len(result['issues']))
     print('Field-range audit only; import also checks bounds, degeneracy, UV atlas and texture.')
     return 0

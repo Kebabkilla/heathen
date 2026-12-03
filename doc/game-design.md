@@ -794,3 +794,15 @@ restores visual scale from existing saved collider height before relinking;
 no save format change. Legacy nonextended protocols retain scale1 for visual/
 collision agreement. Actual failed mesh and editor/gameplay checks pending.
 See [crate placement/audit](crate-placement-and-audit.md). Ground remains next.
+
+### Crate audit confirms repeat-UV importer mismatch
+
+Image158: 12 triangles, correct base bounds, UV U about -0.984..1.984 and V
+-1.971..1.987; former atlas-only audit reports18UVfailures. Treat as real repeated
+tiles, not float epsilon or bad artwork. Existing Blender source uses Repeat;
+engine IT_SKIN already uses GL_REPEAT. Extend crate-only validation/encoding to
+bounded +/-8 UVs preserving signed tile offsets; never modulo/clamp individual
+corners. Retain old 0..1 output bytes and sword default limits. Same local JSON
+and baked PNG can be retried after approved update, no re-bake/export/cleanup.
+Local six-face bake appearance and Windows import/scaling still pending. PR25
+contains this diagnosed fix along with scaling/editor preview; no new PR needed.

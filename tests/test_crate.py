@@ -63,6 +63,49 @@ class CrateTests(unittest.TestCase):
             crate.convert(json.dumps(bad),skin)
         with self.assertRaises(RuntimeError):crate.convert(source,b'not png')
 
+    def test_repeating_uvs_keep_signed_tile_offsets_and_do_not_change_atlas_bytes(self):
+        import math
+        import static_model
+        data=fixture_mesh()
+        data['triangles'][0][0]['uv']=[.984,-1.971]
+        data['triangles'][0][1]['uv']=[1.984,-1.971]
+        data['triangles'][0][2]['uv']=[.984,-.971]
+        raw=json.dumps(data).encode()
+        skin=png(64,64,channels=3,pixels=bytes((150,100,50))*(64*64))
+        output=crate.convert(raw,skin)['model.md2']
+        header=struct.unpack_from('<17I',output)
+        expected=[(math.floor(c['uv'][0]*64),math.floor((1-c['uv'][1])*64))
+                  for c in (data['triangles'][0][i] for i in (0,2,1))]
+        actual=[struct.unpack_from('<2h',output,header[12]+4*i) for i in range(3)]
+        self.assertEqual(actual,expected)
+        self.assertEqual(actual[2][0]-actual[0][0],64) # A full tile, not a collapsed edge.
+        for i,(u,v) in enumerate(expected):
+            # MD2 command stream keeps the same signed/unwrapped coordinates.
+            s,t,index=struct.unpack_from('<ffi',output,header[15]+4+i*12)
+            self.assertEqual(index,i)
+            self.assertAlmostEqual(s,(u+.5)/64)
+            self.assertAlmostEqual(t,(v+.5)/64)
+        with self.assertRaises(RuntimeError):static_model.validate_mesh(data) # Sword stays atlas-only.
+        atlas=fixture_mesh()
+        self.assertEqual(crate.convert(json.dumps(atlas),skin)['model.md2'],
+                         static_model.encode_md2(atlas,64,64,skin_path=crate.SLOT+'/skin.tga',atlas_sizes=(64,)))
+        with tempfile.TemporaryDirectory() as directory:
+            source=Path(directory)/'crate.json';texture=Path(directory)/'crate.png'
+            source.write_bytes(raw);texture.write_bytes(skin)
+            report=audit_crate_mesh.audit(source)
+            self.assertFalse(report['issues'])
+            self.assertEqual(report['repeated_uv_corners'],3)
+            destination=crate.import_crate(source,texture,'Original artist','Original test art',Path(directory)/'mygame')
+            self.assertEqual(crate.registered_crate(Path(directory)/'mygame')[1]['model.md2'],output)
+            self.assertEqual((destination/'mesh.json').read_bytes(),raw)
+        for corner in data['triangles'][0]:
+            corner['uv']=[corner['uv'][0]-3,corner['uv'][1]+4]
+        negative=crate.convert(json.dumps(data),skin)['model.md2']
+        h=struct.unpack_from('<17I',negative)
+        self.assertTrue(all(c<0 for i in range(3) for c in struct.unpack_from('<2h',negative,h[12]+i*4)))
+        data['triangles'][0][0]['uv']=[-8.001,0]
+        with self.assertRaisesRegex(RuntimeError,'uv='):crate.convert(json.dumps(data),skin)
+
     def test_registry_no_overwrite_tamper_regeneration_and_staging(self):
         from test_runtime_tools import StagingTests
         import stage_runtime
@@ -99,10 +142,10 @@ class CrateTests(unittest.TestCase):
     def test_readonly_audit_and_actionable_field_errors_without_uv_edits(self):
         with tempfile.TemporaryDirectory() as directory:
             path=Path(directory)/'crate.mesh.json'
-            data=fixture_mesh();data['triangles'][0][1]['uv']=[1.5,-.2]
+            data=fixture_mesh();data['triangles'][0][1]['uv']=[8.5,-.2]
             raw=json.dumps(data).encode();path.write_bytes(raw)
             result=audit_crate_mesh.audit(path)
-            self.assertEqual(result['ranges']['uv'],[[0,1.5],[-.2,1]])
+            self.assertEqual(result['ranges']['uv'],[[0,8.5],[-.2,1]])
             self.assertTrue(any('triangle 0 corner 1 uv' in i for i in result['issues']))
             self.assertEqual(path.read_bytes(),raw)
             skin=png(64,64,channels=3,pixels=bytes((150,100,50))*(64*64))

@@ -60,9 +60,9 @@ used by your UVs**, not a screenshot/render of the cube:
 3. Keep its original supported square resolution (64, 128, 256, 512 or 1024). Use
    RGB or fully opaque RGBA; do not arbitrarily upscale or repaint it. Confirm
    the saved image shows the same wood/braces seen on your cube. No UV changes.
-4. If the material is procedural-only, has several materials/images, tiled UVs
-   outside 0..1, or transparent pixels, stop and report that condition. A single
-   atlas/bake is needed; do not flatten it by screenshotting the model.
+4. If the material is procedural-only, has several materials/images, or transparent pixels, stop and report that condition. A single
+   atlas/bake is needed; do not flatten it by screenshotting the model. The
+   PR #25 follow-up supports repeating crate UVs within +/-8 without re-unwrapping.
 
 Keep actual mesh/texture authorship and license information. If the texture is
 third-party, preserve its source/license and do not describe it as your original

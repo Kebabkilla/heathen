@@ -37,7 +37,7 @@ def number_vector(value, count, limit):
     return value
 
 
-def validate_mesh(mesh):
+def validate_mesh(mesh, *, repeat_uv=False):
     if not isinstance(mesh, dict) or mesh.get('schema') != 1:
         raise RuntimeError('Expected sword mesh schema 1')
     triangles = mesh.get('triangles')
@@ -49,7 +49,7 @@ def validate_mesh(mesh):
         for corner_index, corner in enumerate(triangle):
             if not isinstance(corner, dict):
                 raise RuntimeError('Expected position, normal and UV at each corner')
-            for key, count, limit in (('position',3,128), ('normal',3,1.001), ('uv',2,1)):
+            for key, count, limit in (('position',3,128), ('normal',3,1.001), ('uv',2,8 if repeat_uv else 1)):
                 try:
                     number_vector(corner.get(key),count,limit)
                 except RuntimeError as error:
@@ -59,7 +59,7 @@ def validate_mesh(mesh):
             if abs(sum(x*x for x in normal) - 1) > .01:
                 raise RuntimeError('Normals must be unit length')
             uv = corner['uv']
-            if min(uv) < 0:
+            if not repeat_uv and min(uv) < 0:
                 raise RuntimeError('Triangle %d corner %d uv=%s: UVs must stay inside 0..1 atlas' % (triangle_index,corner_index,uv))
         a, b, c = [corner['position'] for corner in triangle]
         ab, ac = [[v[i]-a[i] for i in range(3)] for v in (b, c)]
@@ -83,8 +83,8 @@ def normal_table():
     return table
 
 
-def encode_md2(mesh, width, height, *, skin_path=SKIN, atlas_sizes=(128, 256)):
-    triangles = validate_mesh(mesh)
+def encode_md2(mesh, width, height, *, skin_path=SKIN, atlas_sizes=(128, 256), repeat_uv=False):
+    triangles = validate_mesh(mesh, repeat_uv=repeat_uv)
     if width != height or width not in atlas_sizes:
         raise RuntimeError('Atlas must be square; supported sizes: ' + str(atlas_sizes))
     # Corner duplication keeps hard edges and UV seams. Reverse CCW Blender
@@ -94,7 +94,13 @@ def encode_md2(mesh, width, height, *, skin_path=SKIN, atlas_sizes=(128, 256)):
     origin = [min(c['position'][i] for c in corners) for i in range(3)]
     scale = [max((max(c['position'][i] for c in corners)-origin[i])/255, .000001) for i in range(3)]
     normals = normal_table()
-    st = [(min(width-1, int(c['uv'][0]*width)), min(height-1, int((1-c['uv'][1])*height))) for c in corners]
+    if repeat_uv:
+        # Signed MD2 texcoords and GL command UVs retain tile offsets. Never
+        # modulo corners independently: that collapses triangles across seams.
+        st = [(math.floor(c['uv'][0]*width), math.floor((1-c['uv'][1])*height)) for c in corners]
+    else:
+        # Preserve exact output bytes for previously registered atlas imports.
+        st = [(min(width-1, int(c['uv'][0]*width)), min(height-1, int((1-c['uv'][1])*height))) for c in corners]
     texcoords = b''.join(struct.pack('<2h', *uv) for uv in st)
     indices = b''.join(struct.pack('<6H', i, i+1, i+2, i, i+1, i+2) for i in range(0, count, 3))
     packed_positions = [[max(0, min(255, round((c['position'][i]-origin[i])/scale[i])))
