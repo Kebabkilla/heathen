@@ -627,3 +627,16 @@ accepted co-op movement/prediction, combat, inventory and saves unchanged. See
 user-accepted after the approved PR #13 merge. The noted small chest protrusion
 is nonblocking and stays unchanged; its cause is unverified. The later
 single-animation pilot, full player adaptation and skin variants remain pending.
+
+
+### Rig-animation pilot implementation boundary
+
+After the accepted static audition and a close-up, the user explicitly requested
+no model edits and continuation. The next isolated slice adds local 24 FPS clip
+sampling (2–48 frames), fixed first-frame normalization/topology, multi-frame MD3
+validation/staging and client-only play/pause/rewind. It changes no game authority,
+movement prediction, accepted poses, damage, inventory, saves or player/enemy
+identity. The starter lesson is a one-second arm bend on a separate Blender copy,
+not an imported torch clip or full animation-library requirement. Keep the chest
+unchanged. Real clip-export and live playback acceptance remain pending. See
+[exact beginner steps](character-animation-preview.md).

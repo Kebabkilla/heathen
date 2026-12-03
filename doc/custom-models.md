@@ -253,3 +253,16 @@ or requiring a new export. The user reports their sword imported in-game; live
 held-weapon fit and new primary routing still need their own focused check.
 This is not final skeletal hand animation, mesh-driven damage or a first-person
 viewmodel. Existing standalone previews remain available.
+
+
+## First rig-authored animation experiment
+
+A [bounded local animation pilot](character-animation-preview.md) now samples
+2–48 frames at 24 FPS from one active Blender rig action, using one fixed export
+basis/scale/origin and stable reference triangulation. It restores the scene's
+frame/subframe, preserves original packed PNG bytes, and validates/stages a
+multi-frame MD3 only through explicit test-only opt-in. The local non-solid
+preview can play, pause and rewind using the renderer's actual alias-frame count.
+This proves a vertex-baked path once visually accepted, not runtime bone masks,
+retargeting, player animation integration or weapon sockets. The user explicitly
+prohibits changing the test model after the chest close-up; no such edit is made.

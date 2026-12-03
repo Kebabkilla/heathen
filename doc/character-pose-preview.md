@@ -253,3 +253,13 @@ in-game audition from sections 3–5. PR #13 remains an approval checkpoint befo
 the normal main-branch update/build/staging workflow; export success is not
 permission to merge. Full animation/player replacement and derived test skins
 remain separate later milestones.
+
+
+## Next: bounded local rig-animation pilot
+
+The user supplied a closer screenshot and explicitly reaffirmed **do not change
+the model**. Keep the chest, geometry, texture and weights unchanged. The
+[new animation guide](character-animation-preview.md) uses a separate Blender
+copy and three rotation keys, then a dedicated clip-export launcher. The accepted
+single-pose workflow remains valid. Multi-frame conversion and preview playback
+are a new PR milestone; do not infer their live acceptance from the static test.

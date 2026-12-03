@@ -1,7 +1,8 @@
 """Local single-pose humanoid inspection export. GPL-2.0-or-later.
 
 Run in Blender on the saved hero copy, with its mesh selected in Object Mode.
-Does not alter the scene, rig, images or .blend. No animation exporter/add-on.
+Never edits geometry/rig/images or saves .blend; no exporter add-on.
+Clip helpers temporarily sample scene time and restore the original frame.
 Writes external JSON + original packed PNG only; never upload NoAI art to AI.
 """
 import json
@@ -80,7 +81,7 @@ def resolve_armature(obj):
     return targets[0]
 
 
-def collect_pose(bpy):
+def collect_pose(bpy, *, reference=None, source_topology=None, allow_animation=False):
     if bpy.context.mode != 'OBJECT':
         raise RuntimeError('Return to Object Mode before exporting')
     selected = list(bpy.context.selected_objects)
@@ -88,7 +89,7 @@ def collect_pose(bpy):
         raise RuntimeError('Select only the character mesh, not the rig')
     obj = selected[0]
     rig = resolve_armature(obj)
-    if rig.animation_data and (rig.animation_data.action or len(rig.animation_data.nla_tracks)):
+    if not allow_animation and rig.animation_data and (rig.animation_data.action or len(rig.animation_data.nla_tracks)):
         raise RuntimeError('Single-pose pilot excludes actions/NLA; use the no-animation copy')
     image_name, png = base_color_image(obj)
     # A rigid anatomical basis resolves Y-up imports and unapplied FBX transforms
@@ -109,7 +110,7 @@ def collect_pose(bpy):
         raise RuntimeError('Collinear rig landmarks')
     left.normalize()
     forward = left.cross(up).normalized()
-    axes = (forward, left, up)
+    axes = reference['basis'] if reference is not None else (forward, left, up)
     evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
     mesh = evaluated.to_mesh()
     try:
@@ -126,38 +127,134 @@ def collect_pose(bpy):
         if abs(determinant) < 1e-12:
             raise RuntimeError('Singular mesh transform')
         normal_matrix = matrix.to_3x3().inverted().transposed()
-        points = [[(matrix @ vertex.co).dot(axis) for axis in axes] for vertex in mesh.vertices]
+        points = [[sum(x*y for x,y in zip(matrix @ vertex.co, axis)) for axis in axes]
+                  for vertex in mesh.vertices]
         lo = [min(p[i] for p in points) for i in range(3)]
         hi = [max(p[i] for p in points) for i in range(3)]
         height = hi[2] - lo[2]
         if not math.isfinite(height) or height < 1e-6:
             raise RuntimeError('Invalid anatomical height')
-        factor = 56.0 / height
-        center = [(lo[i] + hi[i]) * .5 for i in range(2)]
-        triangles = []
-        for tri in mesh.loop_triangles:
-            loops = list(tri.loops)
+        factor = reference['scale'] if reference is not None else 56.0 / height
+        offset = reference['offset'] if reference is not None else [(lo[0]+hi[0])*.5, (lo[1]+hi[1])*.5, lo[2]]
+        signature = {'vertices': len(mesh.vertices),
+                     'loops': [loop.vertex_index for loop in mesh.loops],
+                     'mirrored': determinant < 0}
+        if source_topology is not None:
+            if any(signature[k] != source_topology[k] for k in signature):
+                raise RuntimeError('Clip topology changed; no topology-changing animation is supported')
+            # Keep first-frame diagonals even if Blender would retriangulate a
+            # deformed quad differently. This edits no mesh or modifier.
+            loop_sets = source_topology['triangles']
+        else:
+            loop_sets = [list(tri.loops) for tri in mesh.loop_triangles]
             if determinant < 0:
-                loops.reverse()
+                loop_sets = [loops[::-1] for loops in loop_sets]
+        topology = {**signature, 'triangles': loop_sets}
+        triangles = []
+        for triangle_index, loops in enumerate(loop_sets):
             corners = []
+            if source_topology is None:
+                local_normal = mesh.loop_triangles[triangle_index].normal
+            else:
+                a,b,c = [mesh.vertices[mesh.loops[index].vertex_index].co for index in loops]
+                local_normal = (b-a).cross(c-a).normalized() * (-1 if determinant < 0 else 1)
             # Flat normals preserve the low-poly facets for this appearance pilot.
-            normal = (normal_matrix @ tri.normal).normalized()
-            n = [normal.dot(axis) for axis in axes]
+            normal = (normal_matrix @ local_normal).normalized()
+            n = [sum(x*y for x,y in zip(normal, axis)) for axis in axes]
             for index in loops:
                 p = points[mesh.loops[index].vertex_index]
                 st = uv.uv[index].vector if hasattr(uv, 'uv') else uv.data[index].uv
-                corners.append({'position': [(p[0]-center[0])*factor, (p[1]-center[1])*factor,
-                                               (p[2]-lo[2])*factor-24],
+                corners.append({'position': [(p[0]-offset[0])*factor, (p[1]-offset[1])*factor,
+                                               (p[2]-offset[2])*factor-24],
                                 'normal': n, 'uv': [float(v) for v in st]})
             triangles.append(corners)
     finally:
         evaluated.to_mesh_clear()
     return {'schema': 1, 'purpose': 'local-character-pose-preview', 'test_only': True,
-            'image': image_name, 'triangles': triangles,
+            'image': image_name, 'triangles': triangles, 'topology': topology,
             'conversion': {'height': 56, 'feet_z': -24, 'forward': '+X', 'left': '+Y',
                            'up': '+Z', 'basis': [[float(v) for v in a] for a in axes],
-                           'scale': factor, 'frame': bpy.context.scene.frame_current,
+                           'scale': factor, 'offset': offset, 'frame': bpy.context.scene.frame_current,
                            'note': 'Evaluated current pose, flat normals, no clips/bones exported'}}, png
+
+
+MAX_CLIP_JSON = 32 * 1024 * 1024
+MAX_CLIP_FRAMES = 48
+
+
+def collect_clip(bpy):
+    """Sample a short 24 FPS action; restore the user's frame even on failure."""
+    scene = bpy.context.scene
+    if scene.render.fps != 24 or abs(scene.render.fps_base - 1) > 1e-6:
+        raise RuntimeError('Clip pilot requires 24 FPS with FPS Base 1')
+    start, end = scene.frame_start, scene.frame_end
+    if not 2 <= end - start + 1 <= MAX_CLIP_FRAMES:
+        raise RuntimeError('Set the scene range to 2-48 frames, inclusive')
+    if bpy.context.mode != 'OBJECT' or len(bpy.context.selected_objects) != 1:
+        raise RuntimeError('Select only the character mesh in Object Mode')
+    obj = bpy.context.selected_objects[0]
+    if obj.type != 'MESH':
+        raise RuntimeError('Select the character mesh, not the rig')
+    rig = resolve_armature(obj)
+    if not rig.animation_data or not rig.animation_data.action or len(rig.animation_data.nla_tracks):
+        raise RuntimeError('Clip pilot requires one active rig action and no NLA tracks')
+    original_frame, original_subframe = scene.frame_current, scene.frame_subframe
+    frames, reference, topology, first_uv, png, image = [], None, None, None, None, None
+    size = 0
+    try:
+        for frame in range(start, end + 1):
+            scene.frame_set(frame, subframe=0)
+            data, pixels = collect_pose(bpy, reference=reference, source_topology=topology, allow_animation=True)
+            uv = [c['uv'] for t in data['triangles'] for c in t]
+            if reference is None:
+                reference, topology, first_uv = data['conversion'], data['topology'], uv
+                png, image = pixels, data['image']
+            elif data['topology'] != topology or uv != first_uv:
+                raise RuntimeError('Clip topology/UV order changed; no topology-changing animation is supported')
+            if pixels != png or data['image'] != image:
+                raise RuntimeError('Clip texture changes are unsupported')
+            triangles = data['triangles']
+            # Bound accumulated payload before retaining the next full sample.
+            size += len(json.dumps(triangles, allow_nan=False, separators=(',', ':')).encode('utf-8'))
+            if size > MAX_CLIP_JSON - 65536:
+                raise RuntimeError('Clip JSON exceeds 32 MiB; use a shorter clip')
+            frames.append(triangles)
+    finally:
+        scene.frame_set(original_frame, subframe=original_subframe)
+    return {'schema': 2, 'purpose': 'local-character-clip-preview', 'test_only': True,
+            'fps': 24, 'frames': frames, 'image': image, 'conversion': reference,
+            'source_range': [start, end],
+            'note': 'Fixed first-frame normalization, evaluated vertex samples; no runtime bones or root-motion controller'}, png
+
+
+def export_character_clip():
+    import bpy
+    if not bpy.data.filepath:
+        raise RuntimeError('Save a separate hero_arm_test.blend copy first')
+    destination = Path(bpy.data.filepath).parent.parent / 'exports' / 'hero-clip-v1'
+    if any(p.is_symlink() for p in (destination, *destination.parents)):
+        raise RuntimeError('Export paths must not contain symlinks')
+    if destination.exists():
+        raise RuntimeError('Clip export exists; choose an external backup before retrying')
+    data, png = collect_clip(bpy)
+    text = json.dumps(data, allow_nan=False, separators=(',', ':')) + '\n'
+    if len(text.encode('utf-8')) > MAX_CLIP_JSON:
+        raise RuntimeError('Clip JSON exceeds 32 MiB')
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='hero-clip-export-', dir=destination.parent) as directory:
+        payload = Path(directory) / 'payload'
+        payload.mkdir()
+        (payload/'clip.json').write_text(text, encoding='utf-8')
+        (payload/'skin.png').write_bytes(png)
+        if destination.exists() or destination.is_symlink():
+            raise RuntimeError('Clip export appeared; nothing overwritten')
+        payload.rename(destination)
+    print('HEATHEN LOCAL CHARACTER CLIP:', destination)
+    if not bpy.app.background:
+        bpy.context.window_manager.popup_menu(
+            lambda self, context: self.layout.label(text='Saved exports/hero-clip-v1'),
+            title='Heathen local clip export', icon='INFO')
+    return destination
 
 
 def export_character():
