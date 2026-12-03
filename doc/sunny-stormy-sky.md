@@ -204,6 +204,10 @@ is a separate authored-lighting task, not a fullbright or always-white fix.
 
 ## 7. Next: the brown-earth ground set
 
+The crate milestone is now accepted. Continue with the
+[brown-earth authoring and tile-audit guide](brown-earth-ground.md): native
+128x128 Material Maker base first, then verified cross-compatible variants.
+
 Once the sunny sky appearance is accepted, proceed to the user's next priority:
 
 - Original **128x128 base-color-only** brown earth, authored in Material Maker 1.8.

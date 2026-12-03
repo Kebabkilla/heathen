@@ -806,3 +806,23 @@ corners. Retain old 0..1 output bytes and sword default limits. Same local JSON
 and baked PNG can be retried after approved update, no re-bake/export/cleanup.
 Local six-face bake appearance and Windows import/scaling still pending. PR25
 contains this diagnosed fix along with scaling/editor preview; no new PR needed.
+
+
+### Crate accepted; brown-earth ground preparation
+
+PR #26 merged after explicit approval. The user confirmed runtime crate scale,
+collision and texture appearance after enabling game protocol extensions in the
+isolated host configuration. Preserve the accepted crate art/placements and
+character. The mirrored-looking sky report is noted separately, not silently
+addressed by the ground milestone.
+
+Next is a quiet original 128x128 Material Maker 1.8 brown-earth base, followed
+by compatible restrained pebble/root and worn variants. The new read-only
+`tools/audit_ground.py` previews self-repetition and every ordered cross-join
+for up to three native-resolution opaque PNGs. Edge deltas are diagnostics,
+not seamlessness or art-quality approval. No source recoloring, palette change,
+renderer feature or automatic map/variant distribution is introduced. The
+existing verified WAL/TGA importer and runtime staging remain the delivery path.
+No actual user earth graph/PNG is present in this checkout; final artwork and
+Windows ground acceptance remain pending. See [brown-earth ground](brown-earth-ground.md)
+for the beginner recipe, audit/import commands, small floor-patch test and rollback.
