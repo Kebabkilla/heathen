@@ -251,3 +251,14 @@ upload of third-party art or an invented animation-library requirement.
   refusal, old static-bundle compatibility and explicit clip staging.
 - No generated model, texture, animation, binary or new project dependency is
   committed. No real-scene clip-export or GPU playback acceptance is inferred.
+
+
+## User acceptance and priority handoff
+
+PR #14 merged with explicit approval at
+`851a123270329e50b4f97a59b804f801777e051d`. The user confirmed the local arm
+animation/export, then the in-game clip playback and controls: “everything is
+absolutely fine.” This accepts the isolated preview milestone, not full playable
+character/guest/network acceptance. Keep the borrowed mesh/chest unchanged and
+pause character expansion. Next: [finish the supplied sunny/stormy skies](sunny-stormy-sky.md),
+then original brown-earth ground textures and exterior mapping.

@@ -59,3 +59,7 @@ __pycache__/
 # Regenerable licensed/original panorama sky exports; never commit generated art.
 /mygame/env/*.sky-panorama.json
 /mygame/env/*.tga
+
+# Deterministic local cloud-dome exports; editable graph/PNG stays external.
+/mygame/env/*.sky-dome.json
+/mygame/env/*.sky-source.png

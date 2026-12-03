@@ -451,3 +451,15 @@ short arm-bend loop on a separate Blender copy, export fixed-scale frames, and
 use `character_preview play`, `pause` or `rewind`. This stays a non-solid test-only
 audition, not a playable character replacement or runtime skeletal controller.
 The accepted character geometry/texture, including the chest, stays unchanged.
+
+
+### Current art priority: sunny/stormy sky, then earth and exteriors
+
+The user accepted the local animated character preview; keep that model unchanged
+and pause character expansion. The [sunny/stormy sky guide](doc/sunny-stormy-sky.md)
+uses the user's two original square cloud PNGs with a deterministic dome importer,
+not six repeated faces or a stretched panorama. It retains source colors, verifies
+regenerated assets during staging, and provides explicit sunny/stormy preview
+configs. The user's local map will choose sunny after visual acceptance. No local
+map geometry or normal launch defaults are silently replaced. Brown-earth ground
+variants and a small sealed exterior blockout are next.

@@ -1,5 +1,10 @@
 # Make a retro sky in Material Maker 1.8
 
+> **Current artwork:** the user has exported both 256x256 stormy and sunny cloud
+> variants. Do not repeat the initial graph lesson. Follow
+> [sunny/stormy dome integration](sunny-stormy-sky.md), then brown-earth ground.
+> These squares use a dome projection, not the strict panorama input path.
+
 > **Next pipeline:** [seamless panorama sky and animated parallax preview](seamless-sky.md).
 > The six-face study below is historical groundwork, not the final seamless path.
 

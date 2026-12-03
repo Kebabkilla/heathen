@@ -640,3 +640,19 @@ identity. The starter lesson is a one-second arm bend on a separate Blender copy
 not an imported torch clip or full animation-library requirement. Keep the chest
 unchanged. Real clip-export and live playback acceptance remain pending. See
 [exact beginner steps](character-animation-preview.md).
+
+
+### Accepted clip pilot; authored sky/earth/exterior priority
+
+The user accepted actual local clip export and in-game animation/control preview
+after the approved PR #14 merge. Do not expand character work or edit the chest.
+Two original 256x256, five-color Material Maker cloud PNGs are now supplied:
+stormy and sunny. A deterministic stereographic cloud-cap projection turns square
+art into continuous direction-sampled cube faces with a quiet source-color
+horizon. It is not a true panorama or animated authored layer; optional procedural
+wind/parallax remains separate and needs visual judgement. Sunny is requested for
+the user's current local level, stormy remains selectable. Use explicit configs
+first, then local worldspawn persistence after acceptance; no remote geometry
+replacement or sunlight claim. Next: original low-repetition brown-earth texture
+set, then a small sealed exterior blockout in TrenchBroom/ericw -q2bsp. Exact
+[workflow and verification](sunny-stormy-sky.md).
