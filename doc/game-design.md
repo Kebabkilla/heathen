@@ -776,3 +776,21 @@ importer now accepts 64 alongside larger sizes, avoiding forced upscale; sword
 default limits unchanged. Guide: [baked crate color](crate-baked-color.md).
 Actual Blender bake/mesh export and local crate placement remain pending. Ground
 remains next after this one prop, not a character or general material detour.
+
+### Crate import failure and scalable editor placement
+
+User's import reports generic finite-vector rejection; actual JSON values are
+not yet available. Added standalone read-only field-range audit and contextual
+triangle/corner/field errors without modifying or silently clamping UVs. Do not
+assume the cause or demand another bake/export until audit evidence.
+
+User explicitly wants scatterable placeable TrenchBroom objects and scaling.
+The existing crate entity is now model-preview enabled; derived editor files
+must be copied into its fixed asset path. Add crate_scale choices 0.5..4 in half
+steps with matching network model/collider scale and conservative yaw boxes.
+Only static uniform scaling; no general arbitrary model loader, nonuniform
+stretching, breakability, auto-scatter or movement prediction detour. Save/load
+restores visual scale from existing saved collider height before relinking;
+no save format change. Legacy nonextended protocols retain scale1 for visual/
+collision agreement. Actual failed mesh and editor/gameplay checks pending.
+See [crate placement/audit](crate-placement-and-audit.md). Ground remains next.

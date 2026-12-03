@@ -43,19 +43,24 @@ def validate_mesh(mesh):
     triangles = mesh.get('triangles')
     if not isinstance(triangles, list) or not 1 <= len(triangles) <= 512:
         raise RuntimeError('Static pilot requires 1-512 triangles (not an animated/rigged model)')
-    for triangle in triangles:
+    for triangle_index, triangle in enumerate(triangles):
         if not isinstance(triangle, list) or len(triangle) != 3:
             raise RuntimeError('Expected triangle with three corners')
-        for corner in triangle:
+        for corner_index, corner in enumerate(triangle):
             if not isinstance(corner, dict):
                 raise RuntimeError('Expected position, normal and UV at each corner')
-            number_vector(corner.get('position'), 3, 128)
-            normal = number_vector(corner.get('normal'), 3, 1.001)
+            for key, count, limit in (('position',3,128), ('normal',3,1.001), ('uv',2,1)):
+                try:
+                    number_vector(corner.get(key),count,limit)
+                except RuntimeError as error:
+                    raise RuntimeError('Triangle %d corner %d %s=%s: %s' %
+                                       (triangle_index,corner_index,key,repr(corner.get(key))[:160],error)) from error
+            normal = corner['normal']
             if abs(sum(x*x for x in normal) - 1) > .01:
                 raise RuntimeError('Normals must be unit length')
-            uv = number_vector(corner.get('uv'), 2, 1)
+            uv = corner['uv']
             if min(uv) < 0:
-                raise RuntimeError('UVs must stay inside 0..1 atlas')
+                raise RuntimeError('Triangle %d corner %d uv=%s: UVs must stay inside 0..1 atlas' % (triangle_index,corner_index,uv))
         a, b, c = [corner['position'] for corner in triangle]
         ab, ac = [[v[i]-a[i] for i in range(3)] for v in (b, c)]
         cross = [ab[1]*ac[2]-ab[2]*ac[1], ab[2]*ac[0]-ab[0]*ac[2], ab[0]*ac[1]-ab[1]*ac[0]]
