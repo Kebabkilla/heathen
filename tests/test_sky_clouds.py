@@ -1,6 +1,7 @@
 """Actual shader-source generation; optional external GLSL compiler, no GPU claim."""
 from pathlib import Path
 import os
+import math
 import shutil
 import subprocess
 import sys
@@ -117,7 +118,7 @@ class SkyCloudTests(unittest.TestCase):
         shader = (ROOT / 'src/refresh/shader.c').read_text()
         main = (ROOT / 'src/refresh/main.c').read_text()
         self.assertIn('Cvar_Get("gl_heathen_skyanim", "0", 0)', main)
-        self.assertIn('gls.u_block.heathen_sky[3] = gl_heathen_skyanim->integer != 0;', shader)
+        self.assertIn('gls.u_block.heathen_sky[3] = Q_clip(gl_heathen_skyanim->integer, 0, 2);', shader)
         art = shader[shader.index('vec3 hf_authored_sky()'):shader.index('vec3 hf_clouds(')]
         self.assertNotIn('v_dir', art)
         self.assertIn('texture(u_texture, vec3(0.0, -1.0, 0.0))', art)
@@ -130,13 +131,39 @@ class SkyCloudTests(unittest.TestCase):
         self.assertIn('if (distance_up <= 0.0) return color;', shader)
         config = (ROOT / 'mygame/heathen-sky-animated.cfg').read_text()
         self.assertIn('set gl_heathen_cloudheight 2048', config)
-        self.assertIn('set gl_heathen_skyanim 1', config)
+        self.assertIn('set gl_heathen_skyanim 2', config)
+        self.assertIn('set gl_heathen_clouds 0.65', config)
         self.assertFalse(any(line.startswith('sky ') for line in config.splitlines()))
         self.assertIn("'heathen-sky-animated.cfg'", (ROOT / 'tools/stage_runtime.py').read_text())
         for variant in ('sunny', 'stormy'):
             for suffix in ('', '-v2'):
                 self.assertIn('set gl_heathen_skyanim 0',
                     (ROOT / ('mygame/heathen-sky-'+variant+suffix+'.cfg')).read_text())
+
+    def test_authored_deformation_is_bounded_nonrigid_continuous_and_freezable(self):
+        shader = (ROOT / 'src/refresh/shader.c').read_text()
+        for expression in ('if (u_heathen_sky.w > 1.5)',
+                           'float time = u_time * u_heathen_sky.y;',
+                           'sin(p.y * 2.3 + time * 0.11)',
+                           'sin(p.x * 1.7 - time * 0.09)) * 0.12'):
+            self.assertIn(expression, shader)
+        def warp(p,time,speed):
+            t = time*speed
+            return (p[0]+math.sin(p[1]*2.3+t*.11)*.12,
+                    p[1]+math.sin(p[0]*1.7-t*.09)*.12)
+        for p in ((0,0),(.2,.8),(-5,3),(100,-200)):
+            self.assertEqual(warp(p,0,0),warp(p,50,0))
+            self.assertNotEqual(warp(p,0,3),warp(p,5,3))
+            for time in (0,1,100,10000):
+                self.assertTrue(all(abs(a-b)<=.120000001 for a,b in zip(p,warp(p,time,3))))
+            self.assertTrue(all(abs(a-b)<1e-6 for a,b in zip(warp(p,5,3),warp(p,5+1e-7,3))))
+        # Relative positions change, not merely a uniform texture translation.
+        a,b = (.2,.8),(1.1,-.3)
+        relative = lambda t: tuple(x-y for x,y in zip(warp(a,t,3),warp(b,t,3)))
+        self.assertNotEqual(relative(0),relative(5))
+        # A global bound on warp-gradient magnitude < 1 avoids foldovers in
+        # the deformation itself (the separate mirrored sampler still folds).
+        self.assertLess(max(2.3,1.7)*.12,1)
 
     def test_mirrored_art_coordinates_are_periodic_continuous_and_above_dome_fade(self):
         # Numerical reference tied to the production sampler expression.

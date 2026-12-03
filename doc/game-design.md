@@ -699,3 +699,14 @@ far 4096, applied by `heathen-sky-animated.cfg` after the local day config.
 See [authored sky preview](animated-authored-sky.md) for exact in-place Windows
 update, controls, limitations and comparison. Do not resume old runtime-snapshot
 proliferation or change accepted character work.
+
+
+### Evolving authored cloud preview
+
+After PR #18 the user calls the motion nearly perfect; asks to soften the
+procedural clouds, notes low-resolution art, and wants shape animation beyond
+scrolling. The next preview config uses strength 0.65 and sky animation mode 2:
+bounded non-rigid time-varying deformation of the existing authored samples.
+Mode 1 preserves scroll-only comparison. Height stays 2048/4096. No claim to
+solve source detail or exactly reproduce the linked video's unseen playback.
+No source edits or new art import required; visual acceptance pending.
