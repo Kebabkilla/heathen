@@ -1707,3 +1707,22 @@ void SP_misc_teleporter_dest(edict_t *ent)
     VectorSet(ent->maxs, 32, 32, -16);
     gi.linkentity(ent);
 }
+
+
+// Original static prop. Fixed asset path and collider; no arbitrary model key,
+// destructive behavior, think callbacks, special lighting or movement flags.
+void SP_misc_heathen_crate(edict_t *ent)
+{
+    float yaw = ent->s.angles[YAW] * (M_PIf / 180.0f);
+    float extent = 16.0f * (fabsf(cosf(yaw)) + fabsf(sinf(yaw)));
+
+    ent->s.angles[PITCH] = 0;
+    ent->s.angles[ROLL] = 0;
+    ent->movetype = MOVETYPE_NONE;
+    ent->solid = SOLID_BBOX;
+    ent->takedamage = DAMAGE_NO;
+    ent->s.modelindex = gi.modelindex("models/heathen_crate/model.md2");
+    VectorSet(ent->mins, -extent, -extent, 0);
+    VectorSet(ent->maxs, extent, extent, 32);
+    gi.linkentity(ent);
+}

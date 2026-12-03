@@ -78,10 +78,10 @@ def normal_table():
     return table
 
 
-def encode_md2(mesh, width, height, *, skin_path=SKIN):
+def encode_md2(mesh, width, height, *, skin_path=SKIN, atlas_sizes=(128, 256)):
     triangles = validate_mesh(mesh)
-    if width != height or width not in (128, 256):
-        raise RuntimeError('Pilot atlas must be 128x128 or 256x256')
+    if width != height or width not in atlas_sizes:
+        raise RuntimeError('Atlas must be square; supported sizes: ' + str(atlas_sizes))
     # Corner duplication keeps hard edges and UV seams. Reverse CCW Blender
     # winding to the clockwise convention used by this renderer's MD2 path.
     corners = [triangle[i] for triangle in triangles for i in (0, 2, 1)]
