@@ -160,7 +160,8 @@ A successful numeric import does not prove the baked image contains the intended
 color for every repeated face. Inspect all six sides in TrenchBroom/in-game.
 If one differs, diagnose that bake/UV interaction before changing the mapping.
 The Windows import, texture appearance and scaled TrenchBroom preview are now
-confirmed by the user. Runtime scaling/collision acceptance remains pending.
+confirmed by the user. Runtime scaling/collision were subsequently accepted
+after enabling the host extension switch (see acceptance below).
 
 
 ## Runtime scale requires the host extension switch
@@ -203,3 +204,16 @@ production feature gate with support/enabled combinations, and the production
 crate helper through entity packet packing. Earlier save/collision tests remain
 in place. These headless tests do not replace live Windows visual/collision
 acceptance or claim a full client/server network session was exercised.
+
+
+## Windows acceptance
+
+After adding `set g_protocol_extensions 1` to the existing runtime host config
+and relaunching, the user confirmed: "Scaled properly, collisions are ok,
+texture is ok" (screenshot 165). Runtime model scale, collision and texture
+appearance are accepted. The screenshot shows the small and large crates
+together. No art reimport or map rebuild was needed for the extension correction.
+This confirms the reported local runtime issue is resolved; it does not claim
+new remote co-op or save/load acceptance. The next planned art task is the
+seamless, less repetitive brown-earth ground. The mirrored-looking sky report
+remains noted separately; no sky or character changes were made here.
