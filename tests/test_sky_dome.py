@@ -45,6 +45,33 @@ class DomeTests(unittest.TestCase):
         for angle in range(100):
             self.assertEqual(dome.sample(rgb,128,(angle-50,10,-.01),colors[0]),colors[0])
 
+    def test_smooth_export_has_no_ordered_dots_and_keeps_shared_edges(self):
+        # A uniform cloud field isolates the horizon fade. At fixed elevation
+        # all azimuths must have the same RGB, unlike the old Bayer stipple.
+        width=128;rgb=bytes((200,210,220))*(width*width);base=bytes((40,60,80))
+        import math
+        for z in (.001,.05,.15,.3):
+            values={dome.sample(rgb,width,(math.cos(a)*math.sqrt(1-z*z),math.sin(a)*math.sqrt(1-z*z),z),base,dome.SMOOTH)
+                    for a in range(60)}
+            self.assertEqual(len(values),1)
+            color=values.pop()
+            self.assertTrue(all(base[i]<=color[i]<=220 for i in range(3)))
+        rgb,_=artwork();faces=dome.project(128,128,rgb,128,dome.SMOOTH);shared={}
+        for face,suffix in enumerate(dome.SUFFIXES):
+            for y in range(128):
+                for x in range(128):
+                    if x not in (0,127) and y not in (0,127):continue
+                    direction=dome.direction(face,x,y,128)
+                    pixel=faces[suffix][18+(y*128+x)*3:18+(y*128+x+1)*3]
+                    if direction in shared:self.assertEqual(shared[direction],pixel)
+                    shared[direction]=pixel
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);source=root/'clouds.png'
+            source.write_bytes(png(128,128,channels=3,pixels=rgb))
+            receipt=dome.import_dome(source,'smooth_v2','Original fixture',128,root,smooth=True)
+            self.assertEqual(receipt['mode'],dome.SMOOTH)
+            self.assertEqual(dome.registered_domes(root/'mygame')[0][0],receipt)
+
     def test_import_registry_regenerates_no_overwrite_and_preserves_source(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);source=root/'clouds.png'

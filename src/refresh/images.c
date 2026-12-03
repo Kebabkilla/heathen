@@ -1910,6 +1910,32 @@ static void check_for_glow_map(image_t *image)
     Z_Free(glow_pic);
 }
 
+/* Legacy env faces share TEXNUM_CUBEMAP_DEFAULT rather than owning a GL
+ * texture. An image-cache hit does not mean its pixels still occupy that cube:
+ * selecting another environment overwrites all six faces. Refresh on explicit
+ * R_SetSky selection, never during per-frame drawing or for ordinary images. */
+static bool reload_skybox_side(const image_t *image, imageflags_t flags)
+{
+    image_t temporary = *image;
+    byte *pic = NULL;
+    int ret;
+
+    temporary.flags = flags;
+    ret = load_image_data(&temporary, IM_TGA, false, &pic);
+    if (ret < 0) {
+        print_error(image->name, flags, ret);
+        return false;
+    }
+    if (temporary.upload_width < 1 || temporary.upload_width != temporary.upload_height) {
+        Z_Free(pic);
+        Com_WPrintf("%s is not a square skybox face\n", image->name);
+        return false;
+    }
+    IMG_Load(&temporary, pic);
+    Z_Free(pic);
+    return true;
+}
+
 // finds or loads the given image, adding it to the hash table.
 static image_t *find_or_load_image(const char *name, size_t len,
                                    imagetype_t type, imageflags_t flags)
@@ -1937,6 +1963,11 @@ static image_t *find_or_load_image(const char *name, size_t len,
         image->registration_sequence = r_registration_sequence;
         if (image->upload_width && image->upload_height) {
             image->flags |= flags & IF_PERMANENT;
+            if (type == IT_SKY && (flags & (IF_CUBEMAP | IF_TURBULENT)) ==
+                                 (IF_CUBEMAP | IF_TURBULENT)) {
+                if (!reload_skybox_side(image, flags))
+                    return NULL;
+            }
             return image;
         }
         return NULL;

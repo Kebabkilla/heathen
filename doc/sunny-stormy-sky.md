@@ -1,5 +1,10 @@
 # Finish the authored sunny/stormy sky, then brown-earth ground
 
+> **Not yet accepted:** the user found excessive pixelation, horizon dots,
+> stationary clouds and non-working sunny/stormy switching. Use the
+> [sky-preview correction](sky-preview-corrections.md) rather than repeating v1
+> imports. The notes below preserve the original projection/registration contract.
+
 ## Current art and priority
 
 The user exported two original Material Maker 1.8 cloud images: a dark stormy

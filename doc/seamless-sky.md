@@ -1,5 +1,9 @@
 # Seamless sky foundation and animated parallax preview
 
+> Current dome-preview issues and explicit animation instructions are tracked in
+> [sky-preview corrections](sky-preview-corrections.md). No-seam observations do
+> not imply final art/motion acceptance.
+
 > **Current user exports are square cloud artwork, not panoramas.** Use
 > [sunny/stormy cloud-dome integration](sunny-stormy-sky.md) for those two files.
 > The strict panorama route below remains for genuine 2:1 spherical artwork.
