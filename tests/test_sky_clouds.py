@@ -140,6 +140,30 @@ class SkyCloudTests(unittest.TestCase):
                 self.assertIn('set gl_heathen_skyanim 0',
                     (ROOT / ('mygame/heathen-sky-'+variant+suffix+'.cfg')).read_text())
 
+    def test_authored_scale_is_bounded_independent_and_does_not_resize_uniform_block(self):
+        shader = (ROOT / 'src/refresh/shader.c').read_text()
+        main = (ROOT / 'src/refresh/main.c').read_text()
+        header = (ROOT / 'src/refresh/gl.h').read_text()
+        self.assertIn('Cvar_Get("gl_heathen_skyscale", "1", 0)', main)
+        self.assertIn('Q_clipf(gl_heathen_skyscale->value, 0.25f, 4) : 1', shader)
+        self.assertIn('gls.u_block.heathen_art[1] = 0;', shader)
+        self.assertIn('vec2_t      heathen_art;', header)
+        self.assertIn('vec2 u_heathen_art;', shader)
+        self.assertNotIn('pad_4', header)
+        layer = shader[shader.index('vec3 hf_art_layer('):shader.index('vec3 hf_authored_sky()')]
+        self.assertIn('/ (scale * u_heathen_art.x)', layer)
+        procedural = shader[shader.index('float hf_layer('):shader.index('// The dome importer')]
+        self.assertNotIn('u_heathen_art', procedural)
+        self.assertIn('set gl_heathen_skyscale 0.5', (ROOT / 'mygame/heathen-sky-animated.cfg').read_text())
+        # A mirrored patch repeats every four coordinate units. Halving scale
+        # halves world-space repeat distance: smaller shapes, not lower planes.
+        for plane_scale in (4096,6144):
+            old_period = 4*plane_scale
+            new_period = 4*plane_scale*.5
+            self.assertEqual(new_period,old_period/2)
+            self.assertEqual(new_period/(plane_scale*.5),4)
+            self.assertEqual(old_period/plane_scale,4)
+
     def test_authored_deformation_is_bounded_nonrigid_continuous_and_freezable(self):
         shader = (ROOT / 'src/refresh/shader.c').read_text()
         for expression in ('if (u_heathen_sky.w > 1.5)',
@@ -208,7 +232,7 @@ class SkyCloudTests(unittest.TestCase):
         self.assertIn('if (u_heathen_sky.x <= 0.0) return color;', shader)
         self.assertIn('precision highp float;', shader)
         uniforms = extract_function(shader, 'static void shader_setup_3d(')
-        self.assertEqual(uniforms.count('isfinite(gl_heathen_'), 3)
+        self.assertEqual(uniforms.count('isfinite(gl_heathen_'), 4)
         for filename in ('heathen-test.cfg', 'heathen-client-test.cfg'):
             self.assertNotIn('gl_heathen_clouds', (ROOT / 'mygame' / filename).read_text())
         # At the same look direction, moving translates finite-plane coordinates;

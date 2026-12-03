@@ -721,3 +721,13 @@ step. Higher resolution must be exported from the graph, not an enlarged 256
 PNG; visual improvement remains to be checked. See [native 1024 preview](sky-1024-preview.md)
 for exact source paths, sunny-first import, existing-runtime copy/selection and
 rollback. Ground/exterior work follows finishing this sky-detail step.
+
+### Smaller authored-sky pattern
+
+User's HD screenshots show oversized jagged cloud outlines; requested zooming
+out the pattern. Added authored-only scale control (engine default 1, animated
+preview 0.5), preserving procedural scale, heights, opacity and deformation.
+No source edits or additional imports. Smaller projected features can reduce
+the prominence of coarse outlines but do not invent detail or guarantee smooth
+minification. User/GPU appearance acceptance pending; current map/gameplay is
+not inferred accepted from screenshots alone.

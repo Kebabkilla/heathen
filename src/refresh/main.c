@@ -75,6 +75,7 @@ cvar_t *gl_heathen_clouds;
 cvar_t *gl_heathen_cloudspeed;
 cvar_t *gl_heathen_cloudheight;
 cvar_t *gl_heathen_skyanim;
+cvar_t *gl_heathen_skyscale;
 cvar_t *gl_draworder;
 cvar_t *gl_showtris;
 cvar_t *gl_showorigins;
@@ -1128,6 +1129,7 @@ static void GL_Register(void)
     gl_heathen_cloudspeed = Cvar_Get("gl_heathen_cloudspeed", "1", 0);
     gl_heathen_cloudheight = Cvar_Get("gl_heathen_cloudheight", "2048", 0);
     gl_heathen_skyanim = Cvar_Get("gl_heathen_skyanim", "0", 0);
+    gl_heathen_skyscale = Cvar_Get("gl_heathen_skyscale", "1", 0);
     gl_draworder = Cvar_Get("gl_draworder", "1", 0);
     gl_showtris = Cvar_Get("gl_showtris", "0", CVAR_CHEAT);
     gl_showorigins = Cvar_Get("gl_showorigins", "0", CVAR_CHEAT);

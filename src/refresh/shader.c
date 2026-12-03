@@ -115,7 +115,7 @@ static void write_block(sizebuf_t *buf, glStateBits_t bits)
         vec4 u_heightfog_end;
         float u_heightfog_density;
         float u_heightfog_falloff;
-        vec2 pad_4;
+        vec2 u_heathen_art;
         vec4 u_vieworg;
         vec4 u_heathen_sky;
     )
@@ -528,7 +528,9 @@ static void write_heathen_clouds(sizebuf_t *buf)
                           float height, float scale, vec2 wind, vec2 offset, float opacity) {
             float distance_up = height - u_vieworg.z;
             if (distance_up <= 0.0) return color;
-            vec2 p = (u_vieworg.xy + ray.xy * distance_up / max(ray.z, 0.08)) / scale;
+            // Smaller authored scale packs more of the pattern into the view.
+            // Heights and procedural cloud coordinates remain independent.
+            vec2 p = (u_vieworg.xy + ray.xy * distance_up / max(ray.z, 0.08)) / (scale * u_heathen_art.x);
             p += wind * u_time * u_heathen_sky.y + offset;
             // Mode 2 adds bounded, non-rigid evolution of the painted shapes.
             // Compute both components from the same unwarped coordinates.
@@ -1085,6 +1087,8 @@ static void shader_setup_3d(void)
     gls.u_block.heathen_sky[1] = isfinite(gl_heathen_cloudspeed->value) ? Q_clipf(gl_heathen_cloudspeed->value, 0, 4) : 1;
     gls.u_block.heathen_sky[2] = isfinite(gl_heathen_cloudheight->value) ? Q_clipf(gl_heathen_cloudheight->value, 256, 16384) : 2048;
     gls.u_block.heathen_sky[3] = Q_clip(gl_heathen_skyanim->integer, 0, 2);
+    gls.u_block.heathen_art[0] = isfinite(gl_heathen_skyscale->value) ? Q_clipf(gl_heathen_skyscale->value, 0.25f, 4) : 1;
+    gls.u_block.heathen_art[1] = 0;
 }
 
 static void shader_disable_state(void)

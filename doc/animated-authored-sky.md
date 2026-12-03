@@ -144,3 +144,44 @@ config's final `exec heathen-sky-animated.cfg`; do not replace that with old
 hard-coded opacity settings. Console comparison after updating: skyAnim mode 1
 for drift only, mode 2 for evolving shapes; `gl_heathen_clouds 0.65` for the softer
 overlay. No reimport/restaging/new runtime/restart command is required.
+
+## Smaller authored pattern follow-up
+
+After the HD audition (images 147/148), the user still finds enlarged cloud
+edges too jagged and asks to zoom the texture out. New `gl_heathen_skyscale`
+controls only the two authored plane texture scales, independently of their
+heights and procedural overlay. Default 1 preserves prior behavior; preview
+config uses 0.5 for half-size features. Values clamp to 0.25..4 with non-finite
+input falling back to 1. The existing reserved vec2 uniform slot is reused;
+C/GLSL layouts retain their size/alignment. No additional texture or sampler.
+
+The smaller setting fits more pattern into the view. It does not add detail,
+change the source image, or guarantee alias-free edges. Sky-only bilinear
+filtering remains enabled; repeated/mirrored shapes may become more apparent.
+Procedural pattern scales, world heights 2048/4096, wind coordinate rates,
+opacity 0.65 and deformation settings stay unchanged. World-space feature travel
+is smaller with smaller features; texture-space wind rates are unchanged.
+
+After approval/merge, close the game, pull and build as above, then replace only
+the executable and the animated config in the existing runtime:
+
+```bat
+copy /Y "build\q2pro.exe" "build-runtime-sky-fix-v2\q2pro.exe"
+copy /Y "mygame\heathen-sky-animated.cfg" "build-runtime-sky-fix-v2\mygame\heathen-sky-animated.cfg"
+```
+
+Keep the local day config as just the selected sky followed by
+`exec heathen-sky-animated.cfg`; old settings appended after exec override the
+new defaults. Launch the same advanced launcher. No reimport, map build,
+restaging, new folder, or manual renderer restart is needed for this change.
+
+In-game comparisons after the new build:
+
+```text
+gl_heathen_skyscale 0.5
+```
+
+Half-size is the new preview. `0.75` is a gentler reduction; `1` restores the
+previous feature size. Values apply immediately. Visual edge quality and
+repetition still require user evaluation; do not claim the jaggedness solved
+from build/tests alone.

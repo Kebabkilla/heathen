@@ -269,6 +269,7 @@ extern cvar_t *gl_heathen_clouds;
 extern cvar_t *gl_heathen_cloudspeed;
 extern cvar_t *gl_heathen_cloudheight;
 extern cvar_t *gl_heathen_skyanim;
+extern cvar_t *gl_heathen_skyscale;
 extern cvar_t *gl_showtris;
 #if USE_DEBUG
 extern cvar_t *gl_nobind;
@@ -682,7 +683,7 @@ typedef struct {
     vec4_t      heightfog_end;
     GLfloat     heightfog_density;
     GLfloat     heightfog_falloff;
-    vec2_t      pad_4;
+    vec2_t      heathen_art; // authored texture scale, reserved.
     vec4_t      vieworg;
     vec4_t      heathen_sky; // opacity, wind speed, near-plane world Z, authored-layer mode.
 } glUniformBlock_t;
