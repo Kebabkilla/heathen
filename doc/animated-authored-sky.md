@@ -9,18 +9,19 @@ or a rotation of the entire skybox. Final appearance is pending a Windows auditi
 
 ## Scope and controls
 
-- `gl_heathen_skyanim 1`: replace static background with two authored layers.
+- `gl_heathen_skyanim 1`: replace static background with two scrolling authored layers.
+- `gl_heathen_skyanim 2`: also gently deform those shapes over time.
 - `gl_heathen_skyanim 0`: restore the original static background immediately.
 - `gl_heathen_clouds`: existing procedural overlay opacity, independent of the
   authored-layer toggle. Zero hides procedural clouds, not the authored layers.
 - `gl_heathen_cloudspeed`: shared wind multiplier for both systems. Zero freezes
-  wind, while finite-plane camera translation still changes layer coordinates.
+  wind and shape deformation, while finite-plane camera translation still changes layer coordinates.
 - `gl_heathen_cloudheight 2048`: near authored/procedural planes at world Z 2048,
   far planes at world Z 4096. These are world heights, not camera-relative offsets.
   A layer disappears above its plane; below-horizon rays use only the base color.
 
 Renderer defaults stay opt-in. The new `heathen-sky-animated.cfg` sets authored
-mode 1, procedural strength 1, speed 3, height 2048 and sky-only bilinear sampling.
+mode 2, procedural strength 0.65, speed 3, height 2048 and sky-only bilinear sampling.
 It deliberately does not select a sky basename. Explicit sunny/stormy comparison
 configs disable authored mode to keep their static audition meaningful.
 
@@ -98,9 +99,9 @@ a fresh hash receipt for changed executable/config files. Assets are unchanged.
 
 With the new mode running, stand still and watch a recognizable authored cloud
 edge move. For a diagnostic that hides procedural clouds but leaves the authored
-layers running, enter `gl_heathen_clouds 0`. Restore `gl_heathen_clouds 1` afterward.
+layers running, enter `gl_heathen_clouds 0`. Restore `gl_heathen_clouds 0.65` afterward.
 `gl_heathen_skyanim 0` restores the fixed painted background for comparison;
-`gl_heathen_skyanim 1` restores the new mode. No restart is needed for these.
+`gl_heathen_skyanim 2` restores the evolving mode; `1` compares scrolling only. No restart is needed for these.
 Height 2048 reduces translation parallax relative to the old 768 setting, as
 requested; do not promise the same apparent speed from camera movement.
 
@@ -112,3 +113,34 @@ check periodic/continuous reflected coordinates, projection normalization and
 avoidance of the baked horizon fade, independent drift, speed-zero behavior,
 translation parallax, opt-in uniform wiring, config staging and no static upper
 sample in authored mode. These are not a live GPU or aesthetic acceptance test.
+
+
+## Evolving texture follow-up
+
+The user reports the scrolling sky is nearly perfect, but asks for lower
+procedural-cloud opacity, more apparent texture detail and shape evolution
+rather than drift alone. The preview config now uses overlay strength 0.65.
+Heights remain 2048/4096. Mode 2 adds low-amplitude time-varying two-axis UV
+warping before the mirrored art sample. This changes relative positions of
+features (non-rigid deformation), not just their common scrolling offset.
+It is not a frame sequence, fluid simulation, or newly generated art. Mode 1
+preserves the previously liked scroll-only behavior. Speed zero freezes both.
+
+Reference supplied: https://www.youtube.com/watch?v=ViJ31TjXpOQ from 0:08.
+Only the page metadata was retrievable, not video playback; no claim of exact
+visual matching or knowledge of that implementation is made.
+
+Resolution is a separate constraint: the source is 256 square and the mirrored
+central patch uses only part of it. Sky-only bilinear filtering is already on.
+Larger face exports cannot invent source details. No source resizing, global
+filtering, sharpening or palette changes are made. A higher-detail hand-authored
+seamless cloud/alpha texture is the eventual improvement if needed; retain both
+originals. This deformation revision should be auditioned before requesting
+new artwork or claiming the low-resolution appearance solved.
+
+For the existing advanced launcher, the Windows update is the same two copies
+above: rebuilt q2pro.exe plus the new heathen-sky-animated.cfg. Keep the local day
+config's final `exec heathen-sky-animated.cfg`; do not replace that with old
+hard-coded opacity settings. Console comparison after updating: skyAnim mode 1
+for drift only, mode 2 for evolving shapes; `gl_heathen_clouds 0.65` for the softer
+overlay. No reimport/restaging/new runtime/restart command is required.

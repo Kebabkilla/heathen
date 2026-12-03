@@ -530,6 +530,14 @@ static void write_heathen_clouds(sizebuf_t *buf)
             if (distance_up <= 0.0) return color;
             vec2 p = (u_vieworg.xy + ray.xy * distance_up / max(ray.z, 0.08)) / scale;
             p += wind * u_time * u_heathen_sky.y + offset;
+            // Mode 2 adds bounded, non-rigid evolution of the painted shapes.
+            // Compute both components from the same unwarped coordinates.
+            // Shared wind time means speed zero freezes drift AND deformation.
+            if (u_heathen_sky.w > 1.5) {
+                float time = u_time * u_heathen_sky.y;
+                p += vec2(sin(p.y * 2.3 + time * 0.11),
+                          sin(p.x * 1.7 - time * 0.09)) * 0.12;
+            }
             vec3 art = hf_art_sample(p);
             vec3 delta = abs(art - base);
             float mask = smoothstep(0.025, 0.18, max(delta.r, max(delta.g, delta.b)));
@@ -1076,7 +1084,7 @@ static void shader_setup_3d(void)
     gls.u_block.heathen_sky[0] = isfinite(gl_heathen_clouds->value) ? Q_clipf(gl_heathen_clouds->value, 0, 1) : 0;
     gls.u_block.heathen_sky[1] = isfinite(gl_heathen_cloudspeed->value) ? Q_clipf(gl_heathen_cloudspeed->value, 0, 4) : 1;
     gls.u_block.heathen_sky[2] = isfinite(gl_heathen_cloudheight->value) ? Q_clipf(gl_heathen_cloudheight->value, 256, 16384) : 2048;
-    gls.u_block.heathen_sky[3] = gl_heathen_skyanim->integer != 0;
+    gls.u_block.heathen_sky[3] = Q_clip(gl_heathen_skyanim->integer, 0, 2);
 }
 
 static void shader_disable_state(void)
