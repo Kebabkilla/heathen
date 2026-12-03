@@ -19,7 +19,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "gl.h"
 #include "common/sizebuf.h"
 
-#define MAX_SHADER_CHARS    4096
+#define MAX_SHADER_CHARS    8192
 
 #define GLSL(x)     SZ_Write(buf, CONST_STR_LEN(#x "\n"));
 #define GLSF(x)     SZ_Write(buf, CONST_STR_LEN(x))
@@ -63,7 +63,11 @@ static void write_header(sizebuf_t *buf, glStateBits_t bits)
     }
 
     if (gl_config.ver_es) {
-        GLSL(precision mediump float;)
+        if (bits & GLS_DEFAULT_SKY) {
+            GLSL(precision highp float;)
+        } else {
+            GLSL(precision mediump float;)
+        }
         if (bits & GLS_MESH_ANY)
             GLSL(precision mediump int;)
     }
@@ -113,6 +117,7 @@ static void write_block(sizebuf_t *buf, glStateBits_t bits)
         float u_heightfog_falloff;
         vec2 pad_4;
         vec4 u_vieworg;
+        vec4 u_heathen_sky;
     )
     GLSF("};\n");
 }
@@ -346,7 +351,12 @@ static void write_vertex_shader(sizebuf_t *buf, glStateBits_t bits)
     if (bits & GLS_FOG_HEIGHT)
         GLSL(out vec3 v_world_pos;)
 
+    if (bits & GLS_DEFAULT_SKY)
+        GLSL(out vec3 v_sky_ray;)
+
     GLSF("void main() {\n");
+    if (bits & GLS_DEFAULT_SKY)
+        GLSL(v_sky_ray = a_pos.xyz - u_vieworg.xyz;)
     if (bits & GLS_CLASSIC_SKY) {
         GLSL(v_dir = (m_sky[1] * a_pos).xyz;)
     } else if (bits & GLS_DEFAULT_SKY) {
@@ -478,6 +488,45 @@ static void write_height_fog(sizebuf_t *buf, glStateBits_t bits)
     GLSL(})
 }
 
+// Seam-free in world-plane coordinates, not six independently scrolled faces.
+// Two finite heights provide translation parallax; wind gives independent drift.
+// This preview derives cloud brightness from the user's background sky colors.
+static void write_heathen_clouds(sizebuf_t *buf)
+{
+    GLSL(
+        in vec3 v_sky_ray;
+        float hf_hash(vec2 p) {
+            p = mod(p, 128.0);
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+        float hf_noise(vec2 p) {
+            vec2 cell = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hf_hash(cell), hf_hash(cell + vec2(1, 0)), f.x),
+                       mix(hf_hash(cell + vec2(0, 1)), hf_hash(cell + vec2(1, 1)), f.x), f.y);
+        }
+        float hf_layer(vec3 ray, float height, float scale, vec2 wind, float seed) {
+            float distance_up = height - u_vieworg.z;
+            if (distance_up <= 0.0) return 0.0;
+            vec2 p = (u_vieworg.xy + ray.xy * distance_up / max(ray.z, 0.08)) / scale;
+            p += vec2(seed, seed * 0.37) + wind * u_time * u_heathen_sky.y;
+            p = floor(p * 64.0) / 64.0;
+            float n = hf_noise(p) * 0.57 + hf_noise(p * 2.0) * 0.29 + hf_noise(p * 4.0) * 0.14;
+            return floor(smoothstep(0.48, 0.78, n) * 5.0 + 0.5) / 5.0;
+        }
+        vec3 hf_clouds(vec3 color) {
+            if (u_heathen_sky.x <= 0.0) return color;
+            vec3 ray = normalize(v_sky_ray);
+            if (ray.z <= 0.08) return color;
+            float far_cloud = hf_layer(ray, u_heathen_sky.z * 2.0, 1536.0, vec2(0.006, 0.002), 37.0);
+            float near_cloud = hf_layer(ray, u_heathen_sky.z, 768.0, vec2(0.014, 0.004), 0.0);
+            float mask = (far_cloud * 0.4 + near_cloud * 0.6) * smoothstep(0.08, 0.3, ray.z);
+            return mix(color, min(color * 0.8 + vec3(0.18), vec3(1.0)), mask * u_heathen_sky.x);
+        }
+    )
+}
+
 static void write_fragment_shader(sizebuf_t *buf, glStateBits_t bits)
 {
     write_header(buf, bits);
@@ -527,6 +576,9 @@ static void write_fragment_shader(sizebuf_t *buf, glStateBits_t bits)
     if (bits & GLS_FOG_HEIGHT)
         GLSL(in vec3 v_world_pos;)
 
+    if (bits & GLS_DEFAULT_SKY)
+        write_heathen_clouds(buf);
+
     if (bits & GLS_BLUR_GAUSS)
         write_gaussian_blur(buf);
     else if (bits & GLS_BLUR_BOX)
@@ -544,7 +596,7 @@ static void write_fragment_shader(sizebuf_t *buf, glStateBits_t bits)
             vec4 diffuse = vec4((solid.rgb - alpha.rgb * 0.25) * 0.65, 1.0);
         )
     } else if (bits & GLS_DEFAULT_SKY) {
-        GLSL(vec4 diffuse = texture(u_texture, v_dir);)
+        GLSL(vec4 diffuse = texture(u_texture, v_dir); diffuse.rgb = hf_clouds(diffuse.rgb);)
     } else {
         GLSL(vec2 tc = v_tc;)
 
@@ -977,6 +1029,10 @@ static void shader_setup_3d(void)
     memcpy(gls.u_block.m_model, gl_identity, sizeof(gls.u_block.m_model));
 
     VectorCopy(glr.fd.vieworg, gls.u_block.vieworg);
+    gls.u_block.heathen_sky[0] = isfinite(gl_heathen_clouds->value) ? Q_clipf(gl_heathen_clouds->value, 0, 1) : 0;
+    gls.u_block.heathen_sky[1] = isfinite(gl_heathen_cloudspeed->value) ? Q_clipf(gl_heathen_cloudspeed->value, 0, 4) : 1;
+    gls.u_block.heathen_sky[2] = isfinite(gl_heathen_cloudheight->value) ? Q_clipf(gl_heathen_cloudheight->value, 256, 16384) : 2048;
+    gls.u_block.heathen_sky[3] = 0;
 }
 
 static void shader_disable_state(void)

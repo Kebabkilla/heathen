@@ -589,3 +589,39 @@ exercises Warrior block-only / Parry / Parry-to-Shield-Bash and Rogue locked /
 refill, 0.3/0.4/0.5s i-frames and 10-damage/1s-stun bash for testing. Selections
 are unsaved and reset on respawn/map/load. No Shield Run, complete tree, new
 resource pool or final three-point passive mapping is implied.
+
+
+### Accepted skill slice and next art foundation
+
+PR #12 is merged and the user reports the gameplay feels great. No new guest or
+packet-loss acceptance is inferred. Keep the current combat/prediction baseline.
+The next real character candidate is the user's locally imported PS1-style hero;
+mesh/rig/texture/license inspection precedes player-two shirt and enemy variants.
+See [hero handoff](hero-character-import.md). The [seamless sky foundation](seamless-sky.md)
+adds panorama projection and a default-off animated finite-layer cloud/parallax
+preview, not an approved final sky palette, weather system or finished character
+animation adapter.
+
+
+### Final art authorship and temporary character boundary
+
+The user explicitly requires final-game models, textures and sounds to be
+hand-made by them. Their current learning work does not block code development.
+The selected vinrax Sketchfab humanoid is **local test-only**, including any
+shirt/enemy variations derived from it. Never silently promote it into final
+art, commit its binaries, or bundle its separate custom torch animation. Its
+listing carries Free Standard and NoAI; retain license evidence locally and
+use deterministic local tooling rather than uploading the asset to AI services.
+See [confirmed source and next local step](hero-character-import.md).
+
+
+### Isolated character appearance milestone
+
+The user verified armature deformation, direct Base Color image assignment and
+packed/saved the local test character. A dedicated deterministic Blender pose
+exporter, one-frame MD3 converter and explicit test-only staging now precede any
+player replacement. `character_preview [clear]` is a non-solid client-only art
+audition, not a server entity, attack target or animation controller. It leaves
+accepted co-op movement/prediction, combat, inventory and saves unchanged. See
+[the exact local workflow](character-pose-preview.md). Actual scene export/GPU
+acceptance and the later single-animation pilot remain pending.

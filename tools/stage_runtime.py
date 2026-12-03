@@ -19,14 +19,16 @@ import tempfile
 from build_test_map import check_bsp, validate_map_name
 from generate_blockout import generate_assets
 from generate_runtime import generate_runtime_assets
+from character_preview import load_preview, SLOT as CHARACTER_PREVIEW_SLOT
 from import_texture import registered_imports
 from import_sky_study import registered_skies
+from import_sky_panorama import registered_panorama_skies
 from static_model import (registered_pilot, generate_fallback, generate_starter_axe,
                           generate_loot_bag, generate_starter_shield, SLOT)
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_CONFIGS = ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg',
-                   'heathen-perf-on.cfg', 'heathen-perf-off.cfg', 'q2pro.menu')
+                   'heathen-perf-on.cfg', 'heathen-perf-off.cfg', 'heathen-sky-preview.cfg', 'q2pro.menu')
 # The host uses one fixed local server port. Each client chooses an ephemeral
 # source port, so two clients do not compete for a client socket binding.
 _LAUNCH_PREFIX = ('@echo off\r\n'
@@ -70,7 +72,7 @@ def host_config_for_map(data, map_name):
     return re.sub(pattern, b'map ' + map_name.encode('ascii'), data)
 
 
-def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
+def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test', character_preview=None):
     map_name = validate_map_name(map_name)
     root = Path(root).resolve()
     if not re.fullmatch(r'build-runtime(?:-[A-Za-z0-9_-]+)?', name):
@@ -114,7 +116,9 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
     # Source PNGs and unrelated textures/archives are never recursively copied.
     imports = registered_imports(root / 'mygame')
     skies = registered_skies(root / 'mygame')
+    panorama_skies = registered_panorama_skies(root / 'mygame')
     sword = registered_pilot(root / 'mygame')
+    character = load_preview(character_preview) if character_preview is not None else None
 
     # Construct in a temporary sibling. Do not expose a partial runtime after
     # an input/copy/generation failure. TemporaryDirectory removes only its own
@@ -147,12 +151,20 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
         if sword:
             for filename, data in sword[1].items():
                 (game / SLOT / filename).write_bytes(data)
+        if character:
+            preview = game / CHARACTER_PREVIEW_SLOT
+            preview.mkdir(parents=True)
+            for filename, data in character[1].items():
+                (preview / filename).write_bytes(data)
+            (stage / 'LOCAL-CHARACTER-TEST-ONLY.txt').write_text(
+                'Contains temporary third-party character test art. Do not distribute as final game.\n',
+                encoding='utf-8')
         for imported, imported_files in imports:
             collection = game / 'textures/imported'
             collection.mkdir(parents=True, exist_ok=True)
             for filename, data in imported_files.items():
                 (collection / filename).write_bytes(data)
-        for sky, sky_files in skies:
+        for sky, sky_files in skies + panorama_skies:
             environment = game / 'env'
             environment.mkdir(parents=True, exist_ok=True)
             for filename, data in sky_files.items():
@@ -177,7 +189,9 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
                                     'Imported materials have separate source notes below.',
                     'imported_textures': [receipt for receipt, _ in imports],
                     'sky_studies': [receipt for receipt, _ in skies],
+                    'panorama_skies': [receipt for receipt, _ in panorama_skies],
                     'sword_pilot': sword[0] if sword else None,
+                    'character_preview': character[0] if character else None,
                     'files': files}
         (stage / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
         if destination.exists() or destination.is_symlink():
@@ -187,6 +201,8 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test'):
     print('Map:', map_name)
     print('Registered imported textures:', len(imports))
     print('Registered sky studies:', len(skies))
+    print('Registered panorama skies:', len(panorama_skies))
+    print('Character preview:', 'LOCAL TEST ONLY' if character else 'excluded (default)')
     print('Loot asset: original generated bag placeholder')
     print('Axe asset: original generated starter placeholder')
     print('Sword asset:', 'registered custom pilot' if sword else 'generated fallback (no custom pilot registered)')
@@ -201,9 +217,11 @@ def main():
     parser.add_argument('--name', default='build-runtime', help='New ignored runtime folder name')
     parser.add_argument('--map', dest='map_name', default='tpp_test',
                         help='Successfully compiled map basename (default: tpp_test)')
+    parser.add_argument('--character-preview', metavar='EXTERNAL_BUNDLE',
+                        help='Explicit local test-only character bundle; omitted by default')
     args = parser.parse_args()
     try:
-        stage_runtime(name=args.name, map_name=args.map_name)
+        stage_runtime(name=args.name, map_name=args.map_name, character_preview=args.character_preview)
     except (OSError, RuntimeError, ValueError) as error:
         print('ERROR:', error, file=sys.stderr)
         return 1

@@ -126,3 +126,11 @@
 // 10 damage + 1s blue-shell stun. Cosmetic original shield has no map keys/hitbox.
 // Defender / Weapon Master / Berserker trees are not complete; Shield Run awaits
 // its Weapon Master prerequisite. No new map entities or map rebuild required.
+
+// Registered panorama skies use the same worldspawn sky basename and SURF_SKY
+// faces as the old repeated study. Client-only gl_heathen_clouds preview adds
+// animated world-plane layers with camera parallax; default off, no map keys.
+// See doc/seamless-sky.md. Never open the sealed world shell to expose sky.
+
+// character_preview [clear] is a client-only, non-solid art audition command.
+// No server entity/map key/player replacement; test-only assets staged explicitly.
