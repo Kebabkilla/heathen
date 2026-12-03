@@ -80,6 +80,39 @@ class SkyCloudTests(unittest.TestCase):
                     result = subprocess.run([validator, '-l', str(vertex), str(vertex.with_suffix('.frag'))], capture_output=True, text=True)
                     self.assertEqual(result.returncode, 0, vertex.name + '\n' + result.stdout + result.stderr)
 
+    def test_layer_compositing_is_distinct_opaque_at_full_mask_and_bounded(self):
+        shader = (ROOT / 'src/refresh/shader.c').read_text()
+        # Bind this numerical reference to the production GLSL compositing steps.
+        for fragment in (
+            'smoothstep(0.08, 0.3, ray.z) * u_heathen_sky.x',
+            'color * 0.25 + vec3(0.38, 0.42, 0.48)',
+            'color * 0.15 + vec3(0.72, 0.74, 0.76)',
+            'mix(color, far_color, far_cloud * strength)',
+            'mix(result, near_color, near_cloud * strength)',
+        ):
+            self.assertIn(fragment, shader)
+        def blend(sky, far, near, strength):
+            far_color = tuple(min(c * .25 + tint, 1) for c, tint in zip(sky, (.38, .42, .48)))
+            near_color = tuple(min(c * .15 + tint, 1) for c, tint in zip(sky, (.72, .74, .76)))
+            mix = lambda a, b, alpha: tuple(x*(1-alpha)+y*alpha for x,y in zip(a,b))
+            return mix(mix(sky, far_color, far*strength), near_color, near*strength)
+        for sky in ((.25,.42,.56), (.06,.09,.12), (.9,.9,.9), (0,0,0), (1,1,1)):
+            self.assertEqual(blend(sky, 1, 1, 0), sky)
+            self.assertEqual(blend(sky, 0, 0, 1), sky)
+            far = blend(sky, 1, 0, 1)
+            near = blend(sky, 0, 1, 1)
+            self.assertEqual(blend(sky, 1, 1, 1), near)
+            self.assertGreater(max(abs(a-b) for a,b in zip(far,near)), .2)
+            for strength in (0,.4,1):
+                for far_mask in (0,.2,1):
+                    for near_mask in (0,.6,1):
+                        self.assertTrue(all(0 <= c <= 1 for c in blend(sky,far_mask,near_mask,strength)))
+        sky = (.25,.42,.56)
+        old = tuple(c*.8+.18 for c in sky)
+        new = blend(sky, 0, 1, 1)
+        self.assertGreater(sum(abs(a-b) for a,b in zip(new,sky)),
+                           3*sum(abs(a-b) for a,b in zip(old,sky)))
+
     def test_opt_in_only_world_coordinates_independent_layers_and_no_gameplay_changes(self):
         main = (ROOT / 'src/refresh/main.c').read_text()
         self.assertIn('Cvar_Get("gl_heathen_clouds", "0", 0)', main)

@@ -1,5 +1,10 @@
 # Sky preview correction: switching, horizon dots, filtering and motion
 
+> **Second audition still unresolved:** user sees reversed-looking sunny/stormy
+> selection. The overlay/parallax is liked but wind is subtle; final sky is not
+> accepted. Use the [read-only source/runtime audit](sky-variant-audit.md) before
+> another import/rebuild/restart loop. Do not assert this correction solved it.
+
 ## What the user's screenshots establish
 
 The user reports that sunny/stormy selection does not visibly change the sky,

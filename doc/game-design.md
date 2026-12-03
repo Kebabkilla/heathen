@@ -670,3 +670,18 @@ engine projection, and distinguish static authored background from explicitly
 enabled procedural wind/parallax. Do not rebuild geometry, alter lighting or ask
 for a guest to diagnose this. Ground/exteriors follow the corrected visual check.
 See [correction workflow](sky-preview-corrections.md).
+
+
+### Second sky audition: diagnose labels, then distinct layered motion
+
+After approved PR #16, the user reports sunny/stormy appear reversed. The user
+likes the observed cloud/parallax prototype but wants more visible independent
+layer rates, describing Quake-1-like motion when moving. Wind is barely visible.
+No final sky acceptance; no assumption of a fixed cache path or swapped source
+without evidence. A standalone read-only source/receipt/staged-runtime/config/
+executable audit distinguishes those cases without another art/import/rebuild
+loop. Ask for exact restart-error text; renderer restart/map-sky restoration
+alone is intentional. The already visible overlay needs no repeated enable/restart
+hypothesis. Keep the liked prototype, then develop distinct layered presentation;
+static painted PNG features are not already animated. Ground/exteriors remain
+next; keep character geometry unchanged. See [audit steps](sky-variant-audit.md).

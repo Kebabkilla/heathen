@@ -490,7 +490,7 @@ static void write_height_fog(sizebuf_t *buf, glStateBits_t bits)
 
 // Seam-free in world-plane coordinates, not six independently scrolled faces.
 // Two finite heights provide translation parallax; wind gives independent drift.
-// This preview derives cloud brightness from the user's background sky colors.
+// Distinct opaque layer colors keep moving clouds readable over painted skies.
 static void write_heathen_clouds(sizebuf_t *buf)
 {
     GLSL(
@@ -521,8 +521,14 @@ static void write_heathen_clouds(sizebuf_t *buf)
             if (ray.z <= 0.08) return color;
             float far_cloud = hf_layer(ray, u_heathen_sky.z * 2.0, 1536.0, vec2(0.006, 0.002), 37.0);
             float near_cloud = hf_layer(ray, u_heathen_sky.z, 768.0, vec2(0.014, 0.004), 0.0);
-            float mask = (far_cloud * 0.4 + near_cloud * 0.6) * smoothstep(0.08, 0.3, ray.z);
-            return mix(color, min(color * 0.8 + vec3(0.18), vec3(1.0)), mask * u_heathen_sky.x);
+            float strength = smoothstep(0.08, 0.3, ray.z) * u_heathen_sky.x;
+            // Sample the original sky for both tints, not the composited far layer.
+            // Full mask/strength reaches the layer color instead of a weighted
+            // fraction of a nearly identical background color.
+            vec3 far_color = min(color * 0.25 + vec3(0.38, 0.42, 0.48), vec3(1.0));
+            vec3 near_color = min(color * 0.15 + vec3(0.72, 0.74, 0.76), vec3(1.0));
+            vec3 result = mix(color, far_color, far_cloud * strength);
+            return mix(result, near_color, near_cloud * strength);
         }
     )
 }
