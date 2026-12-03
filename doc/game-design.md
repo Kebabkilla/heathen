@@ -623,5 +623,7 @@ exporter, one-frame MD3 converter and explicit test-only staging now precede any
 player replacement. `character_preview [clear]` is a non-solid client-only art
 audition, not a server entity, attack target or animation controller. It leaves
 accepted co-op movement/prediction, combat, inventory and saves unchanged. See
-[the exact local workflow](character-pose-preview.md). Actual scene export/GPU
-acceptance and the later single-animation pilot remain pending.
+[the exact local workflow](character-pose-preview.md). The real local scene export and overall in-game single-pose appearance are now
+user-accepted after the approved PR #13 merge. The noted small chest protrusion
+is nonblocking and stays unchanged; its cause is unverified. The later
+single-animation pilot, full player adaptation and skin variants remain pending.

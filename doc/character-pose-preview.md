@@ -12,6 +12,28 @@ the player, enemy, accepted split-body poses, collision, attack timings or saves
 The borrowed model, including any derived skins, is **local test-only**; final
 models, textures and sounds must be hand-made by the user.
 
+## Current acceptance status
+
+PR #13 was merged with explicit user approval at
+`f0ae06bb8ce6baa7af6835f9545083f729a1fc79`. The user then ran the local
+conversion/staging/preview workflow and reported that the character looks good.
+This accepts the **overall single-pose appearance audition** in their session,
+not a new co-op, animation, frame-rate or production-rig acceptance.
+
+The user noticed a small chest protrusion but did not consider it blocking.
+Leave it unchanged; the screenshot cannot establish whether the source geometry,
+triangulation or shading is responsible. Do not flatten/repaint the character or
+alter lighting/collision to hide it. Preserve the accepted external Blender,
+pose and runtime bundles; no repeat export or guest test is requested.
+
+The next technical milestone is one short **rig-authored animation** through a
+bounded multi-frame exporter and this isolated preview. The current pose exporter
+is deliberately single-frame and rejects actions/NLA: do not claim it can export
+a clip, ask the user to build a full animation library, or replace the playable
+character before that next path is implemented and tested. The scene report had
+no clips; the unused separate torch animation remains excluded. Player-two shirt
+and enemy variants, sockets and upper/lower animation mapping remain later work.
+
 ## 1. Download the one Blender script (can be done before merge)
 
 1. Open [blender_export_character.py on the development branch](https://github.com/Kebabkilla/heathen/blob/arena/bc4e53d6-heathen/tools/blender_export_character.py).

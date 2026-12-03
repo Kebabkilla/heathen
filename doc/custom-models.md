@@ -12,7 +12,9 @@ non-destructive rig/material/animation report. The source is now identified as v
 hand-made by the user. Keep the downloaded art out of Git and AI uploads; the
 local metadata report has been received: 953 base triangles, 32 bones, no clips.
 The user confirmed arm deformation, the Base Color image and packing/save.
-Export orientation and runtime appearance still need the isolated audition. That exact
+The user has now accepted the overall isolated in-game single-pose appearance,
+with a nonblocking chest protrusion left unchanged. Animation integration remains
+unverified; the single-pose exporter does not export clips. That exact
 release and third-party exporter compatibility have not been verified here.
 Start with [the complete-beginner sword exercise](blender-first-sword.md): exact
 keys, mouse actions, expected results, undo/recovery and saving the editable file.
