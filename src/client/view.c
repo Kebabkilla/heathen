@@ -288,10 +288,27 @@ static void V_Gun_Model_f(void)
  * Re-register at draw time so vid_restart never leaves a stale model handle. */
 static bool character_preview_active;
 static entity_t character_preview;
+static bool character_preview_playing;
+static double character_preview_phase;
+static int character_preview_start;
+
+static double V_CharacterPreviewPhase(int frames)
+{
+    double phase = character_preview_phase;
+    if (character_preview_playing) {
+        // Subtract in double, not signed int: long sessions must not overflow.
+        double elapsed = (double)cl.time - character_preview_start;
+        phase += max(0.0, elapsed) * (24.0 / 1000.0);
+    }
+    return frames > 0 ? fmod(phase, frames) : 0;
+}
 
 void V_ClearCharacterPreview(void)
 {
     character_preview_active = false;
+    character_preview_playing = false;
+    character_preview_phase = 0;
+    character_preview_start = 0;
     memset(&character_preview, 0, sizeof(character_preview));
 }
 
@@ -306,8 +323,26 @@ static void V_CharacterPreview_f(void)
         V_ClearCharacterPreview();
         return;
     }
+    if (Cmd_Argc() == 2 && (!strcmp(Cmd_Argv(1), "play") ||
+                            !strcmp(Cmd_Argv(1), "pause") ||
+                            !strcmp(Cmd_Argv(1), "rewind"))) {
+        if (!character_preview_active) {
+            Com_Printf("Place a character_preview first.\n");
+            return;
+        }
+        qhandle_t model = R_RegisterModel("models/heathen_character_preview/model.md3");
+        int frames = R_ModelFrameCount(model);
+        if (frames < 1 || frames > 48) {
+            V_ClearCharacterPreview();
+            return;
+        }
+        character_preview_phase = !strcmp(Cmd_Argv(1), "rewind") ? 0 : V_CharacterPreviewPhase(frames);
+        character_preview_start = cl.time;
+        character_preview_playing = !strcmp(Cmd_Argv(1), "play");
+        return;
+    }
     if (Cmd_Argc() != 1) {
-        Com_Printf("Usage: character_preview [clear]\n");
+        Com_Printf("Usage: character_preview [clear|play|pause|rewind]\n");
         return;
     }
     if (cls.state != ca_active || !cl.frame.valid) {
@@ -338,6 +373,9 @@ static void V_CharacterPreview_f(void)
     VectorCopy(trace.endpos, character_preview.oldorigin);
     character_preview.angles[YAW] = cl.refdef.viewangles[YAW] + 180;
     character_preview_active = true;
+    character_preview_playing = true;
+    character_preview_phase = 0;
+    character_preview_start = cl.time;
     Com_Printf("Local non-solid pose preview placed. character_preview clear removes it.\n");
 }
 
@@ -350,6 +388,16 @@ static void V_AddCharacterPreview(void)
         V_ClearCharacterPreview();
         return;
     }
+    int frames = R_ModelFrameCount(character_preview.model);
+    if (frames < 1 || frames > 48) {
+        V_ClearCharacterPreview();
+        return;
+    }
+    double phase = V_CharacterPreviewPhase(frames);
+    int oldframe = (int)phase;
+    character_preview.oldframe = oldframe;
+    character_preview.frame = (oldframe + 1) % frames;
+    character_preview.backlerp = frames > 1 ? 1.0f - (float)(phase - oldframe) : 0;
     V_AddEntity(&character_preview);
 }
 

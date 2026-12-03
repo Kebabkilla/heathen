@@ -12,6 +12,28 @@ the player, enemy, accepted split-body poses, collision, attack timings or saves
 The borrowed model, including any derived skins, is **local test-only**; final
 models, textures and sounds must be hand-made by the user.
 
+## Current acceptance status
+
+PR #13 was merged with explicit user approval at
+`f0ae06bb8ce6baa7af6835f9545083f729a1fc79`. The user then ran the local
+conversion/staging/preview workflow and reported that the character looks good.
+This accepts the **overall single-pose appearance audition** in their session,
+not a new co-op, animation, frame-rate or production-rig acceptance.
+
+The user noticed a small chest protrusion but did not consider it blocking.
+Leave it unchanged; the screenshot cannot establish whether the source geometry,
+triangulation or shading is responsible. Do not flatten/repaint the character or
+alter lighting/collision to hide it. Preserve the accepted external Blender,
+pose and runtime bundles; no repeat export or guest test is requested.
+
+The next technical milestone is one short **rig-authored animation** through a
+bounded multi-frame exporter and this isolated preview. The current pose exporter
+is deliberately single-frame and rejects actions/NLA: do not claim it can export
+a clip, ask the user to build a full animation library, or replace the playable
+character before that next path is implemented and tested. The scene report had
+no clips; the unused separate torch animation remains excluded. Player-two shirt
+and enemy variants, sockets and upper/lower animation mapping remain later work.
+
 ## 1. Download the one Blender script (can be done before merge)
 
 1. Open [blender_export_character.py on the development branch](https://github.com/Kebabkilla/heathen/blob/arena/bc4e53d6-heathen/tools/blender_export_character.py).
@@ -231,3 +253,13 @@ in-game audition from sections 3–5. PR #13 remains an approval checkpoint befo
 the normal main-branch update/build/staging workflow; export success is not
 permission to merge. Full animation/player replacement and derived test skins
 remain separate later milestones.
+
+
+## Next: bounded local rig-animation pilot
+
+The user supplied a closer screenshot and explicitly reaffirmed **do not change
+the model**. Keep the chest, geometry, texture and weights unchanged. The
+[new animation guide](character-animation-preview.md) uses a separate Blender
+copy and three rotation keys, then a dedicated clip-export launcher. The accepted
+single-pose workflow remains valid. Multi-frame conversion and preview playback
+are a new PR milestone; do not infer their live acceptance from the static test.

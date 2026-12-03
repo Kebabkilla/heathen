@@ -176,14 +176,17 @@ class CharacterPreviewTests(unittest.TestCase):
         code=r'''#include "shared/shared.h"
 #include <assert.h>
 #include <stdarg.h>
-typedef struct { qhandle_t model; vec3_t origin,oldorigin,angles; } entity_t;
+typedef struct { qhandle_t model; vec3_t origin,oldorigin,angles; int frame,oldframe; float backlerp; } entity_t;
 static bool character_preview_active;
 static entity_t character_preview;
+static bool character_preview_playing;
+static double character_preview_phase;
+static int character_preview_start;
 static struct { int state; } cls;
 static struct { struct { bool valid; } frame;
- struct { vec3_t viewangles; } refdef; vec3_t predicted_origin; } cl;
+ struct { vec3_t viewangles; } refdef; vec3_t predicted_origin; int time; } cl;
 enum { ca_active=3 };
-static int argc=1, model_handle=5, traces, blocked, added, ground=1;
+static int argc=1, model_handle=5, traces, blocked, added, ground=1, frame_count=1;
 static const char *arg="clear";
 static int Cmd_Argc(void) { return argc; }
 static const char *Cmd_Argv(int i) { return arg; }
@@ -191,6 +194,7 @@ void Com_LPrintf(print_type_t type, const char *fmt, ...) { }
 qhandle_t R_RegisterModel(const char *name) {
  assert(!strcmp(name,"models/heathen_character_preview/model.md3")); return model_handle;
 }
+int R_ModelFrameCount(qhandle_t model) { return model ? frame_count : 0; }
 void AngleVectors(const vec3_t a, vec3_t f, vec3_t r, vec3_t u) { VectorSet(f,1,0,0); }
 void CL_Trace(trace_t *tr,const vec3_t a,const vec3_t b,const vec3_t mins,const vec3_t maxs,int mask) {
  assert(mask==MASK_PLAYERSOLID && mins[2]==-24 && maxs[2]==32);
@@ -200,7 +204,7 @@ void CL_Trace(trace_t *tr,const vec3_t a,const vec3_t b,const vec3_t mins,const 
 }
 void V_AddEntity(const entity_t *e) { assert(e->model==model_handle); added++; }
 '''
-        for signature in ('void V_ClearCharacterPreview(', 'static void V_CharacterPreview_f(', 'static void V_AddCharacterPreview('):
+        for signature in ('static double V_CharacterPreviewPhase(', 'void V_ClearCharacterPreview(', 'static void V_CharacterPreview_f(', 'static void V_AddCharacterPreview('):
             code+=extract_function(view,signature)+'\n'
         code+=r'''int main(void) {
  V_CharacterPreview_f(); assert(!character_preview_active && traces==0);
@@ -217,6 +221,19 @@ void V_AddEntity(const entity_t *e) { assert(e->model==model_handle); added++; }
  arg="clear"; V_CharacterPreview_f(); assert(!character_preview_active && character_preview.model==0);
  argc=1; traces=0; V_CharacterPreview_f(); assert(character_preview_active);
  model_handle=0; V_AddCharacterPreview(); assert(!character_preview_active && added==2);
+ model_handle=5; frame_count=4; cl.time=1000; traces=0; V_CharacterPreview_f();
+ cl.time=1125; V_AddCharacterPreview();
+ assert(character_preview.oldframe==3 && character_preview.frame==0 && character_preview.backlerp==1);
+ cl.time=1150; V_AddCharacterPreview(); assert(fabsf(character_preview.backlerp-.4f)<.001f);
+ argc=2; arg="pause"; V_CharacterPreview_f(); assert(!character_preview_playing);
+ cl.time=9150; V_AddCharacterPreview(); assert(fabsf(character_preview.backlerp-.4f)<.001f);
+ arg="play"; V_CharacterPreview_f(); cl.time=9200; V_AddCharacterPreview();
+ assert(character_preview.oldframe==0 && character_preview.frame==1 && fabsf(character_preview.backlerp-.2f)<.001f);
+ arg="rewind"; V_CharacterPreview_f(); V_AddCharacterPreview();
+ assert(!character_preview_playing && character_preview.oldframe==0 && character_preview.backlerp==1);
+ character_preview_playing=true; character_preview_start=INT_MIN; cl.time=INT_MAX;
+ assert(isfinite(V_CharacterPreviewPhase(4)));
+ frame_count=49; V_AddCharacterPreview(); assert(!character_preview_active);
  return 0;
 }'''
         self.compile_run(code)

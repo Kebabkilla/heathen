@@ -444,3 +444,10 @@ appearance model; no player/enemy replacement or gameplay state is changed.
 Borrowed test art stays external and is excluded by default. Final models,
 textures and sounds must be hand-made by the user. Actual Blender-scene export
 and Windows/GPU appearance acceptance remain pending, not inferred from tests.
+
+
+[Next local rig-animation pilot](doc/character-animation-preview.md): create a
+short arm-bend loop on a separate Blender copy, export fixed-scale frames, and
+use `character_preview play`, `pause` or `rewind`. This stays a non-solid test-only
+audition, not a playable character replacement or runtime skeletal controller.
+The accepted character geometry/texture, including the chest, stays unchanged.

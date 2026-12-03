@@ -1682,6 +1682,15 @@ model_t *MOD_ForHandle(qhandle_t h)
     return model;
 }
 
+// Query only a currently registered alias model; never expose renderer pointers.
+int R_ModelFrameCount(qhandle_t handle)
+{
+    if (handle <= 0 || handle > r_numModels)
+        return 0;
+    const model_t *model = &r_models[handle - 1];
+    return model->type == MOD_ALIAS ? model->numframes : 0;
+}
+
 void MOD_Init(void)
 {
     Q_assert(!r_numModels);

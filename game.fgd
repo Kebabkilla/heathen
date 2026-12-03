@@ -134,3 +134,6 @@
 
 // character_preview [clear] is a client-only, non-solid art audition command.
 // No server entity/map key/player replacement; test-only assets staged explicitly.
+
+// character_preview play/pause/rewind controls only a local 24 FPS clip audition.
+// Multi-frame test exports still add no server/map entity or gameplay root motion.
