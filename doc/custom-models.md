@@ -11,7 +11,8 @@ non-destructive rig/material/animation report. The source is now identified as v
 **temporary local testing only**. Final models, textures and sounds must be
 hand-made by the user. Keep the downloaded art out of Git and AI uploads; the
 local metadata report has been received: 953 base triangles, 32 bones, no clips.
-Weights, material image assignment and export orientation still need local checks. That exact
+The user confirmed arm deformation, the Base Color image and packing/save.
+Export orientation and runtime appearance still need the isolated audition. That exact
 release and third-party exporter compatibility have not been verified here.
 Start with [the complete-beginner sword exercise](blender-first-sword.md): exact
 keys, mouse actions, expected results, undo/recovery and saving the editable file.
@@ -59,8 +60,9 @@ useful foundation to evaluate, not a claim that all those systems already work.
   merely to test whether it renders.
 - **Character proof:** one full-body humanoid in an idle pose, followed by one
   short idle/walk animation. Use a separate registered test identity/path, not
-  the generated player's reserved path. A selectable/staged custom-model
-  audition is not implemented yet.
+  the generated player's reserved path. An explicit test-only [single-pose audition](character-pose-preview.md)
+  now provides isolated MD3/TGA staging and a client-only non-solid draw entity.
+  It does not replace the player or implement animation layering.
 - **Long-term character route:** retain a unified Blender armature and evaluate
   the existing MD5 foundation for a proper layered skeletal controller. Choose
   the final export contract after a small real-asset experiment. MD2 is not a

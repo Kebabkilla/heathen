@@ -669,6 +669,7 @@ CL_ClearState
 */
 void CL_ClearState(void)
 {
+    V_ClearCharacterPreview();
     S_StopAllSounds();
     SCR_StopCinematic();
     SCR_ClearCenterPrints();

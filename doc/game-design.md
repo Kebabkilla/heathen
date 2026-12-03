@@ -613,3 +613,15 @@ art, commit its binaries, or bundle its separate custom torch animation. Its
 listing carries Free Standard and NoAI; retain license evidence locally and
 use deterministic local tooling rather than uploading the asset to AI services.
 See [confirmed source and next local step](hero-character-import.md).
+
+
+### Isolated character appearance milestone
+
+The user verified armature deformation, direct Base Color image assignment and
+packed/saved the local test character. A dedicated deterministic Blender pose
+exporter, one-frame MD3 converter and explicit test-only staging now precede any
+player replacement. `character_preview [clear]` is a non-solid client-only art
+audition, not a server entity, attack target or animation controller. It leaves
+accepted co-op movement/prediction, combat, inventory and saves unchanged. See
+[the exact local workflow](character-pose-preview.md). Actual scene export/GPU
+acceptance and the later single-animation pilot remain pending.

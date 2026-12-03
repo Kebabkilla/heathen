@@ -284,6 +284,75 @@ static void V_Gun_Model_f(void)
 
 //============================================================================
 
+/* Local art audition only: no server edict, collision, damage or player skin.
+ * Re-register at draw time so vid_restart never leaves a stale model handle. */
+static bool character_preview_active;
+static entity_t character_preview;
+
+void V_ClearCharacterPreview(void)
+{
+    character_preview_active = false;
+    memset(&character_preview, 0, sizeof(character_preview));
+}
+
+static void V_CharacterPreview_f(void)
+{
+    vec3_t forward, end, down;
+    const vec3_t mins = { -16, -16, -24 };
+    const vec3_t maxs = { 16, 16, 32 };
+    trace_t trace;
+
+    if (Cmd_Argc() == 2 && !strcmp(Cmd_Argv(1), "clear")) {
+        V_ClearCharacterPreview();
+        return;
+    }
+    if (Cmd_Argc() != 1) {
+        Com_Printf("Usage: character_preview [clear]\n");
+        return;
+    }
+    if (cls.state != ca_active || !cl.frame.valid) {
+        Com_Printf("Character preview needs a loaded map.\n");
+        return;
+    }
+    if (!R_RegisterModel("models/heathen_character_preview/model.md3")) {
+        Com_Printf("No character preview model. Stage with --character-preview first.\n");
+        return;
+    }
+
+    AngleVectors((vec3_t){ 0, cl.refdef.viewangles[YAW], 0 }, forward, NULL, NULL);
+    VectorMA(cl.predicted_origin, 96, forward, end);
+    CL_Trace(&trace, cl.predicted_origin, end, mins, maxs, MASK_PLAYERSOLID);
+    if (trace.startsolid || trace.allsolid || trace.fraction < 1) {
+        Com_Printf("Character preview: use open floor ahead.\n");
+        return;
+    }
+    VectorCopy(end, down);
+    down[2] -= 128;
+    CL_Trace(&trace, end, down, mins, maxs, MASK_PLAYERSOLID);
+    if (trace.startsolid || trace.allsolid || trace.fraction == 1 || trace.plane.normal[2] < 0.7f) {
+        Com_Printf("Character preview: no level floor within 128 units.\n");
+        return;
+    }
+    memset(&character_preview, 0, sizeof(character_preview));
+    VectorCopy(trace.endpos, character_preview.origin);
+    VectorCopy(trace.endpos, character_preview.oldorigin);
+    character_preview.angles[YAW] = cl.refdef.viewangles[YAW] + 180;
+    character_preview_active = true;
+    Com_Printf("Local non-solid pose preview placed. character_preview clear removes it.\n");
+}
+
+static void V_AddCharacterPreview(void)
+{
+    if (!character_preview_active)
+        return;
+    character_preview.model = R_RegisterModel("models/heathen_character_preview/model.md3");
+    if (!character_preview.model) {
+        V_ClearCharacterPreview();
+        return;
+    }
+    V_AddEntity(&character_preview);
+}
+
 // renderer will iterate the list backwards, so sorting order must be reversed
 static int entitycmpfnc(const void *_a, const void *_b)
 {
@@ -385,6 +454,7 @@ void V_RenderView(void)
         // this also calls CL_CalcViewValues which loads
         // v_forward, etc.
         CL_AddEntities();
+        V_AddCharacterPreview();
 
 #if USE_DEBUG
         if (cl_testparticles->integer)
@@ -546,6 +616,7 @@ static const cmdreg_t v_cmds[] = {
     { "gun_next", V_Gun_Next_f },
     { "gun_prev", V_Gun_Prev_f },
     { "gun_model", V_Gun_Model_f },
+    { "character_preview", V_CharacterPreview_f },
     { "viewpos", V_Viewpos_f },
     { "fog", V_Fog_f },
     { NULL }
@@ -585,5 +656,6 @@ void V_Init(void)
 
 void V_Shutdown(void)
 {
+    V_ClearCharacterPreview();
     Cmd_Deregister(v_cmds);
 }

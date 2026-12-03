@@ -822,6 +822,7 @@ extern qhandle_t    gun_model;
 
 void V_Init(void);
 void V_Shutdown(void);
+void V_ClearCharacterPreview(void);
 void V_RenderView(void);
 void V_AddEntity(const entity_t *ent);
 void V_AddParticle(const particle_t *p);

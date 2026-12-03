@@ -433,3 +433,14 @@ before choosing a real player/two-player-shirt/enemy/animation adapter.
 per-face staging, and an opt-in two-layer animated cloud/parallax shader preview.
 Normal launchers keep the existing look. Original panorama/character files,
 licenses and live art/GPU acceptance remain separate from source/build tests.
+
+
+### Local single-pose character audition
+
+[Blender export → test-only MD3 preview](doc/character-pose-preview.md) now supplies
+one deterministic local pose export and explicit `--character-preview` staging.
+`character_preview` / `character_preview clear` draw/remove one local non-solid
+appearance model; no player/enemy replacement or gameplay state is changed.
+Borrowed test art stays external and is excluded by default. Final models,
+textures and sounds must be hand-made by the user. Actual Blender-scene export
+and Windows/GPU appearance acceptance remain pending, not inferred from tests.

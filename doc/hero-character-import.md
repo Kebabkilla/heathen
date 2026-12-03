@@ -221,3 +221,14 @@ Private absolute texture paths are intentionally not retained here.
 Next input needed: whether the arm follows the test pose, and the Base Color
 image name. No mesh/texture upload, rerun of the same report, guest launch or
 whole-game rebuild is needed for these local Blender checks.
+
+
+## 6. Local preparation accepted; use the pose exporter next
+
+The user confirmed the forearm mesh follows its bone, the `hero` material directly
+uses `man_t256-wariat.png` for Base Color, and then completed the instructions to
+pack/save the used texture in the external Blender copy. Do not rerun the same
+inspection or request the downloaded mesh/texture as an AI upload. The next
+[dedicated single-pose exporter and in-game appearance audition](character-pose-preview.md)
+keeps the character separate from players/enemies/sword assets and excludes it
+from default staging. It has no animation/rig-controller integration yet.
