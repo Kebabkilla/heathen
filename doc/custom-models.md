@@ -10,7 +10,8 @@ candidate. Follow [the safe hero handoff](hero-character-import.md) for its
 non-destructive rig/material/animation report. The source is now identified as vinrax's Sketchfab model (Free Standard, NoAI),
 **temporary local testing only**. Final models, textures and sounds must be
 hand-made by the user. Keep the downloaded art out of Git and AI uploads; the
-local metadata report remains pending. That exact
+local metadata report has been received: 953 base triangles, 32 bones, no clips.
+Weights, material image assignment and export orientation still need local checks. That exact
 release and third-party exporter compatibility have not been verified here.
 Start with [the complete-beginner sword exercise](blender-first-sword.md): exact
 keys, mouse actions, expected results, undo/recovery and saving the editable file.

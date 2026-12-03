@@ -173,3 +173,51 @@ placeholder's split-pose frame layout is not a universal rig convention.
 First prove this real mesh in an idle pose and one short animation, with the
 accepted movement/camera/collision unchanged. Only then map the full locomotion,
 attacks, block, parry and roll clips. See [custom model constraints](custom-models.md).
+
+
+## 5. Received local inspection result
+
+The user successfully ran the report in Blender 5.3.0 on `hero_import.blend`.
+This is a real local script execution, not a real engine export/render test.
+Private absolute texture paths are intentionally not retained here.
+
+- One mesh, `male_player`: 498 vertices, 953 base triangles, `UVMap`, material
+  `hero`, no shape keys. Evaluated/exported triangle counts remain unverified.
+- One armature, `rig`: 32 reported deform bones, rooted at `pelvis`; spine/chest/
+  neck/head, bilateral shoulder/arm/hand and thigh/shin/foot chains are present.
+  Names provide a plausible humanoid mapping, not proof of correct weights.
+- No actions, active action or NLA tracks: the separate torch clip is absent
+  from this saved scene. No animation deletion or import is needed.
+- Mesh armature modifiers report `rig` and a null target. Leave both untouched
+  until the modifier settings are checked; an empty second modifier alone does
+  not prove deformation failure.
+- Object scale is 0.01 on all axes; reported dimensions are approximately
+  (0.743, 1.910, 0.320). The long dimension is Y. These values do not establish
+  evaluated world-space upright direction; inspect object/rig transforms before
+  choosing an export conversion. Do not apply transforms or change collision.
+- Two 256x256 image datablocks are loaded (`man_t256-wariat.png`, `man_t256.png`)
+  but unpacked. `man_tex.png` reports 0x0 and an external drive reference.
+  The current report does not trace material node links, so it cannot identify
+  which image drives Base Color or whether the missing datablock is unused.
+- `license_verified: false` is the report's deliberate default, not a license
+  rejection. Source/temporary-only/NoAI restrictions remain as recorded above.
+
+### Next local checks, before export
+
+1. In Object Mode select `rig` in the Outliner; use the top-left mode dropdown
+   to enter Pose Mode. Select `forearm_left` (confirm the bone name), press
+   **R**, **2**, **0**, **Enter**. The forearm/hand mesh should follow that bone.
+   If the result is unclear, report it; do not fix weights by guessing.
+2. Immediately press **Ctrl+Z** once to undo this test rotation. Return to
+   Object Mode using the same dropdown. Do not insert keyframes or save a
+   changed pose. The saved copy can be reopened without saving as recovery.
+3. Select `male_player`, open the Shading workspace and inspect material `hero`
+   in the Shader Editor (not the Image Editor). Find the image texture feeding
+   the Principled BSDF Base Color, possibly through intermediate nodes, and
+   report its image filename. Do not reconnect nodes or delete missing images.
+4. Keep the unpacked texture originals in place. Packing/remapping happens only
+   after determining the used texture; do not guess that the 0x0 image is needed.
+
+Next input needed: whether the arm follows the test pose, and the Base Color
+image name. No mesh/texture upload, rerun of the same report, guest launch or
+whole-game rebuild is needed for these local Blender checks.
