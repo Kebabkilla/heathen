@@ -20,6 +20,14 @@ from generate_blockout import generate_assets
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# ericw-tools 2.0.0-alpha11 light worldspawn options also work on its CLI.
+# Vector components are separate argv entries, not a single quoted string.
+DAYLIGHT_ARGS = (
+    '-sunlight', '160', '-sunlight_color', '1', '0.95', '0.85',
+    '-sun_mangle', '135', '-50', '0', '-sunlight_penumbra', '4',
+    '-sunlight2', '45', '-sunlight2_color', '0.8', '0.9', '1', '-extra',
+)
+
 
 def check_bsp(path):
     """Reject missing, truncated or non-Quake-II BSP output."""
@@ -42,7 +50,7 @@ def validate_map_name(name):
     return name
 
 
-def build_map(tools_dir, root=ROOT, map_name='tpp_test'):
+def build_map(tools_dir, root=ROOT, map_name='tpp_test', daylight=False):
     map_name = validate_map_name(map_name)
     tools_dir = Path(tools_dir).resolve()
     root = Path(root).resolve()
@@ -70,10 +78,13 @@ def build_map(tools_dir, root=ROOT, map_name='tpp_test'):
         work_map.with_suffix(extension).unlink(missing_ok=True)
 
     search_args = ["-nodefaultpaths", "-path", str(game_dir)]
+    light_args = list(DAYLIGHT_ARGS) if daylight else []
+    if daylight:
+        print('Lighting preset: daylight-v1 (overrides sun keys; source unchanged)', flush=True)
     commands = (
         [str(tools[0]), "-q2bsp", "-leaktest", *search_args, str(work_map)],
         [str(tools[1]), str(bsp)],
-        [str(tools[2]), *search_args, str(bsp)],
+        [str(tools[2]), *search_args, *light_args, str(bsp)],
     )
     for name, command in zip(("qbsp", "vis", "light"), commands):
         log = work_dir / (name + ".log")
@@ -87,11 +98,14 @@ def build_map(tools_dir, root=ROOT, map_name='tpp_test'):
             raise RuntimeError("{} failed (exit {}). Read {}".format(
                 name, result.returncode, log))
         check_bsp(bsp)
-    receipt.write_text(json.dumps({
+    build_receipt = {
         "schema": 1,
         "map_sha256": hashlib.sha256(work_map.read_bytes()).hexdigest(),
         "bsp_sha256": hashlib.sha256(bsp.read_bytes()).hexdigest(),
-    }, indent=2) + "\n", encoding="utf-8")
+    }
+    if daylight:
+        build_receipt['lighting'] = {'preset': 'daylight-v1', 'light_args': light_args}
+    receipt.write_text(json.dumps(build_receipt, indent=2) + "\n", encoding="utf-8")
     print("SUCCESS:", bsp)
     print("Map compilation only; use stage_runtime.py for the separate first-launch test.")
     return bsp
@@ -103,9 +117,11 @@ def main():
                         help="Folder containing qbsp, vis and light (keep DLLs/plugins nearby)")
     parser.add_argument('--map', dest='map_name', default='tpp_test',
                         help='Basename under mygame/maps, without .map (default: tpp_test)')
+    parser.add_argument('--daylight', action='store_true',
+                        help='Opt-in baked sunlight/skylight preset; overrides sun keys without editing the map')
     args = parser.parse_args()
     try:
-        build_map(args.tools, map_name=args.map_name)
+        build_map(args.tools, map_name=args.map_name, daylight=args.daylight)
     except (OSError, RuntimeError) as error:
         print("ERROR:", error, file=sys.stderr)
         return 1

@@ -731,3 +731,18 @@ No source edits or additional imports. Smaller projected features can reduce
 the prominence of coarse outlines but do not invent detail or guarantee smooth
 minification. User/GPU appearance acceptance pending; current map/gameplay is
 not inferred accepted from screenshots alone.
+
+### Daylight from sky surfaces
+
+User approved PR #21 (merged) and asks for emissive-looking sky lighting to
+avoid manually filling every outdoor area with lights. Use existing ericw
+baked directional sun plus upper-hemisphere skylight, not a real-time sky-image
+emission claim. Added optional `build_test_map.py --daylight` preset and compiler
+worldspawn fields in game.fgd; source maps untouched, no gameplay/character or
+renderer-light changes. No global minimum light; enclosed areas retain contrast
+and can still need lamps. Sky animation does not animate baked shadows/colors.
+Starting sun160/sky45 settings require local GPU evaluation, not acceptance.
+See [outdoor daylight](outdoor-daylight.md) for exact existing-runtime update,
+editor persistence/tuning and reversible trial. Screenshot's black strip is
+unresolved: inspect geometry/sky flags, do not delete sealed shell or assume
+shader failure. Ground/exterior art remains next after sky/daylight trial.

@@ -144,6 +144,7 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(mocked.call_count, 3)
         commands = [call.args[0] for call in mocked.call_args_list]
         self.assertEqual([Path(c[0]).stem for c in commands], ["qbsp", "vis", "light"])
+        self.assertNotIn("-sunlight", commands[2])
         self.assertIn("-q2bsp", commands[0])
         self.assertIn("-leaktest", commands[0])
         for command in (commands[0], commands[2]):
@@ -158,6 +159,34 @@ class BuildTests(unittest.TestCase):
         for name in ("qbsp", "vis", "light"):
             self.assertEqual((self.bsp.parent / (name + ".log")).read_bytes(),
                              b"mock compiler output\n")
+
+    def test_opt_in_daylight_only_changes_light_command_and_records_preset(self):
+        before = self.source.read_bytes()
+        with patch.object(build_test_map.subprocess, 'run', side_effect=self.compiler_success) as run:
+            build_test_map.build_map(self.tools, self.root, daylight=True)
+        commands = [call.args[0] for call in run.call_args_list]
+        for command in commands[:2]:
+            self.assertNotIn('-sunlight',command)
+        light = commands[2]
+        start = light.index('-sunlight')
+        self.assertEqual(light[start:-1],list(build_test_map.DAYLIGHT_ARGS))
+        self.assertEqual(light[-1],str(self.bsp))
+        self.assertEqual(light[light.index('-sun_mangle')+1:light.index('-sun_mangle')+4], ['135','-50','0'])
+        self.assertNotIn('-minlight',light)
+        self.assertEqual(self.source.read_bytes(),before)
+        receipt = json.loads((self.bsp.parent/'build-success.json').read_text())
+        self.assertEqual(receipt['lighting'],{'preset':'daylight-v1','light_args':list(build_test_map.DAYLIGHT_ARGS)})
+        with patch.object(build_test_map.subprocess, 'run', side_effect=self.compiler_success) as run:
+            build_test_map.build_map(self.tools,self.root)
+        self.assertNotIn('-sunlight',run.call_args_list[-1].args[0])
+        self.assertNotIn('lighting',json.loads((self.bsp.parent/'build-success.json').read_text()))
+
+    def test_daylight_editor_keys_are_compiler_only_and_default_to_no_light(self):
+        fgd = (Path(__file__).resolve().parents[1]/'game.fgd').read_text()
+        for key in ('_sunlight','_sunlight_color','_sun_mangle','_sunlight_penumbra','_sunlight2','_sunlight2_color'):
+            self.assertIn(key+'(',fgd)
+        self.assertIn('_sunlight(integer) : "Baked directional sunlight brightness" : 0',fgd)
+        self.assertIn('_sunlight2(integer) : "Baked upper-hemisphere skylight brightness" : 0',fgd)
 
     def test_selected_map_build_preserves_original_source_and_receipt(self):
         baseline = self.source.read_bytes()
