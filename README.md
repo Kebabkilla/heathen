@@ -463,3 +463,11 @@ regenerated assets during staging, and provides explicit sunny/stormy preview
 configs. The user's local map will choose sunny after visual acceptance. No local
 map geometry or normal launch defaults are silently replaced. Brown-earth ground
 variants and a small sealed exterior blockout are next.
+
+
+[Sky preview correction](doc/sky-preview-corrections.md): restore cached legacy
+face pixels when switching a shared cubemap; optional `--smooth` v2 dome exports
+remove ordered horizon stipple and soften source edges without altering originals
+or wall/model filtering. V1 remains reproducible. Background comparison is static;
+procedural wind/parallax must be explicitly enabled and is not animation of the
+painted PNG. The user's sky is not accepted yet; brown-earth/exteriors remain next.

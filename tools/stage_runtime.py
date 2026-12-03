@@ -29,7 +29,8 @@ from static_model import (registered_pilot, generate_fallback, generate_starter_
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_CONFIGS = ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg',
-                   'heathen-perf-on.cfg', 'heathen-perf-off.cfg', 'heathen-sky-preview.cfg', 'heathen-sky-sunny.cfg', 'heathen-sky-stormy.cfg', 'q2pro.menu')
+                   'heathen-perf-on.cfg', 'heathen-perf-off.cfg', 'heathen-sky-preview.cfg', 'heathen-sky-sunny.cfg', 'heathen-sky-stormy.cfg',
+                   'heathen-sky-sunny-v2.cfg', 'heathen-sky-stormy-v2.cfg', 'q2pro.menu')
 # The host uses one fixed local server port. Each client chooses an ephemeral
 # source port, so two clients do not compete for a client socket binding.
 _LAUNCH_PREFIX = ('@echo off\r\n'

@@ -656,3 +656,17 @@ first, then local worldspawn persistence after acceptance; no remote geometry
 replacement or sunlight claim. Next: original low-repetition brown-earth texture
 set, then a small sealed exterior blockout in TrenchBroom/ericw -q2bsp. Exact
 [workflow and verification](sunny-stormy-sky.md).
+
+
+### Sky correction after first Windows audition
+
+The user saw no cube seams, but rejected excessive pixelation, horizon dots,
+stationary appearance and unchanged sunny/stormy selection. No final sky acceptance
+is inferred. Fix the shared default-cubemap image-cache upload bug on explicit
+sky selections. Add optional versioned smooth sampling/continuous horizon blend,
+with intermediate colors only in sky exports; retain original PNGs, reproducible
+v1 assets and all wall/model filtering. Clarify TrenchBroom worldspawn/SURF_SKY vs
+engine projection, and distinguish static authored background from explicitly
+enabled procedural wind/parallax. Do not rebuild geometry, alter lighting or ask
+for a guest to diagnose this. Ground/exteriors follow the corrected visual check.
+See [correction workflow](sky-preview-corrections.md).
