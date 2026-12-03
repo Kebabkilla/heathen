@@ -137,3 +137,7 @@
 
 // character_preview play/pause/rewind controls only a local 24 FPS clip audition.
 // Multi-frame test exports still add no server/map entity or gameplay root motion.
+
+// Authored cloud-dome exports use the existing worldspawn sky basename/SURF_SKY.
+// heathen_sunny_v1 / heathen_stormy_v1 are local registered art, not map entities.
+// See doc/sunny-stormy-sky.md; keep the sky brush shell sealed and solid.

@@ -1,5 +1,9 @@
 # Seamless sky foundation and animated parallax preview
 
+> **Current user exports are square cloud artwork, not panoramas.** Use
+> [sunny/stormy cloud-dome integration](sunny-stormy-sky.md) for those two files.
+> The strict panorama route below remains for genuine 2:1 spherical artwork.
+
 This replaces the limitations of the repeated-square study, not your sky artwork.
 The [Material Maker 1.8 art walkthrough](sky-art.md) remains the starting point.
 No sky image, palette or map is silently replaced by this development slice.

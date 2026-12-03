@@ -23,12 +23,13 @@ from character_preview import load_preview, SLOT as CHARACTER_PREVIEW_SLOT
 from import_texture import registered_imports
 from import_sky_study import registered_skies
 from import_sky_panorama import registered_panorama_skies
+from import_sky_dome import registered_domes
 from static_model import (registered_pilot, generate_fallback, generate_starter_axe,
                           generate_loot_bag, generate_starter_shield, SLOT)
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_CONFIGS = ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg',
-                   'heathen-perf-on.cfg', 'heathen-perf-off.cfg', 'heathen-sky-preview.cfg', 'q2pro.menu')
+                   'heathen-perf-on.cfg', 'heathen-perf-off.cfg', 'heathen-sky-preview.cfg', 'heathen-sky-sunny.cfg', 'heathen-sky-stormy.cfg', 'q2pro.menu')
 # The host uses one fixed local server port. Each client chooses an ephemeral
 # source port, so two clients do not compete for a client socket binding.
 _LAUNCH_PREFIX = ('@echo off\r\n'
@@ -117,6 +118,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test', characte
     imports = registered_imports(root / 'mygame')
     skies = registered_skies(root / 'mygame')
     panorama_skies = registered_panorama_skies(root / 'mygame')
+    dome_skies = registered_domes(root / 'mygame')
     sword = registered_pilot(root / 'mygame')
     character = load_preview(character_preview) if character_preview is not None else None
 
@@ -164,7 +166,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test', characte
             collection.mkdir(parents=True, exist_ok=True)
             for filename, data in imported_files.items():
                 (collection / filename).write_bytes(data)
-        for sky, sky_files in skies + panorama_skies:
+        for sky, sky_files in skies + panorama_skies + dome_skies:
             environment = game / 'env'
             environment.mkdir(parents=True, exist_ok=True)
             for filename, data in sky_files.items():
@@ -190,6 +192,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test', characte
                     'imported_textures': [receipt for receipt, _ in imports],
                     'sky_studies': [receipt for receipt, _ in skies],
                     'panorama_skies': [receipt for receipt, _ in panorama_skies],
+                    'dome_skies': [receipt for receipt, _ in dome_skies],
                     'sword_pilot': sword[0] if sword else None,
                     'character_preview': character[0] if character else None,
                     'files': files}
@@ -202,6 +205,7 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test', characte
     print('Registered imported textures:', len(imports))
     print('Registered sky studies:', len(skies))
     print('Registered panorama skies:', len(panorama_skies))
+    print('Registered cloud domes:', len(dome_skies))
     print('Character preview:', 'LOCAL TEST ONLY' if character else 'excluded (default)')
     print('Loot asset: original generated bag placeholder')
     print('Axe asset: original generated starter placeholder')
