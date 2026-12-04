@@ -14,6 +14,15 @@ inspected. This selects the source version, not in-game ground acceptance.
 The audit tool checks repeat/joins without generating or recoloring artwork.
 No renderer, terrain, movement, palette or map-generation changes are needed.
 
+## Next renderer step: less obvious repetition
+
+The material-loading issue was corrected by reapplying the floor material in
+TrenchBroom. The user confirms the texture is present but wants finer grain and
+less uniform/cartoonish repetition; appearance is not accepted as final.
+For the new default-off GLSL preview and a parallel own-photo workflow, see
+[anti-repetition ground](ground-antitile.md). Keep the darker v1 as the source and
+fallback. That preview does not require reauthoring or replacing this PNG.
+
 ## 1. Make just the base tile in Material Maker 1.8
 
 Target: **128x128 opaque base color**, restrained warm brown, little directional

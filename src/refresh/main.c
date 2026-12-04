@@ -76,6 +76,10 @@ cvar_t *gl_heathen_cloudspeed;
 cvar_t *gl_heathen_cloudheight;
 cvar_t *gl_heathen_skyanim;
 cvar_t *gl_heathen_skyscale;
+cvar_t *gl_heathen_ground;
+cvar_t *gl_heathen_groundtexture;
+cvar_t *gl_heathen_groundscale;
+cvar_t *gl_heathen_groundmacro;
 cvar_t *gl_draworder;
 cvar_t *gl_showtris;
 cvar_t *gl_showorigins;
@@ -1130,6 +1134,11 @@ static void GL_Register(void)
     gl_heathen_cloudheight = Cvar_Get("gl_heathen_cloudheight", "2048", 0);
     gl_heathen_skyanim = Cvar_Get("gl_heathen_skyanim", "0", 0);
     gl_heathen_skyscale = Cvar_Get("gl_heathen_skyscale", "1", 0);
+    // Explicit local preview only; never alter every wall texture by default.
+    gl_heathen_ground = Cvar_Get("gl_heathen_ground", "0", 0);
+    gl_heathen_groundtexture = Cvar_Get("gl_heathen_groundtexture", "", 0);
+    gl_heathen_groundscale = Cvar_Get("gl_heathen_groundscale", "0.5", 0);
+    gl_heathen_groundmacro = Cvar_Get("gl_heathen_groundmacro", "0.12", 0);
     gl_draworder = Cvar_Get("gl_draworder", "1", 0);
     gl_showtris = Cvar_Get("gl_showtris", "0", CVAR_CHEAT);
     gl_showorigins = Cvar_Get("gl_showorigins", "0", CVAR_CHEAT);

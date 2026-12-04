@@ -232,7 +232,8 @@ class SkyCloudTests(unittest.TestCase):
         self.assertIn('if (u_heathen_sky.x <= 0.0) return color;', shader)
         self.assertIn('precision highp float;', shader)
         uniforms = extract_function(shader, 'static void shader_setup_3d(')
-        self.assertEqual(uniforms.count('isfinite(gl_heathen_'), 4)
+        for name in ('clouds', 'cloudspeed', 'cloudheight', 'skyscale'):
+            self.assertEqual(uniforms.count('isfinite(gl_heathen_' + name + '->value)'), 1)
         for filename in ('heathen-test.cfg', 'heathen-client-test.cfg'):
             self.assertNotIn('gl_heathen_clouds', (ROOT / 'mygame' / filename).read_text())
         # At the same look direction, moving translates finite-plane coordinates;

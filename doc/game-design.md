@@ -840,3 +840,24 @@ source repaint, palette or engine change. The actual editable graph was not
 supplied, and in-game floor-patch appearance remains pending. The ground guide
 now records the darker instructed recipe, source hash and exact next local
 import/test steps. No binary/source image is committed.
+
+
+### Opt-in anti-repetition ground prototype
+
+After fixing the floor material assignment, the user confirms earth is present
+but requests less uniform/cartoonish repetition and finer features, and is
+experimenting with their own ground photographs. Add default-off GLSL sampling
+for one exact material name on opaque upward static-world surfaces only. Four
+smoothly blended offset/quarter-turn samples, explicit rotated mip gradients,
+world XY projection and bounded broad value variation disrupt obvious repeats.
+No mirrored sampling, source repaint, palette, sky, character, crate, gameplay
+or collision changes. Original UV rendering remains the immediate rollback.
+
+The first preview selects `imported/earth_base_v1` only through an explicit cfg;
+newly staged runtimes include but do not auto-execute it. Photos use separate
+versioned imports, diffuse/even lighting, self-tileable edits and area-downsampled
+128px exports; keep original camera files. This cannot create missing image
+detail, guarantee zero repetition, or compensate for baked photo shadows. Four
+texture reads and blend softening need visual/performance acceptance on Windows.
+See [ground prototype](ground-antitile.md) for exact update/A-B/rollback commands.
+Diagonal static-prop collision is a noted separate future milestone.
