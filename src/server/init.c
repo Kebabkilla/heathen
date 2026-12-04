@@ -480,6 +480,8 @@ void SV_InitGame(unsigned mvd_spawn)
         SV_MvdPostInit();
     }
 
+    // Hull choice follows protocol extensions even with the original game ABI.
+    svs.pmp.extended = svs.csr.extended;
     if (svs.csr.extended && IS_NEW_GAME_API)
         PmoveEnableExt(&svs.pmp);
 

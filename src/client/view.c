@@ -315,8 +315,9 @@ void V_ClearCharacterPreview(void)
 static void V_CharacterPreview_f(void)
 {
     vec3_t forward, end, down;
-    const vec3_t mins = { -16, -16, -24 };
-    const vec3_t maxs = { 16, 16, 32 };
+    float half_width = PM_PlayerHalfWidth(cl.pmp.extended);
+    const vec3_t mins = { -half_width, -half_width, -24 };
+    const vec3_t maxs = { half_width, half_width, 32 };
     trace_t trace;
 
     if (Cmd_Argc() == 2 && !strcmp(Cmd_Argv(1), "clear")) {

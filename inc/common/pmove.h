@@ -29,6 +29,8 @@ Common between server and client so prediction matches
 */
 
 typedef struct {
+    // Protocol extensions v1+; independent of game ABI/coordinate precision.
+    bool        extended;
     bool        qwmode;
     bool        airaccelerate;
     bool        strafehack;

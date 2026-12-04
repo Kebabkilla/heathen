@@ -93,7 +93,7 @@ void SP_CreateCoopSpots(edict_t *self)
     }
 }
 
-/*QUAKED info_player_start (1 0 0) (-16 -16 -24) (16 16 32)
+/*QUAKED info_player_start (1 0 0) (-12 -12 -24) (12 12 32)
 The normal starting point for a level.
 */
 void SP_info_player_start(edict_t *self)
@@ -107,7 +107,7 @@ void SP_info_player_start(edict_t *self)
     }
 }
 
-/*QUAKED info_player_deathmatch (1 0 1) (-16 -16 -24) (16 16 32)
+/*QUAKED info_player_deathmatch (1 0 1) (-12 -12 -24) (12 12 32)
 potential spawning position for deathmatch games
 */
 void SP_info_player_deathmatch(edict_t *self)
@@ -119,7 +119,7 @@ void SP_info_player_deathmatch(edict_t *self)
     SP_misc_teleporter_dest(self);
 }
 
-/*QUAKED info_player_coop (1 0 1) (-16 -16 -24) (16 16 32)
+/*QUAKED info_player_coop (1 0 1) (-12 -12 -24) (12 12 32)
 potential spawning position for coop games
 */
 
@@ -150,7 +150,7 @@ void SP_info_player_coop(edict_t *self)
     }
 }
 
-/*QUAKED info_player_intermission (1 0 1) (-16 -16 -24) (16 16 32)
+/*QUAKED info_player_intermission (1 0 1) (-12 -12 -24) (12 12 32)
 The deathmatch intermission point will be at one of these
 Use 'angles' instead of 'angle', so you can set pitch or roll as well as yaw.  'pitch yaw roll'
 */
@@ -1043,8 +1043,9 @@ a deathmatch.
 static void PutClientInServer(edict_t *ent)
 {
     char    userinfo[MAX_INFO_STRING];
-    vec3_t  mins = { -16, -16, -24};
-    vec3_t  maxs = {16, 16, 32};
+    float   half_width = G_PlayerHalfWidth();
+    vec3_t  mins = { -half_width, -half_width, -24};
+    vec3_t  maxs = {half_width, half_width, 32};
     int     index;
     vec3_t  spawn_origin, spawn_angles;
     gclient_t   *client;

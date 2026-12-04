@@ -1098,6 +1098,10 @@ void ReadLevel(const char *filename)
 
         // Restore the crate's visual extension from its saved collider height.
         G_RestoreCrateScale(ent);
+        // Migrate saved player XY bounds before collision links/solid packing.
+        // Do not change corpse/monster/prop hulls or any saved vertical bounds.
+        if (entnum > 0 && entnum <= game.maxclients && ent->solid == SOLID_BBOX)
+            G_SetPlayerHorizontalBounds(ent);
         // let the server rebuild world links for this ent
         memset(&ent->area, 0, sizeof(ent->area));
         gi.linkentity(ent);
