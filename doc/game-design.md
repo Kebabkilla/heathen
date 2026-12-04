@@ -879,3 +879,15 @@ fallback become .75. No wildcard/prefix selection, source upscale, palette,
 photo, sky, character, prop or collision changes. Existing runtimes can add a
 single exec line without replacing their local controls/host config. See
 [dirt_2 comparison](dirt-2-test.md) for native import/editor/compile/copy steps.
+
+
+### dirt_2 ground appearance accepted
+
+The user confirms the new dirt_2 looks much better with anti-repetition enabled
+and likes the texture a lot (screenshots 180–181). Preserve the native 64px source,
+enabled effect, accepted .75 scale and unchanged .12 macro preset. Do not replace
+it with photos or keep retuning the accepted look unsolicited. Original earth v1
+remains available. This is local visual acceptance, not a new remote-co-op,
+quantitative performance, motion-shimmer or independent startup test claim.
+The next identified technical milestone is angled static-prop collision before
+detailed exterior prop placement; accepted sky and character remain untouched.

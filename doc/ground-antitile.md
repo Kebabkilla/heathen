@@ -225,8 +225,8 @@ shared-cell continuity at positive/negative boundaries, bounded normalized
 weights, disrupted unit-tile repetition, orientation-preserving quarter turns,
 gradient lengths and macro bounds. They are not GPU image-quality tests.
 The user subsequently reported the base ground effect working well at .75.
-New dirt_2 appearance, motion/performance and photo quality still require local
-checks; do not infer those results solely from static screenshots. No whole map, movement prediction or collision changes.
+The user subsequently also accepted dirt_2 with the effect on (screenshots
+180–181). Motion/performance and photo quality still require their own checks; do not infer those results solely from static screenshots. No whole map, movement prediction or collision changes.
 
 Verification executed for this milestone: standard SDL/TGA engine + game build
 passed; **281 tests run, 280 passed, one optional Blender skip**. The full suite
@@ -243,3 +243,8 @@ The accepted-.75/default-startup/dirt_2 follow-up passed the engine build and
 and glslang available. Native 64px dirt_2 receipt/WAL/TGA validation passed and
 its TGA RGB pixels equal the supplied PNG exactly. These files are regenerable,
 ignored local outputs, not committed art or a Windows acceptance claim.
+
+
+Latest visual checkpoint: the user likes `dirt_2` with this effect enabled,
+at the previously accepted .75 scale. Keep that look/settings rather than
+continuing speculative source or shader tuning. See [dirt_2 acceptance](dirt-2-test.md#windows-visual-acceptance).

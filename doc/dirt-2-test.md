@@ -11,7 +11,7 @@ The supplied `dirt_2.png` is **64x64, opaque**, with 328 distinct RGB colors.
 Do not silently upscale it to 128 or claim it has more pixels than earth v1.
 It looks lower-contrast/more finely varied than the first earth sample, which
 is promising for less camouflage-like soil. It may also look softer after
-blending; its actual in-game appearance is not yet accepted.
+blending; the user subsequently accepted its in-game appearance (see acceptance below).
 
 Source SHA-256:
 
@@ -183,4 +183,23 @@ exclusions, accepted .75 nonfinite fallback, config default execution from both
 isolated launch paths, and staging inclusion. Existing shader generation/link,
 continuity/rotation/mip-gradient and import tests remain in place. The PNG was
 inspected/imported locally without changing its source bytes. No generated asset
-is committed; dirt_2's Windows editor/game appearance is pending.
+is committed. Windows runtime appearance is now accepted as recorded below;
+no new editor-specific, remote co-op, frame-rate or motion-shimmer result is
+inferred solely from screenshots.
+
+
+## Windows visual acceptance
+
+The user confirms `dirt_2` looks much better with the anti-repetition effect on
+and likes the texture a lot (screenshots 180–181). Together with the earlier
+explicit scale-.75 acceptance, this establishes the selected ground look:
+`imported/dirt_2`, ground rendering enabled, scale **0.75**, existing preset macro
+strength **0.12** unchanged. Preserve the native 64px source and current settings;
+do not retune, replace with a photo or regenerate it without a new request.
+The previous earth_base_v1 remains available rather than being overwritten.
+
+The default-startup path is implemented/tested, but these images alone do not
+establish a separate restart test or quantitative performance/motion acceptance.
+Crate art, character, sky and collision remain unchanged. Angled static-prop
+collision is the next previously identified technical milestone before detailed
+exterior prop placement, separate from this accepted ground appearance.
