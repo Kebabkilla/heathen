@@ -606,6 +606,9 @@ void G_UpdateSentinels(void);
 void G_ResetSentinel(edict_t *ent);
 void G_ClearSentinels(edict_t *ent);
 void G_SentinelEncounter(edict_t *ent, bool clear);
+// Authored sentinel is hidden/nonsolid until a target activates it.
+#define SF_SENTINEL_DORMANT 1
+void G_ActivateSentinel(edict_t *self, edict_t *other, edict_t *activator);
 void SP_monster_heathen_sentinel(edict_t *ent);
 void G_StartSwordPractice(edict_t *ent);
 void G_StopSwordPractice(edict_t *ent);

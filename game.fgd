@@ -73,6 +73,19 @@
 @PointClass size(-16 -16 -24, 16 16 32) color(208 64 48) = monster_heathen_sentinel : "Hostile sentinel (150 HP)"
 [
     angle(integer) : "Initial facing yaw (degrees)" : 0
+    targetname(string) : "Activation name (required when dormant)"
+    spawnflags(flags) =
+    [
+        1 : "Start dormant (hidden; activate by target)" : 0
+    ]
+]
+
+// Native repeatable volume; default silent/no message avoids retail sounds.
+// Use wait 1 with dormant sentinel targets to retry safe activation if occupied.
+@SolidClass color(192 96 255) = trigger_multiple : "Repeatable target activation volume"
+[
+    target(string) : "Target entity name"
+    wait(string) : "Seconds between activations" : "1"
 ]
 
 // MOUSE2/+use drives server frontal sword defense: hold to block, fresh raise

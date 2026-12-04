@@ -230,3 +230,12 @@ with sanitizer-enabled harnesses and real QBSP/VIS enabled. The focused exterior
 checks were repeated after the final read-only hash-comparison adjustment and
 passed. `ninja -C build` and `git diff --check` passed before committing. No
 Windows rendering or play-feel result is claimed from these checks.
+
+## User acceptance and follow-up
+
+The user reports “everything is fine” and then asks to continue. PR #32 is
+merged following that acceptance. This quiet map is retained unchanged. The
+next independent [authored encounter variant](authored-encounter.md) adds a
+single upper-clearing guard on a **different map name**, without replacing this
+slice or changing its accepted appearance/contact. The reported local result
+does not establish comprehensive save/load, performance or remote acceptance.
