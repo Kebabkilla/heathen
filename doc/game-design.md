@@ -975,3 +975,17 @@ acceptance. The immediate follow-up is map-only delivery tooling: shared build
 receipt validation and atomic installation into the existing runtime, with a
 read-only check mode. It never changes gameplay, art/configs or runtime binaries.
 See [complete Windows commands and failure recovery](verified-map-install.md).
+
+### Verified delivery merged; independent sheltered exploration route
+
+PR #34 (atomic receipt-verified map installation) is merged under the user's
+explicit next-PR authorization. Continued development adds a new independent
+`tpp_exploration.map`: the accepted encounter's original world brushes/entities
+plus 22 original brushes forming a sheltered third approach and raised eastern
+viewpoint. Only this variant widens its one activation volume to include the
+third landing; it still wakes the same single guard. No accepted map is edited,
+no encounter reward/gate/quest/resource/class policy is added, and no art,
+camera, collision or damage tuning changes. See [complete exploration update,
+verified install and route commands](exploration-slice.md). New sheltered-space
+camera/readability and local route feel remain a visual acceptance boundary;
+future final art and class-tree values remain user-authored decisions.
