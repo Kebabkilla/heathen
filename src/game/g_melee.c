@@ -197,8 +197,12 @@ static int MeleeTest_Sample(edict_t *ent, const vec3_t eye, const vec3_t forward
                  hits[i].trace.plane.normal,
                  weapon->damage,
                  0, 0, MOD_HIT);
-        if (target->inuse && target->health < old_health)
+        if (target->inuse && target->health < old_health) {
+            // Native transient event: no saved timer, damage prediction or shell
+            // flags that could overwrite the sentinel's windup/stagger cues.
+            target->s.event = EV_HEATHEN_MELEE_HIT;
             MeleeTest_Push(target, eye);
+        }
         gi.cprintf(ent, PRINT_HIGH, "MELEE target=%d hp=%d\n", number,
                    target->inuse ? target->health : 0);
         if (ent->client && G_MeleeEquipped(ent->client->sword_selection)) {

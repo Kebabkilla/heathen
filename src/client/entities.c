@@ -23,6 +23,7 @@ extern qhandle_t cl_mod_powerscreen;
 extern qhandle_t cl_mod_laser;
 extern qhandle_t cl_mod_dmspot;
 extern qhandle_t cl_img_flare;
+extern int r_numentities; // Read-only capacity check for optional melee cosmetics.
 
 /*
 =========================================================================
@@ -43,6 +44,8 @@ static inline bool entity_is_optimized(const centity_state_t *state)
 static inline void
 entity_update_new(centity_t *ent, const centity_state_t *state, const vec_t *origin)
 {
+    ent->melee_samples = 0;
+    ent->melee_flash_until = 0;
     ent->trailcount = 1024;     // for diminishing rocket / grenade trails
     ent->flashlightfrac = 1.0f;
 
@@ -93,6 +96,8 @@ entity_update_old(centity_t *ent, const centity_state_t *state, const vec_t *ori
         || fabsf(origin[2] - ent->current.origin[2]) > 512
         || cl_nolerp->integer == 1) {
         // some data changes will force no lerping
+        ent->melee_samples = 0;
+        ent->melee_flash_until = 0;
         ent->trailcount = 1024;     // for diminishing rocket / grenade trails
         ent->flashlightfrac = 1.0f;
 
@@ -191,7 +196,7 @@ static void parse_entity_update(const centity_state_t *state)
 // an entity has just been parsed that has an event value
 static void parse_entity_event(int number)
 {
-    const centity_t *cent = &cl_entities[number];
+    centity_t *cent = &cl_entities[number];
 
     if (CL_FRAMESYNC) {
         // EF_TELEPORTER acts like an event, but is not cleared each frame
@@ -211,6 +216,10 @@ static void parse_entity_event(int number)
 #endif
 
     switch (cent->current.event) {
+    case EV_HEATHEN_MELEE_HIT:
+        if (!strcmp(cl.gamedir, "mygame"))
+            cent->melee_flash_until = (int64_t)cl.time + 150;
+        break;
     case EV_ITEM_RESPAWN:
         S_StartSound(NULL, number, CHAN_WEAPON, S_RegisterSound("items/respawn1.wav"), 1, ATTN_IDLE, 0);
         CL_ItemRespawnParticles(cent->current.origin);
@@ -803,6 +812,95 @@ static int CL_SetupHeldSword(entity_t *draw, const centity_state_t *state)
     return number;
 }
 
+// A short blade-following afterimage, never a damage trace or hit claim. Uses
+// the final hand-attached draw transform and actual fixed-slot model bounds.
+static void CL_AddMeleeSwoosh(const entity_t *draw, const centity_state_t *state,
+                             centity_t *cent, int owner, float alpha, int *budget)
+{
+    vec3_t mins, maxs, up, tip, mid;
+    float scale = draw->scale > 0 ? draw->scale : 1;
+    int count = cent->melee_samples;
+
+    if (owner <= 0 || owner > MAX_CLIENTS || !isfinite(alpha) || alpha <= 0 ||
+        strcmp(cl.gamedir, "mygame") || state->frame != 1 ||
+        state->modelindex <= 0 || state->modelindex >= cl.csr.max_models ||
+        (Q_strcasecmp(cl.configstrings[cl.csr.models + state->modelindex], "models/heathen_sword/model.md2") &&
+         Q_strcasecmp(cl.configstrings[cl.csr.models + state->modelindex], "models/heathen_axe/model.md2")) ||
+        !R_ModelBounds(draw->model, mins, maxs) || !isfinite(maxs[2]) ||
+        maxs[2] < 8 || maxs[2] > 96 || !isfinite(scale) || scale > 4) {
+        cent->melee_samples = 0;
+        return;
+    }
+    AngleVectors(draw->angles, NULL, NULL, up);
+    VectorMA(draw->origin, maxs[2] * scale * .95f, up, tip);
+    VectorMA(draw->origin, maxs[2] * scale * .45f, up, mid);
+    for (int i = 0; i < 3; i++) {
+        if (!isfinite(tip[i]) || !isfinite(mid[i])) {
+            cent->melee_samples = 0;
+            return;
+        }
+    }
+    if (count && ((int64_t)cl.time - cent->melee_times[0] < 0 ||
+                  (int64_t)cl.time - cent->melee_times[0] > 100 ||
+                  DistanceSquared(tip, cent->melee_tips[0]) > 48 * 48))
+        count = 0;
+    // Decimate independently of render FPS. Never append twice for one time.
+    if (!count || (int64_t)cl.time - cent->melee_times[0] >= 12) {
+        count = min(count + 1, q_countof(cent->melee_times));
+        for (int i = count - 1; i > 0; i--) {
+            VectorCopy(cent->melee_tips[i - 1], cent->melee_tips[i]);
+            VectorCopy(cent->melee_mids[i - 1], cent->melee_mids[i]);
+            cent->melee_times[i] = cent->melee_times[i - 1];
+        }
+        VectorCopy(tip, cent->melee_tips[0]);
+        VectorCopy(mid, cent->melee_mids[0]);
+        cent->melee_times[0] = cl.time;
+    }
+    cent->melee_samples = count;
+    for (int i = 1; i < count && *budget >= 2; i++) {
+        int64_t age = (int64_t)cl.time - cent->melee_times[i];
+        entity_t beam = { 0 };
+
+        if (age < 0 || age >= 90)
+            break;
+        if (DistanceSquared(cent->melee_tips[i - 1], cent->melee_tips[i]) < .01f)
+            continue;
+        // Leave ample room for actual models and other effects under load.
+        if (r_numentities >= MAX_ENTITIES - 128)
+            break;
+        beam.flags = RF_BEAM | RF_TRANSLUCENT;
+        beam.skinnum = -1;
+        beam.rgba.u32 = MakeColor(205, 230, 255, 255);
+        beam.alpha = .55f * Q_clipf(alpha, 0, 1) * (1 - age / 90.0f);
+        beam.frame = 2;
+        VectorCopy(cent->melee_tips[i - 1], beam.origin);
+        VectorCopy(cent->melee_tips[i], beam.oldorigin);
+        V_AddEntity(&beam);
+        beam.alpha *= .5f;
+        beam.frame = 1;
+        VectorCopy(cent->melee_mids[i - 1], beam.origin);
+        VectorCopy(cent->melee_mids[i], beam.oldorigin);
+        V_AddEntity(&beam);
+        *budget -= 2;
+    }
+}
+
+// Keep normal lighting and sentinel state cues; only overlay a short white shell.
+static void CL_AddMeleeHitFlash(const entity_t *draw, const centity_t *cent, float alpha)
+{
+    int64_t remaining = cent->melee_flash_until - (int64_t)cl.time;
+    entity_t flash;
+
+    if (strcmp(cl.gamedir, "mygame") || remaining <= 0 || remaining > 150 ||
+        !draw->model || !isfinite(alpha) || alpha <= 0 ||
+        r_numentities >= MAX_ENTITIES - 64)
+        return;
+    flash = *draw;
+    flash.flags = RF_TRANSLUCENT | RF_SHELL_RED | RF_SHELL_GREEN | RF_SHELL_BLUE;
+    flash.alpha = .55f * Q_clipf(alpha, 0, 1) * remaining / 150.0f;
+    V_AddEntity(&flash);
+}
+
 static void CL_AddPacketEntities(void)
 {
     entity_t                ent;
@@ -815,6 +913,7 @@ static void CL_AddPacketEntities(void)
     const clientinfo_t      *ci;
     unsigned int            effects, renderfx;
     bool                    has_alpha, has_trail;
+    int                     swoosh_budget = 96;
     float                   custom_alpha;
     uint64_t                custom_flags;
 
@@ -1182,6 +1281,9 @@ static void CL_AddPacketEntities(void)
                 CL_CacheSwordOwner(&ent, s1->number);
             V_AddEntity(&ent);
         }
+
+        CL_AddMeleeSwoosh(&ent, s1, cent, sword_owner, custom_alpha, &swoosh_budget);
+        CL_AddMeleeHitFlash(&ent, cent, custom_alpha);
 
         // color shells generate a separate entity for the main model
         if (effects & EF_COLOR_SHELL) {

@@ -358,7 +358,10 @@ static void SwordGuard_Bash(edict_t *ent)
         gi.centerprintf(ent, "SHIELD BASH - missed or blocked.\n");
         return;
     }
+    int old_health = target->health;
     T_Damage(target, ent, ent, forward, hit.endpos, hit.plane.normal, 10, 0, 0, MOD_HIT);
+    if (target->inuse && target->health < old_health)
+        target->s.event = EV_HEATHEN_MELEE_HIT;
     if (target->inuse && target->health > 0) {
         target->sentinel.phase = SENTINEL_STAGGER;
         target->sentinel.phase_frame = max(target->sentinel.phase_frame, level.framenum + 10);

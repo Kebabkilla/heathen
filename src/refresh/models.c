@@ -1691,6 +1691,18 @@ int R_ModelFrameCount(qhandle_t handle)
     return model->type == MOD_ALIAS ? model->numframes : 0;
 }
 
+bool R_ModelBounds(qhandle_t handle, vec3_t mins, vec3_t maxs)
+{
+    if (handle <= 0 || handle > r_numModels)
+        return false;
+    const model_t *model = &r_models[handle - 1];
+    if (model->type != MOD_ALIAS || model->numframes < 1 || !model->frames)
+        return false;
+    VectorCopy(model->frames[0].bounds[0], mins);
+    VectorCopy(model->frames[0].bounds[1], maxs);
+    return true;
+}
+
 void MOD_Init(void)
 {
     Q_assert(!r_numModels);

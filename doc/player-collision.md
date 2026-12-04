@@ -178,3 +178,11 @@ Verification result for this milestone: **297 tests, 296 passed, one optional
 Blender skip**, with ASan/UBSan-enabled harnesses and real QBSP enabled. Full
 Ninja engine/game builds passed with both original and new game APIs; the local
 build configuration was returned to its original API setting afterward.
+
+## Subsequent local feedback
+
+The user accepts the player contact/model at this stage, including tolerable
+slight placeholder-mesh overlap (screenshots 187–189). Do not reduce player XY
+again. The next requested slice is only a tiny crate-hull inset plus blade swoosh
+and server-confirmed enemy flash. See [combat readability update](melee-feedback.md)
+for the latest complete commands; the player footprint remains 24x24.

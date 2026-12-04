@@ -153,7 +153,8 @@
 
 // Local original mesh import required: tools/import_crate.py. Base size 32 units.
 // Default box is conservative at non-right yaw. Opt-in compiled hull follows yaw.
-// build_test_map.py bakes matching native BSP collision; source map is unchanged.
+// build_test_map.py bakes native BSP collision with a .5-unit XY inset per side.
+// Top/bottom height and source map are unchanged; rebuild BSP after hull updates.
 // spawnflags bit 1 is reserved for its generated output; never set it by hand.
 @PointClass size(-16 -16 0, 16 16 32) color(160 112 64) model({ "path": ":models/heathen_crate/model.md2", "scale": [ crate_scale, 1 ] }) = misc_heathen_crate : "Original static wooden crate (32 units)"
 [
@@ -175,3 +176,6 @@
         "4" : "4 - 128 units"
     ]
 ]
+
+// Melee swing swoosh is client-only; transient enemy hit flash follows server HP loss.
+// No new map key or damage authority is attached to either cosmetic effect.

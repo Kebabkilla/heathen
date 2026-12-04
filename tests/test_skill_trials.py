@@ -123,6 +123,7 @@ int main(void) {
  edict_t *e=prepare_bash();clients[0].buttons|=BUTTON_ATTACK;
  bash_ticks(2);assert(!enemy_damage);bash_ticks(1);
  assert(enemy_damage==1 && e->health==140 && edicts[1].health==100);
+ assert(e->s.event==EV_HEATHEN_MELEE_HIT);
  assert(e->sentinel.phase==SENTINEL_STAGGER && e->sentinel.phase_frame==113);
  assert(!clients[0].sword_guard.bash_window_until && clients[0].sword_guard.bash_until==107);
  clients[0].buttons=0;G_RecordSwordGuard(&edicts[1]);
@@ -155,6 +156,7 @@ int main(void) {
   if(reason==11)clients[0].ps.pmove.pm_flags=PMF_TIME_TELEPORT;
   if(reason==12)clients[0].pers.character.class_id=2;
   bash_ticks(3);assert(!enemy_damage && e->health==150 && edicts[2].health==100);
+  assert(e->s.event!=EV_HEATHEN_MELEE_HIT);
  }
  prepare_bash();clients[0].sword_guard.bash_attack_released=false;clients[0].buttons|=BUTTON_ATTACK;
  bash_ticks(3);assert(!enemy_damage); // Pre-held attack cannot bank a bash.
