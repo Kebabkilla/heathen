@@ -161,3 +161,14 @@ single-guard assertions, map installer and all existing regressions passed.
 Full Ninja engine/game build and final `ninja -C build` passed, as did
 `git diff --check`. No generated BSP, art, toolchain or build directory is
 committed. This result is not a Windows visual/camera acceptance claim.
+
+## User acceptance and next playable-loop step
+
+The user reports “it's all fine” with screenshot 190 and requests an explanation
+of the plan and continued implementation. PR #35 is merged following acceptance.
+Preserve this map's local route/camera presentation. The next
+[camp storage foundation](camp-storage.md) adds one empty shared chest on a
+separate integration-map name, using unchanged existing art; it does not add
+another route or replace this accepted source map. The larger sequence moves
+toward world interactions/shared quest state and the home/farm/return opening,
+not endless traversal variants or invented skill/crafting rules.

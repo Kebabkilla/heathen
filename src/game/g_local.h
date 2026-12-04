@@ -602,6 +602,8 @@ sword_defense_t G_CheckSwordGuard(edict_t *ent, const vec3_t attacker);
 void G_DropSentinelLoot(edict_t *target);
 void G_UpdateSupplies(void);
 void G_SuppliesCommand(edict_t *ent);
+void G_StorageCommand(edict_t *ent);
+void SP_misc_heathen_storage(edict_t *ent);
 void G_UpdateSentinels(void);
 void G_ResetSentinel(edict_t *ent);
 void G_ClearSentinels(edict_t *ent);
