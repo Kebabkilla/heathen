@@ -929,3 +929,20 @@ rules stay authoritative and unchanged. No new textures/models, source upload,
 resource/stat rules, shader tuning or ground/sky changes. See the complete
 [update and combined local test commands](melee-feedback.md). Visual strength,
 edge feel, save/load and live remote acceptance remain to be checked locally.
+
+### Feedback accepted; separate exterior slice
+
+The user reports that the current result is perfect and requests continued
+development. PR #31 is merged following acceptance; preserve the current crate
+inset/player footprint, blade swoosh and hit pulse. Do not infer new remote,
+performance or comprehensive save acceptance.
+
+The next isolated checkpoint returns to exterior mapping: an original editable
+`tpp_exterior.map`, not a replacement for the user's sandbox or a campaign rule.
+It combines the existing accepted dirt/sky/crate slots with simple original rock
+terraces, two broad 16-unit-step traversal routes, four co-op-ready spawn markers,
+an optional overlook and an open manual combat clearing. No new gameplay logic,
+auto enemy encounter, progression, camera or art changes. A read-only local art
+preflight avoids silently substituting missing ignored assets. See the complete
+[exterior slice update and test guide](exterior-slice.md). Local visuals, route
+feel, camera clearance and live co-op remain acceptance boundaries.
