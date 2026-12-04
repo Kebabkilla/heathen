@@ -1735,9 +1735,21 @@ static void SetCrateScale(edict_t *ent, float requested)
 
 void SP_misc_heathen_crate(edict_t *ent)
 {
+    // Bit 1 is stamped only into the disposable map copy by build_test_map.py.
+    // The matching solid/nodraw world brush supplies shared BSP collision.
+    bool baked = st.crate_collision == 1 && (ent->spawnflags & SF_CRATE_BAKED_HULL);
+
+    if (baked && !game.csr.extended) {
+        gi.error("Compiled crate hulls require g_protocol_extensions 1 before game initialization");
+        return;
+    }
+    if (st.crate_collision == 1 && !baked)
+        gi.dprintf("Crate hull not baked; using box. Compile this map with tools/build_test_map.py.\n");
+    if (baked)
+        ent->s.angles[YAW] = fmodf(ent->s.angles[YAW], 360);
     SetCrateScale(ent, st.crate_scale);
     ent->movetype = MOVETYPE_NONE;
-    ent->solid = SOLID_BBOX;
+    ent->solid = baked ? SOLID_NOT : SOLID_BBOX;
     ent->takedamage = DAMAGE_NO;
     ent->s.modelindex = gi.modelindex("models/heathen_crate/model.md2");
     gi.linkentity(ent);

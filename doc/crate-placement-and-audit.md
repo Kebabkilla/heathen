@@ -217,3 +217,10 @@ This confirms the reported local runtime issue is resolved; it does not claim
 new remote co-op or save/load acceptance. The next planned art task is the
 seamless, less repetitive brown-earth ground. The mirrored-looking sky report
 remains noted separately; no sky or character changes were made here.
+
+## Diagonal static collision follow-up
+
+For rotated crates without the oversized axis-aligned entity-box corners, see
+[Compiled diagonal prop collision](diagonal-prop-collision.md). The new mode is
+explicitly opt-in and requires a map rebuild plus updated game DLL; the accepted
+crate art/scale and ordinary mode-0 behavior remain unchanged.

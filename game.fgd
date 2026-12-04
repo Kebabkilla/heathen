@@ -151,10 +151,17 @@
 
 
 // Local original mesh import required: tools/import_crate.py. Base size 32 units.
-// Yaw rotations are supported; non-right angles use a conservative enclosing box.
+// Default box is conservative at non-right yaw. Opt-in compiled hull follows yaw.
+// build_test_map.py bakes matching native BSP collision; source map is unchanged.
+// spawnflags bit 1 is reserved for its generated output; never set it by hand.
 @PointClass size(-16 -16 0, 16 16 32) color(160 112 64) model({ "path": ":models/heathen_crate/model.md2", "scale": [ crate_scale, 1 ] }) = misc_heathen_crate : "Original static wooden crate (32 units)"
 [
-    angle(integer) : "Facing yaw (multiples of 90 give exact box collision)" : 0
+    angle(integer) : "Facing yaw (any yaw with compiled hull)" : 0
+    crate_collision(choices) : "Collision mode" : 0 =
+    [
+        0 : "Entity box (legacy/default; exact at right angles)"
+        1 : "Compiled brush hull (static; build_test_map.py required)"
+    ]
     crate_scale(choices) : "Uniform crate scale (model and collision)" : "1" =
     [
         "0.5" : "0.5 - 16 units"

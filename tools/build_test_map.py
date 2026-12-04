@@ -10,12 +10,12 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import struct
 import subprocess
 import sys
 
 from generate_blockout import generate_assets
+from prop_hulls import bake as bake_prop_hulls, VERSION as PROP_HULL_VERSION
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,7 +71,11 @@ def build_map(tools_dir, root=ROOT, map_name='tpp_test', daylight=False):
     receipt = work_dir / "build-success.json"
     receipt.unlink(missing_ok=True)
     work_map = work_dir / source.name
-    shutil.copyfile(source, work_map)
+    source_bytes = source.read_bytes()
+    compiled_bytes, hull_count = bake_prop_hulls(source_bytes)
+    work_map.write_bytes(compiled_bytes)
+    if hull_count:
+        print('Compiled static crate hulls:', hull_count, '(source unchanged)', flush=True)
     bsp = work_map.with_suffix(".bsp")
     # Do not accept output or portal/leak data from a previous compile.
     for extension in (".bsp", ".prt", ".pts", ".lin"):
@@ -100,9 +104,14 @@ def build_map(tools_dir, root=ROOT, map_name='tpp_test', daylight=False):
         check_bsp(bsp)
     build_receipt = {
         "schema": 1,
-        "map_sha256": hashlib.sha256(work_map.read_bytes()).hexdigest(),
+        "map_sha256": hashlib.sha256(source_bytes).hexdigest(),
         "bsp_sha256": hashlib.sha256(bsp.read_bytes()).hexdigest(),
     }
+    if hull_count:
+        build_receipt['prop_hulls'] = {
+            'version': PROP_HULL_VERSION, 'count': hull_count,
+            'compiled_map_sha256': hashlib.sha256(compiled_bytes).hexdigest(),
+        }
     if daylight:
         build_receipt['lighting'] = {'preset': 'daylight-v1', 'light_args': light_args}
     receipt.write_text(json.dumps(build_receipt, indent=2) + "\n", encoding="utf-8")
