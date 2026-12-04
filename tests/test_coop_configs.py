@@ -11,7 +11,7 @@ def commands(filename, stack=()):
     if filename in stack:
         raise AssertionError('Recursive exec in test config')
     if filename not in ('heathen-test.cfg', 'heathen-client-test.cfg', 'heathen-join-test.cfg',
-                        'heathen-perf-on.cfg', 'heathen-perf-off.cfg'):
+                        'heathen-perf-on.cfg', 'heathen-perf-off.cfg', 'heathen-ground-preview.cfg'):
         raise AssertionError('Unexpected config dependency: ' + filename)
     result = []
     for line in (GAME / filename).read_text().splitlines():
@@ -50,6 +50,23 @@ class CoopConfigTests(unittest.TestCase):
         source = (GAME.parent / 'src/client/main.c').read_text()
         for name in expected:
             self.assertIn('Cmd_AddMacro("' + name + '"', source)
+
+    def test_accepted_ground_preset_defaults_in_both_launch_plans_only(self):
+        preset = commands('heathen-ground-preview.cfg')
+        self.assertTrue(all(c[0] in ('set', 'echo') for c in preset))
+        expected = {
+            'gl_heathen_ground': '1',
+            'gl_heathen_groundtexture': 'imported/earth_base_v1 imported/dirt_2',
+            'gl_heathen_groundscale': '0.75',
+            'gl_heathen_groundmacro': '0.12',
+        }
+        self.assertEqual({c[1]:c[2] for c in preset if c[0]=='set'},expected)
+        for filename in ('heathen-test.cfg', 'heathen-join-test.cfg'):
+            plan = commands(filename)
+            for name,value in expected.items():
+                self.assertIn(['set',name,value],plan)
+                self.assertLess(plan.index(['set',name,value]),len(plan)-1)
+            self.assertEqual(sum(c==['set','gl_heathen_ground','1'] for c in plan),1)
 
     def test_host_starts_one_map_and_guest_only_connects(self):
         host = commands('heathen-test.cfg')

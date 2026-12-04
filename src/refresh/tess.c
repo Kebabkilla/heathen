@@ -727,6 +727,45 @@ static const image_t *GL_TextureAnimation(const mtexinfo_t *tex)
     return tex->image;
 }
 
+// Whitespace-separated exact names, never prefixes or wildcard patterns.
+static bool GL_HeathenGroundMaterial(const char *name)
+{
+    const char *list = gl_heathen_groundtexture->string;
+    size_t len = strlen(name);
+
+    if (!len)
+        return false;
+    while (*list) {
+        const char *start;
+
+        while (Q_isspace(*list))
+            list++;
+        start = list;
+        while (*list && !Q_isspace(*list))
+            list++;
+        if ((size_t)(list - start) == len && !memcmp(start, name, len))
+            return true;
+    }
+    return false;
+}
+
+// Narrow preview gate: BSP material name, not image replacement extension.
+// Dynamic selection keeps console A/B immediate without reloading the map.
+static bool GL_UseHeathenGround(const mface_t *surf)
+{
+    float normal_z = surf->plane->normal[2];
+
+    if (surf->drawflags & DSURF_PLANEBACK)
+        normal_z = -normal_z;
+    return gl_backend == &backend_shader && gl_heathen_ground->integer &&
+           glr.ent == &gl_world && !gl_lightmap->integer &&
+           normal_z >= 0.7f && !surf->texinfo->next &&
+           !surf->texinfo->image->texnum2 &&
+           !(surf->statebits & (GLS_WARP_ENABLE | GLS_SCROLL_ENABLE |
+                               GLS_ALPHATEST_ENABLE | GLS_BLEND_MASK | GLS_SKY_MASK)) &&
+           GL_HeathenGroundMaterial(surf->texinfo->name);
+}
+
 static void GL_DrawFace(const mface_t *surf)
 {
     const image_t *image = GL_TextureAnimation(surf->texinfo);
@@ -736,6 +775,9 @@ static void GL_DrawFace(const mface_t *surf)
     GLuint texnum[MAX_TMUS] = { 0 };
     glIndex_t *dst_indices;
     int i, j;
+
+    if (GL_UseHeathenGround(surf))
+        state |= GLS_HEATHEN_GROUND;
 
     texnum[TMU_TEXTURE] = image->texnum;
     if (q_likely(surf->light_m)) {

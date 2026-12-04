@@ -63,7 +63,7 @@ static void write_header(sizebuf_t *buf, glStateBits_t bits)
     }
 
     if (gl_config.ver_es) {
-        if (bits & GLS_DEFAULT_SKY) {
+        if (bits & (GLS_DEFAULT_SKY | GLS_HEATHEN_GROUND)) {
             GLSL(precision highp float;)
         } else {
             GLSL(precision mediump float;)
@@ -118,6 +118,7 @@ static void write_block(sizebuf_t *buf, glStateBits_t bits)
         vec2 u_heathen_art;
         vec4 u_vieworg;
         vec4 u_heathen_sky;
+        vec4 u_heathen_ground;
     )
     GLSF("};\n");
 }
@@ -348,7 +349,7 @@ static void write_vertex_shader(sizebuf_t *buf, glStateBits_t bits)
         GLSL(out vec4 v_color;)
     }
 
-    if (bits & GLS_FOG_HEIGHT)
+    if (bits & (GLS_FOG_HEIGHT | GLS_HEATHEN_GROUND))
         GLSL(out vec3 v_world_pos;)
 
     if (bits & GLS_DEFAULT_SKY)
@@ -373,7 +374,7 @@ static void write_vertex_shader(sizebuf_t *buf, glStateBits_t bits)
     if (!(bits & GLS_TEXTURE_REPLACE))
         GLSL(v_color = a_color;)
 
-    if (bits & GLS_FOG_HEIGHT)
+    if (bits & (GLS_FOG_HEIGHT | GLS_HEATHEN_GROUND))
         GLSL(v_world_pos = (m_model * a_pos).xyz;)
 
     GLSL(gl_Position = m_vp * a_pos;)
@@ -574,6 +575,59 @@ static void write_heathen_clouds(sizebuf_t *buf)
     )
 }
 
+// Four shared lattice samples give continuous transitions across cell edges.
+// Explicit pre-randomization gradients keep mip choice independent of hashes.
+static void write_heathen_ground(sizebuf_t *buf)
+{
+    GLSL(
+        vec3 hg_hash(vec2 p) {
+            vec3 h = vec3(dot(p, vec2(127.1, 311.7)),
+                          dot(p, vec2(269.5, 183.3)),
+                          dot(p, vec2(419.2, 371.9)));
+            return fract(sin(h) * 43758.5453);
+        }
+        vec2 hg_turn(vec2 p, float turn) {
+            if (turn < 1.0) return p;
+            if (turn < 2.0) return vec2(-p.y, p.x);
+            if (turn < 3.0) return -p;
+            return vec2(p.y, -p.x);
+        }
+        vec4 hg_sample(vec2 uv, vec2 dx, vec2 dy, vec2 cell) {
+            vec3 h = hg_hash(cell);
+            float turn = floor(h.z * 4.0);
+            return textureGrad(u_texture, hg_turn(uv, turn) + h.xy,
+                               hg_turn(dx, turn), hg_turn(dy, turn));
+        }
+        float hg_macro(vec2 p) {
+            vec2 cell = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hg_hash(cell).x, hg_hash(cell + vec2(1.0, 0.0)).x, f.x),
+                       mix(hg_hash(cell + vec2(0.0, 1.0)).x,
+                           hg_hash(cell + vec2(1.0, 1.0)).x, f.x), f.y);
+        }
+        vec4 hf_ground() {
+            // Fixed world projection joins adjacent coplanar floor brushes,
+            // regardless of their individual editor UV offsets/rotations.
+            vec2 uv = v_world_pos.xy / (128.0 * u_heathen_ground.x);
+            vec2 dx = dFdx(uv);
+            vec2 dy = dFdy(uv);
+            vec2 grid = uv * 0.5;
+            vec2 cell = floor(grid);
+            vec2 f = fract(grid);
+            f = f * f * (3.0 - 2.0 * f);
+            vec4 a = hg_sample(uv, dx, dy, cell);
+            vec4 b = hg_sample(uv, dx, dy, cell + vec2(1.0, 0.0));
+            vec4 c = hg_sample(uv, dx, dy, cell + vec2(0.0, 1.0));
+            vec4 d = hg_sample(uv, dx, dy, cell + vec2(1.0, 1.0));
+            vec4 soil = mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+            float broad = hg_macro(v_world_pos.xy / 768.0);
+            soil.rgb *= 1.0 + (broad * 2.0 - 1.0) * u_heathen_ground.y;
+            return soil;
+        }
+    )
+}
+
 static void write_fragment_shader(sizebuf_t *buf, glStateBits_t bits)
 {
     write_header(buf, bits);
@@ -620,11 +674,13 @@ static void write_fragment_shader(sizebuf_t *buf, glStateBits_t bits)
         GLSL(out vec4 o_bloom;)
     }
 
-    if (bits & GLS_FOG_HEIGHT)
+    if (bits & (GLS_FOG_HEIGHT | GLS_HEATHEN_GROUND))
         GLSL(in vec3 v_world_pos;)
 
     if (bits & GLS_DEFAULT_SKY)
         write_heathen_clouds(buf);
+    if (bits & GLS_HEATHEN_GROUND)
+        write_heathen_ground(buf);
 
     if (bits & GLS_BLUR_GAUSS)
         write_gaussian_blur(buf);
@@ -659,6 +715,8 @@ static void write_fragment_shader(sizebuf_t *buf, glStateBits_t bits)
 
         if (bits & GLS_BLUR_MASK)
             GLSL(vec4 diffuse = blur(u_texture, tc, u_fog_color.xy);)
+        else if (bits & GLS_HEATHEN_GROUND)
+            GLSL(vec4 diffuse = hf_ground();)
         else
             GLSL(vec4 diffuse = texture(u_texture, tc);)
     }
@@ -1089,6 +1147,10 @@ static void shader_setup_3d(void)
     gls.u_block.heathen_sky[3] = Q_clip(gl_heathen_skyanim->integer, 0, 2);
     gls.u_block.heathen_art[0] = isfinite(gl_heathen_skyscale->value) ? Q_clipf(gl_heathen_skyscale->value, 0.25f, 4) : 1;
     gls.u_block.heathen_art[1] = 0;
+    gls.u_block.heathen_ground[0] = isfinite(gl_heathen_groundscale->value) ? Q_clipf(gl_heathen_groundscale->value, 0.25f, 4) : 0.75f;
+    gls.u_block.heathen_ground[1] = isfinite(gl_heathen_groundmacro->value) ? Q_clipf(gl_heathen_groundmacro->value, 0, 0.25f) : 0.12f;
+    gls.u_block.heathen_ground[2] = 0;
+    gls.u_block.heathen_ground[3] = 0;
 }
 
 static void shader_disable_state(void)

@@ -270,6 +270,10 @@ extern cvar_t *gl_heathen_cloudspeed;
 extern cvar_t *gl_heathen_cloudheight;
 extern cvar_t *gl_heathen_skyanim;
 extern cvar_t *gl_heathen_skyscale;
+extern cvar_t *gl_heathen_ground;
+extern cvar_t *gl_heathen_groundtexture;
+extern cvar_t *gl_heathen_groundscale;
+extern cvar_t *gl_heathen_groundmacro;
 extern cvar_t *gl_showtris;
 #if USE_DEBUG
 extern cvar_t *gl_nobind;
@@ -564,6 +568,8 @@ void GL_LoadWorld(const char *name);
 #define GLS_BLUR_GAUSS          BIT_ULL(32)
 #define GLS_BLUR_BOX            BIT_ULL(33)
 
+#define GLS_HEATHEN_GROUND      BIT_ULL(34)
+
 #define GLS_BLEND_MASK          (GLS_BLEND_BLEND | GLS_BLEND_ADD | GLS_BLEND_MODULATE)
 #define GLS_COMMON_MASK         (GLS_DEPTHMASK_FALSE | GLS_DEPTHTEST_DISABLE | GLS_CULL_DISABLE | GLS_BLEND_MASK)
 #define GLS_SKY_MASK            (GLS_CLASSIC_SKY | GLS_DEFAULT_SKY)
@@ -575,9 +581,9 @@ void GL_LoadWorld(const char *name);
 #define GLS_SHADER_MASK         (GLS_ALPHATEST_ENABLE | GLS_TEXTURE_REPLACE | GLS_SCROLL_ENABLE | \
                                  GLS_LIGHTMAP_ENABLE | GLS_WARP_ENABLE | GLS_INTENSITY_ENABLE | \
                                  GLS_GLOWMAP_ENABLE | GLS_SKY_MASK | GLS_DEFAULT_FLARE | GLS_MESH_MASK | \
-                                 GLS_FOG_MASK | GLS_BLOOM_MASK | GLS_BLUR_MASK)
+                                 GLS_FOG_MASK | GLS_BLOOM_MASK | GLS_BLUR_MASK | GLS_HEATHEN_GROUND)
 #define GLS_UNIFORM_MASK        (GLS_WARP_ENABLE | GLS_LIGHTMAP_ENABLE | GLS_INTENSITY_ENABLE | \
-                                 GLS_SKY_MASK | GLS_FOG_MASK | GLS_BLUR_MASK)
+                                 GLS_SKY_MASK | GLS_FOG_MASK | GLS_BLUR_MASK | GLS_HEATHEN_GROUND)
 #define GLS_SCROLL_MASK         (GLS_SCROLL_ENABLE | GLS_SCROLL_X | GLS_SCROLL_Y | GLS_SCROLL_FLIP | GLS_SCROLL_SLOW)
 
 typedef enum {
@@ -686,7 +692,11 @@ typedef struct {
     vec2_t      heathen_art; // authored texture scale, reserved.
     vec4_t      vieworg;
     vec4_t      heathen_sky; // opacity, wind speed, near-plane world Z, authored-layer mode.
+    vec4_t      heathen_ground; // world scale, macro strength, reserved.
 } glUniformBlock_t;
+
+_Static_assert(offsetof(glUniformBlock_t, heathen_ground) % 16 == 0,
+              "Ground uniform must match GLSL std140 vec4 alignment");
 
 typedef struct {
     glTmu_t             client_tmu;
@@ -738,6 +748,7 @@ typedef struct {
 } glbackend_t;
 
 extern const glbackend_t *gl_backend;
+extern const glbackend_t backend_shader;
 
 extern const mat4_t gl_identity;
 

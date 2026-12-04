@@ -840,3 +840,54 @@ source repaint, palette or engine change. The actual editable graph was not
 supplied, and in-game floor-patch appearance remains pending. The ground guide
 now records the darker instructed recipe, source hash and exact next local
 import/test steps. No binary/source image is committed.
+
+
+### Opt-in anti-repetition ground prototype
+
+After fixing the floor material assignment, the user confirms earth is present
+but requests less uniform/cartoonish repetition and finer features, and is
+experimenting with their own ground photographs. Add default-off GLSL sampling
+for one exact material name on opaque upward static-world surfaces only. Four
+smoothly blended offset/quarter-turn samples, explicit rotated mip gradients,
+world XY projection and bounded broad value variation disrupt obvious repeats.
+No mirrored sampling, source repaint, palette, sky, character, crate, gameplay
+or collision changes. Original UV rendering remains the immediate rollback.
+
+The first preview selects `imported/earth_base_v1` only through an explicit cfg;
+newly staged runtimes include but do not auto-execute it. Photos use separate
+versioned imports, diffuse/even lighting, self-tileable edits and area-downsampled
+128px exports; keep original camera files. This cannot create missing image
+detail, guarantee zero repetition, or compensate for baked photo shadows. Four
+texture reads and blend softening need visual/performance acceptance on Windows.
+See [ground prototype](ground-antitile.md) for exact update/A-B/rollback commands.
+Diagonal static-prop collision is a noted separate future milestone.
+
+
+### Accepted ground scale and dirt_2 comparison
+
+The user reports the anti-repetition effect working well, accepts scale .75,
+and requests automatic startup plus a new `dirt_2` texture before photo work.
+The supplied PNG is opaque 64x64 (not 128); preserve its native size and import
+as `imported/dirt_2` without overwriting earth v1. Edge diagnostics are comparable
+to internal grain, not a guarantee of finished art. The new source looks less
+strongly patterned, but its own in-game appearance is not yet accepted.
+
+The isolated shared client config now executes the ground preset at startup
+for an exact whitespace-separated list of both earth_base_v1 and dirt_2. Generic
+engine enable/name defaults remain 0/empty; accepted numeric scale and nonfinite
+fallback become .75. No wildcard/prefix selection, source upscale, palette,
+photo, sky, character, prop or collision changes. Existing runtimes can add a
+single exec line without replacing their local controls/host config. See
+[dirt_2 comparison](dirt-2-test.md) for native import/editor/compile/copy steps.
+
+
+### dirt_2 ground appearance accepted
+
+The user confirms the new dirt_2 looks much better with anti-repetition enabled
+and likes the texture a lot (screenshots 180–181). Preserve the native 64px source,
+enabled effect, accepted .75 scale and unchanged .12 macro preset. Do not replace
+it with photos or keep retuning the accepted look unsolicited. Original earth v1
+remains available. This is local visual acceptance, not a new remote-co-op,
+quantitative performance, motion-shimmer or independent startup test claim.
+The next identified technical milestone is angled static-prop collision before
+detailed exterior prop placement; accepted sky and character remain untouched.
