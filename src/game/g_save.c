@@ -1095,6 +1095,9 @@ void ReadLevel(const char *filename)
         read_fields(f, entityfields, ent);
         ent->inuse = true;
         ent->s.number = entnum;
+        // A saved cosmetic hit event must not flash again after loading.
+        if (ent->s.event == EV_HEATHEN_MELEE_HIT)
+            ent->s.event = EV_NONE;
 
         // Restore the crate's visual extension from its saved collider height.
         G_RestoreCrateScale(ent);

@@ -909,3 +909,23 @@ box, not mesh/capsule collision. The user authorizes merging this next verified
 milestone without asking again, then testing the combined changes locally.
 See [full update and test commands](player-collision.md); **both EXE and DLL**
 need updating. Windows feel/visual and live remote acceptance remain pending.
+
+### Player contact accepted; tiny crate tolerance and melee readability
+
+After PR #30 the user says the player is OK, tolerating the placeholder model's
+slight mesh overlap (screenshots 187–189). Preserve the 24x24 extended footprint;
+do not shrink it again or alter the player art/camera. This is not blanket
+jump/save/remote acceptance. The user requests only a tiny crate reduction and
+clearer combat feedback before further development.
+
+The follow-up insets compiled crate XY faces by .5 world units per side at every
+scale, retaining bottom/top Z and source/model transforms. Generator version 2
+forces receipt revalidation/recompilation. Legacy mode-0 crate boxes stay as-is.
+A client-only pale blade swoosh follows the final hand-attached draw of the
+fixed sword/axe slot; it is motion feedback, not a hitbox. A native server event
+emitted only after actual HP loss triggers a fading 150ms white target overlay.
+Existing red windup/blue stagger cues, allowlisted server damage/XP and attack
+rules stay authoritative and unchanged. No new textures/models, source upload,
+resource/stat rules, shader tuning or ground/sky changes. See the complete
+[update and combined local test commands](melee-feedback.md). Visual strength,
+edge feel, save/load and live remote acceptance remain to be checked locally.

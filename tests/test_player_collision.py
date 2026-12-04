@@ -176,7 +176,7 @@ int main(void) {
   float half=PM_PlayerHalfWidth(ext);vec3_t lo={-half,-half,-24},hi={half,half,32};trace_t t;
   CM_BoxTrace(&t,a,b,lo,hi,(mnode_t *)&native,MASK_PLAYERSOLID,true);
   assert(t.fraction>0 && t.fraction<1 && !t.startsolid);
-  assert(fabsf(t.endpos[0]-(-22.627417f-half))<.1f);
+  assert(fabsf(t.endpos[0]-(-22.273864f-half))<.1f);
   if(ext)assert(fabsf(t.endpos[0]-previous-4)<.01f);
   previous=t.endpos[0];
   vec3_t corner={37,37,96},corner_end={36,37,96};
@@ -184,7 +184,7 @@ int main(void) {
   if(ext)assert(t.fraction==1 && !t.startsolid);else assert(t.startsolid);
   // Same physical crate surface for shots in both cases; only player width changed.
   CM_BoxTrace(&t,a,b,zero,zero,(mnode_t *)&native,MASK_SHOT,true);
-  assert(fabsf(t.endpos[0]+22.627417f)<.1f);
+  assert(fabsf(t.endpos[0]+22.273864f)<.1f);
   vec3_t top={0,0,200},bottom={0,0,50};
   CM_BoxTrace(&t,top,bottom,lo,hi,(mnode_t *)&native,MASK_PLAYERSOLID,true);
   assert(fabsf(t.endpos[2]-152)<.1f && t.plane.normal[2]==1);

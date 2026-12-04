@@ -1555,6 +1555,7 @@ typedef enum {
     EV_OTHER_FOOTSTEP,
     EV_LADDER_STEP,
 // KEX
+    EV_HEATHEN_MELEE_HIT, // Bundled cosmetic event, only after server HP loss.
 } entity_event_t;
 
 // entity_state_t is the information conveyed from the server

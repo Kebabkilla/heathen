@@ -8,7 +8,8 @@ import re
 import struct
 
 MAX_BYTES = 32 * 1024 * 1024
-VERSION = 1
+VERSION = 2
+HORIZONTAL_INSET = 0.5  # Fixed world units per side; never lower the support top.
 BAKED_FLAG = 1  # Reserved for compiler output, never set in the editor.
 
 
@@ -98,7 +99,7 @@ def crate_geometry(pairs):
     # six decimal places to avoid the coarse 8-unit entity-box quantization.
     radians = math.radians(math.fmod(yaw, 360))
     c, s = math.cos(radians), math.sin(radians)
-    e, h = 16 * scale, 32 * scale
+    e, h = 16 * scale - HORIZONTAL_INSET, 32 * scale
     faces = [
         ((-e,-e,0),( e, e,0),(-e, e,0)),
         ((-e,-e,h),( e, e,h),( e,-e,h)),
@@ -158,7 +159,7 @@ def bake(data):
         return data, 0
     if world_end is None:
         raise RuntimeError('Compiled hulls require first worldspawn')
-    patches.append((world_end, world_end, b'\n// Heathen compiled prop hulls v1\n' + b''.join(hulls)))
+    patches.append((world_end, world_end, b'\n// Heathen compiled prop hulls v2\n' + b''.join(hulls)))
     for start, end, value in sorted(patches, reverse=True):
         data = data[:start] + value + data[end:]
     return data, len(hulls)

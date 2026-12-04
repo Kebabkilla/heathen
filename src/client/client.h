@@ -81,6 +81,13 @@ typedef struct {
 
     int             serverframe;        // if not current, this ent isn't in the frame
 
+    // Transient cosmetic state, cleared on new/morphed/teleported entities.
+    int64_t         melee_flash_until;
+    int             melee_samples;
+    int             melee_times[6];
+    vec3_t          melee_tips[6];
+    vec3_t          melee_mids[6];
+
     int             trailcount;         // for diminishing grenade trails
     vec3_t          lerp_origin;        // for trails (variable hz)
 

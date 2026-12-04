@@ -79,6 +79,8 @@ class PropHullTests(unittest.TestCase):
                 faces = hulls.crate_geometry(pairs)
                 self.assertAlmostEqual(min(p[2] for f in faces for p in f),64)
                 self.assertAlmostEqual(max(p[2] for f in faces for p in f),64+32*expected)
+                if yaw == b'0':
+                    self.assertAlmostEqual(max(p[0] for f in faces for p in f),12+16*expected-hulls.HORIZONTAL_INSET)
                 center = (12,-7,64+16*expected)
                 for n in planes_for(crate(origin=b'12 -7 64',yaw=yaw,scale=scale)):
                     self.assertLess(sum(x*y for x,y in zip(n[:3],center))-n[3],0)
@@ -128,9 +130,9 @@ int main(void) {
   CM_BoxTrace(&t,p,q,zero,zero,(mnode_t *)&leaf,MASK_SHOT,ext);assert(t.fraction==1);
   vec3_t c={-100,0,96},d={100,0,96};
   CM_BoxTrace(&t,c,d,mins,maxs,(mnode_t *)&leaf,MASK_PLAYERSOLID,ext);
-  assert(t.fraction>0 && t.fraction<1 && fabsf(t.endpos[0]+61.2548f)<.1f);
+  assert(t.fraction>0 && t.fraction<1 && fabsf(t.endpos[0]+60.5477f)<.1f);
   CM_BoxTrace(&t,c,d,zero,zero,(mnode_t *)&leaf,MASK_SHOT,ext);
-  assert(t.fraction>0 && t.fraction<1 && fabsf(t.endpos[0]+45.2548f)<.1f);
+  assert(t.fraction>0 && t.fraction<1 && fabsf(t.endpos[0]+44.5477f)<.1f);
   vec3_t above={0,0,200},below={0,0,50};
   CM_BoxTrace(&t,above,below,mins,maxs,(mnode_t *)&leaf,MASK_PLAYERSOLID,ext);
   assert(t.fraction>0 && t.fraction<1 && fabsf(t.endpos[2]-152)<.1f && t.plane.normal[2]==1);
@@ -260,6 +262,12 @@ int main(void) {
         receipt['bsp_sha256']=hashlib.sha256(stage.bsp.read_bytes()).hexdigest()
         stage.receipt.write_text(json.dumps(receipt))
         stage_runtime.stage_runtime(stage.root,'build-runtime-hulls')
+        receipt['prop_hulls']['version']=hulls.VERSION-1
+        stage.receipt.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(RuntimeError,'hull receipt'):
+            stage_runtime.stage_runtime(stage.root,'build-runtime-old-hull-version')
+        self.assertFalse((stage.root/'build-runtime-old-hull-version').exists())
+        receipt['prop_hulls']['version']=hulls.VERSION
         receipt['prop_hulls']['count']=999
         stage.receipt.write_text(json.dumps(receipt))
         with self.assertRaisesRegex(RuntimeError,'hull receipt'):

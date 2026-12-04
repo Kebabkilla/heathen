@@ -206,6 +206,8 @@ void    R_Shutdown(bool total);
 void    R_BeginRegistration(const char *map);
 qhandle_t R_RegisterModel(const char *name);
 int     R_ModelFrameCount(qhandle_t handle);
+// Read-only first-frame alias bounds for fixed-slot cosmetic blade placement.
+bool    R_ModelBounds(qhandle_t handle, vec3_t mins, vec3_t maxs);
 qhandle_t R_RegisterImage(const char *name, imagetype_t type,
                           imageflags_t flags);
 void    R_SetSky(const char *name, float rotate, bool autorotate, const vec3_t axis);
