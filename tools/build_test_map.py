@@ -50,6 +50,41 @@ def validate_map_name(name):
     return name
 
 
+
+def verify_map_build(root=ROOT, map_name='tpp_test', daylight=False):
+    """Return only bytes matching the current source, hull policy and receipt.
+
+    This is a local consistency check, not a signature or compiler provenance
+    guarantee. Both fresh staging and targeted map installation use this codec.
+    """
+    map_name = validate_map_name(map_name)
+    root = Path(root).resolve()
+    source = root / 'mygame/maps' / (map_name + '.map')
+    bsp = root / 'build-maps' / map_name / (map_name + '.bsp')
+    receipt_path = bsp.parent / 'build-success.json'
+    if not receipt_path.is_file() or not source.is_file():
+        raise RuntimeError('Missing successful map-build receipt/source. Re-run build_test_map.py.')
+    try:
+        receipt = json.loads(receipt_path.read_text(encoding='utf-8'))
+    except (ValueError, UnicodeError) as error:
+        raise RuntimeError('Invalid map-build receipt. Re-run build_test_map.py.') from error
+    check_bsp(bsp)
+    data = bsp.read_bytes()
+    source_bytes = source.read_bytes()
+    if (not isinstance(receipt, dict) or receipt.get('schema') != 1
+            or receipt.get('bsp_sha256') != hashlib.sha256(data).hexdigest()
+            or receipt.get('map_sha256') != hashlib.sha256(source_bytes).hexdigest()):
+        raise RuntimeError('Map/BSP differs from successful build receipt. Re-run build_test_map.py.')
+    compiled, count = bake_prop_hulls(source_bytes)
+    expected = ({'version': PROP_HULL_VERSION, 'count': count,
+                 'compiled_map_sha256': hashlib.sha256(compiled).hexdigest()} if count else None)
+    if receipt.get('prop_hulls') != expected:
+        raise RuntimeError('Compiled prop hull receipt mismatch. Re-run build_test_map.py.')
+    if daylight and receipt.get('lighting') != {'preset': 'daylight-v1', 'light_args': list(DAYLIGHT_ARGS)}:
+        raise RuntimeError('Expected daylight-v1 build receipt. Re-run build_test_map.py with --daylight.')
+    return data
+
+
 def build_map(tools_dir, root=ROOT, map_name='tpp_test', daylight=False):
     map_name = validate_map_name(map_name)
     tools_dir = Path(tools_dir).resolve()

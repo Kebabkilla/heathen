@@ -471,3 +471,10 @@ remove ordered horizon stipple and soften source edges without altering original
 or wall/model filtering. V1 remains reproducible. Background comparison is static;
 procedural wind/parallax must be explicitly enabled and is not animation of the
 painted PNG. The user's sky is not accepted yet; brown-earth/exteriors remain next.
+
+### Accepted exterior / authored encounter checkpoints
+
+The separate quiet `tpp_exterior` and one-guard `tpp_encounter` slices are
+user-accepted. See [the encounter guide](doc/authored-encounter.md) and the
+[receipt-verified, map-only Windows update workflow](doc/verified-map-install.md).
+These do not replace the sandbox or the accepted art/camera/contact settings.

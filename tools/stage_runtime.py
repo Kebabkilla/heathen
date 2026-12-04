@@ -16,9 +16,8 @@ import struct
 import sys
 import tempfile
 
-from build_test_map import check_bsp, validate_map_name
+from build_test_map import check_bsp, validate_map_name, verify_map_build
 from generate_blockout import generate_assets
-from prop_hulls import bake as bake_prop_hulls, VERSION as PROP_HULL_VERSION
 from generate_runtime import generate_runtime_assets
 from character_preview import load_preview, SLOT as CHARACTER_PREVIEW_SLOT
 from import_texture import registered_imports
@@ -96,22 +95,8 @@ def stage_runtime(root=ROOT, name='build-runtime', map_name='tpp_test', characte
     check_pe64(executable)
     check_pe64(library, dll=True)
     check_bsp(bsp)
-    source_map = root / 'mygame/maps' / (map_name + '.map')
     host_config = host_config_for_map((root / 'mygame/heathen-test.cfg').read_bytes(), map_name)
-    receipt_path = bsp.parent / 'build-success.json'
-    if not receipt_path.is_file() or not source_map.is_file():
-        raise RuntimeError('Missing successful map-build receipt/source. Re-run build_test_map.py.')
-    receipt = json.loads(receipt_path.read_text(encoding='utf-8'))
-    if (not isinstance(receipt, dict) or receipt.get('schema') != 1
-            or receipt.get('bsp_sha256') != hashlib.sha256(bsp.read_bytes()).hexdigest()
-            or receipt.get('map_sha256') != hashlib.sha256(source_map.read_bytes()).hexdigest()):
-        raise RuntimeError('Map/BSP differs from successful build receipt. Re-run build_test_map.py.')
-    compiled_bytes, hull_count = bake_prop_hulls(source_map.read_bytes())
-    expected_hulls = ({'version': PROP_HULL_VERSION, 'count': hull_count,
-                       'compiled_map_sha256': hashlib.sha256(compiled_bytes).hexdigest()}
-                      if hull_count else None)
-    if receipt.get('prop_hulls') != expected_hulls:
-        raise RuntimeError('Compiled prop hull receipt mismatch. Re-run build_test_map.py.')
+    verify_map_build(root, map_name)
     # Only immediate build-directory DLLs are eligible, not subproject trees.
     dependencies = sorted(p for p in build.iterdir()
                           if p.is_file() and p.suffix.lower() == '.dll'

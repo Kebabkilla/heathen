@@ -965,3 +965,13 @@ the ordinal table without shifting any old index. See the complete
 [Windows authored encounter update and checkpoint](authored-encounter.md).
 Local appearance, encounter feel and live save behavior await user testing;
 no additional guest launch is requested for this checkpoint.
+
+### Authored encounter accepted; safer map delivery
+
+The user reports “everything is perfect,” requests autonomous continuation and
+authorizes the next verified PR merge. PR #33 is merged; preserve the reported
+local encounter result without extrapolating comprehensive remote/performance
+acceptance. The immediate follow-up is map-only delivery tooling: shared build
+receipt validation and atomic installation into the existing runtime, with a
+read-only check mode. It never changes gameplay, art/configs or runtime binaries.
+See [complete Windows commands and failure recovery](verified-map-install.md).
