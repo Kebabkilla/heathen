@@ -186,3 +186,11 @@ original API setting. `git diff --check` passed. Verification tools were built
 outside the repository; no user/project dependency or generated BSP is added.
 New encounter saves require this updated game DLL; backward loading of them in
 an older DLL is not promised.
+
+## Accepted result and safer delivery follow-up
+
+The user reports “everything is perfect” and asks to continue; PR #33 is merged.
+The encounter map and behavior remain unchanged. The subsequent
+[receipt-verified map installation guide](verified-map-install.md) provides the
+complete update workflow with a checked, atomic map-only install in place of
+manual BSP copying. It preserves the same runtime, art/configs and launcher.
