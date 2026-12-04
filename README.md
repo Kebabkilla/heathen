@@ -478,3 +478,8 @@ The separate quiet `tpp_exterior` and one-guard `tpp_encounter` slices are
 user-accepted. See [the encounter guide](doc/authored-encounter.md) and the
 [receipt-verified, map-only Windows update workflow](doc/verified-map-install.md).
 These do not replace the sandbox or the accepted art/camera/contact settings.
+
+The subsequent [sheltered exploration variant](doc/exploration-slice.md) adds an
+optional third approach and raised eastern viewpoint on a new map name. It is
+an independent local visual/route checkpoint, not a replacement for either
+accepted slice or a new quest/reward system.
