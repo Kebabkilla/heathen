@@ -1137,7 +1137,7 @@ static void GL_Register(void)
     // Explicit local preview only; never alter every wall texture by default.
     gl_heathen_ground = Cvar_Get("gl_heathen_ground", "0", 0);
     gl_heathen_groundtexture = Cvar_Get("gl_heathen_groundtexture", "", 0);
-    gl_heathen_groundscale = Cvar_Get("gl_heathen_groundscale", "0.5", 0);
+    gl_heathen_groundscale = Cvar_Get("gl_heathen_groundscale", "0.75", 0);
     gl_heathen_groundmacro = Cvar_Get("gl_heathen_groundmacro", "0.12", 0);
     gl_draworder = Cvar_Get("gl_draworder", "1", 0);
     gl_showtris = Cvar_Get("gl_showtris", "0", CVAR_CHEAT);

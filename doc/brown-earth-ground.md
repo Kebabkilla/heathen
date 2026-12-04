@@ -16,6 +16,11 @@ No renderer, terrain, movement, palette or map-generation changes are needed.
 
 ## Next renderer step: less obvious repetition
 
+**Update:** the user likes the rendered result at scale .75. The isolated client
+preset now enables it at startup for exact earth/dirt material names. The new
+`dirt_2.png` comparison preserves its native 64px size and leaves earth v1 intact;
+see [dirt_2 import and startup](dirt-2-test.md).
+
 The material-loading issue was corrected by reapplying the floor material in
 TrenchBroom. The user confirms the texture is present but wants finer grain and
 less uniform/cartoonish repetition; appearance is not accepted as final.

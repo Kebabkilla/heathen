@@ -56,7 +56,8 @@ class GroundRenderTests(unittest.TestCase):
         tess = (ROOT/'src/refresh/tess.c').read_text()
         header = (ROOT/'src/refresh/gl.h').read_text()
         defines = header[header.index('#define GLS_DEFAULT '):header.index('typedef enum {\n    VERT_ATTR_POS')]
-        gate = extract_function(tess, 'static bool GL_UseHeathenGround(')
+        gate = extract_function(tess, 'static bool GL_HeathenGroundMaterial(') + '\n'
+        gate += extract_function(tess, 'static bool GL_UseHeathenGround(')
         source = '#define USE_NEW_GAME_API 1\n#include "shared/shared.h"\n#include <assert.h>\n' + defines + '''
 #define DSURF_PLANEBACK 1
 struct image { unsigned texnum2; } image;
@@ -78,8 +79,17 @@ int main(void) {
  selected.string="";assert(!GL_UseHeathenGround(&s));
  selected.string="imported/earth";assert(!GL_UseHeathenGround(&s));
  selected.string="imported/earth_base_v1.tga";assert(!GL_UseHeathenGround(&s));
- selected.string="imported/earth_base_v1";
- tex.name="heathen/brick";assert(!GL_UseHeathenGround(&s));tex.name=selected.string;
+ selected.string="  imported/earth_base_v1\\timported/dirt_2  ";
+ assert(GL_UseHeathenGround(&s));
+ tex.name="imported/dirt_2";assert(GL_UseHeathenGround(&s));
+ tex.name="imported/dirt_20";assert(!GL_UseHeathenGround(&s));
+ tex.name="imported/dirt_2.tga";assert(!GL_UseHeathenGround(&s));
+ tex.name="";assert(!GL_UseHeathenGround(&s));
+ tex.name="imported/earth_base_v1";
+ selected.string="imported/*";assert(!GL_UseHeathenGround(&s));
+ selected.string="  imported/earth_base_v1\\timported/dirt_2  ";
+ assert(GL_UseHeathenGround(&s));
+ tex.name="heathen/brick";assert(!GL_UseHeathenGround(&s));tex.name="imported/earth_base_v1";
  gl_backend=&legacy_backend;assert(!GL_UseHeathenGround(&s));gl_backend=&backend_shader;
  glr.ent=&other_entity;assert(!GL_UseHeathenGround(&s));glr.ent=&gl_world;
  plane.normal[2]=0;assert(!GL_UseHeathenGround(&s));
@@ -201,7 +211,7 @@ int main(void) {
   float *out=gls.u_block.heathen_ground;
   assert(isfinite(out[0]) && out[0]>=.25f && out[0]<=4);
   assert(isfinite(out[1]) && out[1]>=0 && out[1]<=.25f);
-  if(!isfinite(inputs[i])) { assert(out[0]==.5f);assert(out[1]==.12f); }
+  if(!isfinite(inputs[i])) { assert(out[0]==.75f);assert(out[1]==.12f); }
   assert(out[2]==0 && out[3]==0);
  }
  scale.value=.75f;macro.value=.08f;upload();
@@ -219,14 +229,19 @@ int main(void) {
         header = (ROOT/'src/refresh/gl.h').read_text()
         self.assertIn('vec4 u_heathen_ground;',shader)
         self.assertIn('vec4_t      heathen_ground;',header)
-        self.assertIn('isfinite(gl_heathen_groundscale->value) ? Q_clipf(gl_heathen_groundscale->value, 0.25f, 4) : 0.5f',shader)
+        self.assertIn('isfinite(gl_heathen_groundscale->value) ? Q_clipf(gl_heathen_groundscale->value, 0.25f, 4) : 0.75f',shader)
         self.assertIn('isfinite(gl_heathen_groundmacro->value) ? Q_clipf(gl_heathen_groundmacro->value, 0, 0.25f) : 0.12f',shader)
         self.assertIn('soil.rgb *= 1.0 + (broad * 2.0 - 1.0) * u_heathen_ground.y',shader)
         for strength in (0,.12,.25):
             for broad in (0,.5,1):
                 self.assertTrue(.75 <= 1+(broad*2-1)*strength <= 1.25)
         config = (ROOT/'mygame/heathen-ground-preview.cfg').read_text()
-        self.assertIn('set gl_heathen_groundtexture "imported/earth_base_v1"',config)
+        self.assertIn('set gl_heathen_groundtexture "imported/earth_base_v1 imported/dirt_2"',config)
+        self.assertIn('set gl_heathen_groundscale 0.75',config)
+        client=(ROOT/'mygame/heathen-client-test.cfg').read_text()
+        self.assertIn('exec heathen-ground-preview.cfg',client)
+        for name in ('heathen-test.cfg', 'heathen-join-test.cfg'):
+            self.assertIn('exec heathen-client-test.cfg',(ROOT/'mygame'/name).read_text())
         self.assertIn('set gl_heathen_ground 1',config)
         import stage_runtime
         self.assertIn('heathen-ground-preview.cfg',stage_runtime.RUNTIME_CONFIGS)

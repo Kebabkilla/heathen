@@ -2,11 +2,18 @@
 
 ## Scope and current state
 
-The user confirmed the earth texture is present after correcting its assignment
-in TrenchBroom, but does not accept its uniform/cartoonish repetition. The darker
+**Latest checkpoint:** the user reports the effect is working well and accepts
+scale **0.75**. The isolated shared client config now loads this preset by
+default for both `imported/earth_base_v1` and `imported/dirt_2`, using a list of
+exact names. Generic engine defaults remain off. See [dirt_2 and startup](dirt-2-test.md)
+for the new native-64px import, existing-runtime startup edit and comparison.
+The original implementation/testing rationale follows, updated for that preset.
+
+Before this prototype, the user confirmed earth was present after correcting
+its TrenchBroom assignment, but rejected its uniform/cartoonish repetition. The darker
 `earth_base_v1` remains the selected source and rollback material. The screenshot
 at that checkpoint shows the indoor room, not a clear earth-floor close-up; do
-not claim the ground's composition, seams or shimmer have been visually accepted.
+not infer motion/performance acceptance from those earlier screenshots.
 
 This milestone adds a **GLSL-only, default-off ground sampling preview**. No
 source image edits, palette changes, material registry migrations, BSP format or
@@ -20,7 +27,7 @@ A single small tile repeats, and shrinking it makes repeats more frequent. The
 prototype instead uses the authored image as the color source at three scales:
 
 1. **Fine world scale:** a 128-unit reference tile multiplied by a configurable
-   scale (default 0.5, hence 64 units). This makes the existing soil features
+   scale (accepted 0.75, hence 96 units). This makes the existing soil features
    smaller. It does not invent additional image detail or increase resolution.
 2. **Blended stochastic sampling:** four samples from the same texture, each
    with a stable random offset and 0/90/180/270-degree rotation. Samples are
@@ -52,7 +59,7 @@ The draw-time gate requires all of the following:
 
 - The GLSL backend is actually active; fixed-function rendering uses the old path.
 - `gl_heathen_ground` is nonzero and `gl_heathen_groundtexture` is a nonempty,
-  exact BSP material name (not a wildcard or a file path).
+  whitespace-separated list of exact BSP material names (not wildcards or file paths).
 - A static **world** surface, facing upward with normal Z at least 0.7. Walls,
   ceilings, moving brush models and all mesh props are excluded.
 - No animated texture chain, glowmap, alpha/blend, scroll, warp or sky state.
@@ -69,14 +76,14 @@ blended. This prototype is not a general terrain-material blend system.
 | Cvar | Default | Meaning |
 | --- | --- | --- |
 | `gl_heathen_ground` | `0` | 0 original, nonzero preview |
-| `gl_heathen_groundtexture` | empty | Exact material, e.g. `imported/earth_base_v1` |
-| `gl_heathen_groundscale` | `0.5` | World feature scale, clamped 0.25..4; smaller = finer |
+| `gl_heathen_groundtexture` | empty | Space-separated exact material names |
+| `gl_heathen_groundscale` | `0.75` | World feature scale, clamped 0.25..4; smaller = finer |
 | `gl_heathen_groundmacro` | `0.12` | Broad value amplitude, clamped 0..0.25 |
 
 Nonfinite numeric scale/macro values use their defaults. Changes apply on the
-next frame, without reloading the map. These preview cvars are not archived;
-execute the preview config again after relaunching when you want the effect.
-Fresh staging includes the config but never executes it automatically.
+next frame, without reloading the map. These cvars are not archived. The isolated
+shared client config now executes the accepted preset at startup; generic engine launches still leave it off.
+Existing runtime copies need the one-line startup edit in the dirt_2 guide.
 
 ## Windows: update only the executable and preview config
 
@@ -110,7 +117,8 @@ used earlier. Enter:
 exec heathen-ground-preview.cfg
 ```
 
-This selects only `imported/earth_base_v1`. It does not change the sky, launch a
+This selects both `imported/earth_base_v1` and `imported/dirt_2` by exact name.
+It does not change the sky, launch a
 map or require cheats. The GLSL renderer is normally enabled by default through
 `gl_shaders 1`. This effect is unavailable on the fixed-function fallback.
 
@@ -121,8 +129,8 @@ map or require cheats. The GLSL renderer is normally enabled by default through
 3. For a fair same-density comparison, if the editor face uses scale 1, run
    `gl_heathen_groundscale 1` while on, then toggle off/on again. The preview is
    world-projected, so the phase may differ; compare repetition, not alignment.
-4. Restore `gl_heathen_groundscale 0.5` for the finer starting look. Compare 0.75
-   if the grain becomes too small. Do not disable mipmaps to force more detail.
+4. Restore the accepted `gl_heathen_groundscale 0.75` after the comparison.
+   Try 0.5 only if you want a finer experiment. Do not disable mipmaps to force more detail.
 5. If the ground looks blotchy, try `gl_heathen_groundmacro 0` to isolate sampling
    from broad variation, then 0.08 for a subtler value treatment.
 6. Walk across joins between coplanar floor brushes; the pattern should stay
@@ -141,8 +149,9 @@ acceptance checkpoint. A screenshot does not verify motion or frame pacing.
 gl_heathen_ground 0
 ```
 
-No recompile or map reimport. Do not put the preview exec in the sky/host launcher
-until the appearance is accepted. The original image and UV mapping remain usable.
+No recompile or map reimport. For a persistent opt-out, comment/remove the ground exec in the runtime shared
+client config. Leave the sky/host launchers unchanged. Original images and UV
+mapping remain usable.
 
 ## Ground photos: a useful parallel art experiment
 
@@ -194,8 +203,9 @@ camera files, and work on copies in your existing image editor:
    gl_heathen_ground 1
    ```
 
-   Only one exact material name is selected at a time in this first prototype.
-   Other photo/procedural faces keep the ordinary renderer path.
+   That command selects only the photo; other faces keep the ordinary path.
+   To include it alongside the accepted materials, put all intended exact names
+   in one quoted, space-separated value. No wildcard matching is supported.
 
 Do not overwrite `earth_base_v1` or the accepted ground direction while comparing
 photos. No authored photo is bundled in this milestone.
@@ -214,8 +224,9 @@ Numerical reference tests are tied to the GLSL source equations and check
 shared-cell continuity at positive/negative boundaries, bounded normalized
 weights, disrupted unit-tile repetition, orientation-preserving quarter turns,
 gradient lengths and macro bounds. They are not GPU image-quality tests.
-Windows visual appearance, motion shimmer and performance remain unverified
-until tested locally. No whole map, movement prediction or collision changes.
+The user subsequently reported the base ground effect working well at .75.
+New dirt_2 appearance, motion/performance and photo quality still require local
+checks; do not infer those results solely from static screenshots. No whole map, movement prediction or collision changes.
 
 Verification executed for this milestone: standard SDL/TGA engine + game build
 passed; **281 tests run, 280 passed, one optional Blender skip**. The full suite
@@ -225,3 +236,10 @@ GLSL 130 + ARB UBO is generated/bounded only. Optional zlib/PNG/JPEG/curl/AV/Ope
 libraries are disabled in this sandbox build; no dependency settings or package
 requirements were changed in the project. Source-photo conversion remains the
 existing local PNG-to-WAL/TGA workflow.
+
+
+The accepted-.75/default-startup/dirt_2 follow-up passed the engine build and
+**282 tests: 281 passed, one optional Blender skip**, again with sanitizer mode
+and glslang available. Native 64px dirt_2 receipt/WAL/TGA validation passed and
+its TGA RGB pixels equal the supplied PNG exactly. These files are regenerable,
+ignored local outputs, not committed art or a Windows acceptance claim.

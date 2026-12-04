@@ -1147,7 +1147,7 @@ static void shader_setup_3d(void)
     gls.u_block.heathen_sky[3] = Q_clip(gl_heathen_skyanim->integer, 0, 2);
     gls.u_block.heathen_art[0] = isfinite(gl_heathen_skyscale->value) ? Q_clipf(gl_heathen_skyscale->value, 0.25f, 4) : 1;
     gls.u_block.heathen_art[1] = 0;
-    gls.u_block.heathen_ground[0] = isfinite(gl_heathen_groundscale->value) ? Q_clipf(gl_heathen_groundscale->value, 0.25f, 4) : 0.5f;
+    gls.u_block.heathen_ground[0] = isfinite(gl_heathen_groundscale->value) ? Q_clipf(gl_heathen_groundscale->value, 0.25f, 4) : 0.75f;
     gls.u_block.heathen_ground[1] = isfinite(gl_heathen_groundmacro->value) ? Q_clipf(gl_heathen_groundmacro->value, 0, 0.25f) : 0.12f;
     gls.u_block.heathen_ground[2] = 0;
     gls.u_block.heathen_ground[3] = 0;

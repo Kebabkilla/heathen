@@ -861,3 +861,21 @@ detail, guarantee zero repetition, or compensate for baked photo shadows. Four
 texture reads and blend softening need visual/performance acceptance on Windows.
 See [ground prototype](ground-antitile.md) for exact update/A-B/rollback commands.
 Diagonal static-prop collision is a noted separate future milestone.
+
+
+### Accepted ground scale and dirt_2 comparison
+
+The user reports the anti-repetition effect working well, accepts scale .75,
+and requests automatic startup plus a new `dirt_2` texture before photo work.
+The supplied PNG is opaque 64x64 (not 128); preserve its native size and import
+as `imported/dirt_2` without overwriting earth v1. Edge diagnostics are comparable
+to internal grain, not a guarantee of finished art. The new source looks less
+strongly patterned, but its own in-game appearance is not yet accepted.
+
+The isolated shared client config now executes the ground preset at startup
+for an exact whitespace-separated list of both earth_base_v1 and dirt_2. Generic
+engine enable/name defaults remain 0/empty; accepted numeric scale and nonfinite
+fallback become .75. No wildcard/prefix selection, source upscale, palette,
+photo, sky, character, prop or collision changes. Existing runtimes can add a
+single exec line without replacing their local controls/host config. See
+[dirt_2 comparison](dirt-2-test.md) for native import/editor/compile/copy steps.
