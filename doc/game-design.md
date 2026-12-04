@@ -946,3 +946,22 @@ auto enemy encounter, progression, camera or art changes. A read-only local art
 preflight avoids silently substituting missing ignored assets. See the complete
 [exterior slice update and test guide](exterior-slice.md). Local visuals, route
 feel, camera clearance and live co-op remain acceptance boundaries.
+
+### Exterior accepted; isolated authored encounter
+
+The user says “everything is fine” after the exterior slice, then asks to
+continue. PR #32 is merged following that acceptance. Preserve the quiet
+`tpp_exterior` and all previously accepted camera/art/contact/feedback settings;
+do not infer comprehensive save, performance or remote co-op acceptance.
+
+The next small milestone is a separate `tpp_encounter.map`: unchanged exterior
+world/starts/crates plus one silent upper-clearing volume and one dormant shared
+sentinel. Crossing either stair arrival activates that preauthored entity only
+when its supported destination is clear, with safe retries instead of a
+telefrag. Activation is one-shot, does not refill health or reset progression
+receipts, and adds no campaign/wave/reward/skill/tuning rules. Existing damage,
+XP, loot and party-save policy remain server-owned. Saved callbacks append to
+the ordinal table without shifting any old index. See the complete
+[Windows authored encounter update and checkpoint](authored-encounter.md).
+Local appearance, encounter feel and live save behavior await user testing;
+no additional guest launch is requested for this checkpoint.

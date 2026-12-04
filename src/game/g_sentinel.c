@@ -48,7 +48,7 @@ bool G_RepelSentinel(edict_t *ent)
         float distance;
         trace_t sight;
 
-        if (!Sentinel_Is(enemy) || enemy->health <= 0)
+        if (!Sentinel_Is(enemy) || (enemy->spawnflags & SF_SENTINEL_DORMANT) || enemy->health <= 0)
             continue;
         VectorSubtract(enemy->s.origin, ent->s.origin, delta);
         distance = VectorLengthSquared(delta);
@@ -113,11 +113,52 @@ void G_ResetSentinel(edict_t *ent)
     VectorClear(ent->velocity);
 }
 
+// Saved use callback for an authored encounter. No spawn allocation, health
+// refill, telefrag, per-player ownership or client-supplied entity selection.
+void G_ActivateSentinel(edict_t *self, edict_t *other, edict_t *activator)
+{
+    vec3_t start, end, origin;
+    trace_t floor, occupied;
+
+    if (!Sentinel_Is(self) || !(self->spawnflags & SF_SENTINEL_DORMANT) ||
+        self->health <= 0 || !Sentinel_Player(activator) ||
+        !g_sentinels->value || !g_swordequip->value || g_meleetest->value != 2)
+        return;
+    for (int i = 0; i < 3; i++)
+        if (!isfinite(self->s.origin[i]))
+            return;
+    VectorCopy(self->s.origin, start);
+    VectorCopy(self->s.origin, end);
+    start[2] += 16;
+    end[2] -= 64;
+    floor = gi.trace(start, self->mins, self->maxs, end, self, MASK_PLAYERSOLID);
+    if (floor.startsolid || floor.allsolid || floor.fraction >= 1 ||
+        !floor.ent || floor.plane.normal[2] < .7f ||
+        (floor.ent != g_edicts && floor.ent->solid != SOLID_BSP))
+        return;
+    VectorCopy(floor.endpos, origin);
+    // Keep the stationary overlap test above the floor's contact plane.
+    origin[2] += .125f;
+    occupied = gi.trace(origin, self->mins, self->maxs, origin, self, MASK_PLAYERSOLID);
+    if (occupied.startsolid || occupied.allsolid || occupied.fraction < 1)
+        return;
+    VectorCopy(origin, self->s.origin);
+    self->spawnflags &= ~SF_SENTINEL_DORMANT;
+    self->svflags &= ~SVF_NOCLIENT;
+    self->solid = SOLID_BBOX;
+    self->takedamage = DAMAGE_YES;
+    self->use = NULL; // Shared one-shot transition, not a respawning wave.
+    G_ResetSentinel(self);
+    gi.linkentity(self);
+}
+
 /*QUAKED monster_heathen_sentinel (0.8 0.2 0.15) (-16 -16 -24) (16 16 32)
 Original 150 HP combat sentinel. Enable host g_sentinels 1 and g_meleetest 2.
+Spawnflags 1 starts dormant; requires targetname and a trigger to activate it.
 Chases visible live players on supported open floor. Commits a 0.6-second
 windup before a short 10-damage melee strike, then recovers for 1 second.
-No navigation, loot, XP, stock monster sounds or friendly-fire sword damage.
+No navigation, stock monster sounds or friendly-fire sword damage.
+Existing host-gated progression and loot policy is unchanged.
 */
 void SP_monster_heathen_sentinel(edict_t *ent)
 {
@@ -135,6 +176,17 @@ void SP_monster_heathen_sentinel(edict_t *ent)
     // intentionally not used. The existing save-registered death only frees.
     ent->die = debris_die;
     G_ResetSentinel(ent);
+    if (ent->spawnflags & SF_SENTINEL_DORMANT) {
+        if (!ent->targetname || !*ent->targetname) {
+            gi.dprintf("Dormant sentinel requires targetname; removed.\n");
+            G_FreeEdict(ent);
+            return;
+        }
+        ent->svflags |= SVF_NOCLIENT;
+        ent->solid = SOLID_NOT;
+        ent->takedamage = DAMAGE_NO;
+        ent->use = G_ActivateSentinel;
+    }
     gi.linkentity(ent);
 }
 
@@ -318,7 +370,7 @@ void G_UpdateSentinels(void)
         float distance;
         bool valid = true;
 
-        if (!Sentinel_Is(self))
+        if (!Sentinel_Is(self) || (self->spawnflags & SF_SENTINEL_DORMANT))
             continue;
         if (self->style == SENTINEL_RUNTIME_STYLE &&
             (!g_sentinels->value || !g_swordequip->value || g_meleetest->value != 2 ||
