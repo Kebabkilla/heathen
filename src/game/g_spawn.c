@@ -324,6 +324,7 @@ static const spawn_field_t temp_fields[] = {
     { "sky", STOFS(sky), F_LSTRING },
     { "skyrotate", STOFS(skyrotate), F_FLOAT },
     { "crate_scale", STOFS(crate_scale), F_FLOAT },
+    { "crate_collision", STOFS(crate_collision), F_INT },
     { "skyaxis", STOFS(skyaxis), F_VECTOR },
     { "minyaw", STOFS(minyaw), F_FLOAT },
     { "maxyaw", STOFS(maxyaw), F_FLOAT },

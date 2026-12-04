@@ -233,14 +233,14 @@ int main(void) {
             source=source.replace('int main(void) {',fields+'\n'+helpers+'\nint main(void) {',1)
             source=source.replace('assert(!game.clients[0].mage_resource_tick','''
  bool extended_before=game.csr.extended;game.csr.extended=true;
- for(int half=1;half<=8;half++) {
+ for(int half=1;half<=8;half++) for(int mode=0;mode<2;mode++) {
   edict_t prop={0},loaded={0};prop.classname="misc_heathen_crate";
-  SetCrateScale(&prop,half*.5f);prop.s.modelindex=77;prop.solid=SOLID_BBOX;
+  SetCrateScale(&prop,half*.5f);prop.s.modelindex=77;prop.spawnflags=mode;prop.solid=mode?SOLID_NOT:SOLID_BBOX;
   FILE *level_file=tmpfile();assert(level_file);write_fields(level_file,entityfields,&prop);rewind(level_file);
   read_fields(level_file,entityfields,&loaded);fclose(level_file);
   assert(!loaded.x.scale);G_RestoreCrateScale(&loaded);
   assert(loaded.x.scale==half*.5f && loaded.maxs[2]==prop.maxs[2]);
-  assert(loaded.s.modelindex==77 && loaded.solid==SOLID_BBOX && !loaded.think);
+  assert(loaded.s.modelindex==77 && loaded.solid==prop.solid && loaded.spawnflags==mode && !loaded.think);
  }
  game.csr.extended=extended_before;
  assert(!game.clients[0].mage_resource_tick''',1)

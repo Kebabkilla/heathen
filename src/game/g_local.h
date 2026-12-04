@@ -363,6 +363,7 @@ typedef struct {
     char        *gravity;
 
     float       crate_scale; // Compiler/map key; used only by the static crate spawn.
+    int         crate_collision; // 0 entity box, 1 compiler-baked world brush.
     float       minyaw;
     float       maxyaw;
     float       minpitch;
@@ -607,6 +608,8 @@ bool G_StartMeleeTest(edict_t *ent, const vec3_t forward);
 void G_UpdateMeleeTest(edict_t *ent);
 void G_CancelMeleeTest(edict_t *ent);
 void SP_misc_heathen_dummy(edict_t *ent);
+// Reserved compiler-output stamp; never set manually in source maps.
+#define SF_CRATE_BAKED_HULL 1
 void SP_misc_heathen_crate(edict_t *ent);
 void G_RestoreCrateScale(edict_t *ent);
 extern  cvar_t  *g_posecheck;
