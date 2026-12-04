@@ -211,3 +211,12 @@ engine/game builds passed with both original and new game APIs; the local build
 was returned to its original API setting. This run did not compile a fresh BSP
 with real ericw tools; native generated-plane collision and build/stage receipt
 checks passed, with the Windows map compile explicitly required above.
+
+## User acceptance
+
+The user reports the current result is perfect and asks to continue development.
+Preserve the .5-unit crate inset, 24x24 extended player footprint, swoosh and hit
+pulse tuning. PR #31 was merged following that acceptance. This is acceptance
+of the reported local result, not independent confirmation of remote co-op,
+performance, packet loss or every save/load case. Return to the exterior-map
+priority rather than retuning accepted collision/effects/character/ground/sky.
