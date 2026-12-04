@@ -896,6 +896,17 @@ typedef struct {
     struct edict_s  *ent;   // not set by CM_*() functions
 } trace_t;
 
+// Heathen's bundled extended runtime uses a tighter horizontal player hull.
+// Nonextended protocols retain their 32-unit footprint. Keep height/viewheight
+// independent, and share this choice between game spawn bounds and prediction.
+#define HEATHEN_PLAYER_HALF_WIDTH 12
+#define LEGACY_PLAYER_HALF_WIDTH 16
+
+static inline float PM_PlayerHalfWidth(bool extended)
+{
+    return extended ? HEATHEN_PLAYER_HALF_WIDTH : LEGACY_PLAYER_HALF_WIDTH;
+}
+
 // pmove_state_t is the information necessary for client side movement
 // prediction
 typedef enum {

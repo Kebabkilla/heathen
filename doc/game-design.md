@@ -891,3 +891,21 @@ remains available. This is local visual acceptance, not a new remote-co-op,
 quantitative performance, motion-shimmer or independent startup test claim.
 The next identified technical milestone is angled static-prop collision before
 detailed exterior prop placement; accepted sky and character remain untouched.
+
+### Compiled static crate hull and tighter player-contact checkpoint
+
+PR #29 was merged with approval. Opted-in `misc_heathen_crate` entities now bake
+matching yawed static solid/nodraw world brushes into a disposable compiler map;
+the stamped visual entity is explicitly nonsolid, with no remaining entity AABB.
+Original editor source, artwork, scale and ordinary mode-0 crates stay unchanged.
+The user reports improved collision (screenshots 183–186), but wants closer
+contact. These images do not establish full collision/save/remote acceptance.
+
+The approved follow-up reduces the extended player footprint from 32x32 to 24x24,
+sharing policy across server spawn/load and both movement/prediction APIs. It
+keeps all vertical/view/camera dimensions, combat timers, art and accepted ground/
+sky unchanged. Nonextended sessions retain 32x32. This is still a world-aligned
+box, not mesh/capsule collision. The user authorizes merging this next verified
+milestone without asking again, then testing the combined changes locally.
+See [full update and test commands](player-collision.md); **both EXE and DLL**
+need updating. Windows feel/visual and live remote acceptance remain pending.

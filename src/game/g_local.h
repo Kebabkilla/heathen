@@ -446,6 +446,12 @@ typedef struct {
 } monsterinfo_t;
 
 extern  game_locals_t   game;
+
+static inline float G_PlayerHalfWidth(void)
+{
+    return PM_PlayerHalfWidth(game.csr.extended);
+}
+
 extern  level_locals_t  level;
 extern  game_import_t   gi;
 extern  game_export_t   globals;
@@ -1289,3 +1295,13 @@ struct edict_s {
     moveinfo_t      moveinfo;
     monsterinfo_t   monsterinfo;
 };
+
+// Also used before relinking a player restored from an older save. Only XY
+// changes: preserve standing/crouched/dead height, viewheight and pmove state.
+static inline void G_SetPlayerHorizontalBounds(edict_t *ent)
+{
+    float half_width = G_PlayerHalfWidth();
+
+    ent->mins[0] = ent->mins[1] = -half_width;
+    ent->maxs[0] = ent->maxs[1] = half_width;
+}

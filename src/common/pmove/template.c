@@ -830,12 +830,10 @@ Sets mins, maxs, and pm->viewheight
 static void PM_CheckDuck(void)
 {
     trace_t trace;
+    float half_width = PM_PlayerHalfWidth(pmp->extended);
 
-    pm->mins[0] = -16;
-    pm->mins[1] = -16;
-
-    pm->maxs[0] = 16;
-    pm->maxs[1] = 16;
+    pm->mins[0] = pm->mins[1] = -half_width;
+    pm->maxs[0] = pm->maxs[1] = half_width;
 
     if (pm->s.pm_type == PM_GIB) {
         pm->mins[2] = 0;

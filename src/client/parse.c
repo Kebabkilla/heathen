@@ -649,6 +649,7 @@ static void CL_ParseServerData(void)
             if (i & Q2PRO_PF_EXTENSIONS) {
                 Com_DPrintf("Q2PRO protocol extensions enabled\n");
                 cl.csr = cs_remap_new;
+                cl.pmp.extended = true;
             }
             if (cls.protocolVersion >= PROTOCOL_VERSION_Q2PRO_EXTENDED_LIMITS_2 &&
                 i & Q2PRO_PF_EXTENSIONS_2) {

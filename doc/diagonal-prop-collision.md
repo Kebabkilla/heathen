@@ -201,3 +201,13 @@ compiled outputs are not project dependencies or committed assets. Light/VIS
 stages are covered by existing fail-fast builder tests; a fresh real light/VIS
 compile was not run in this sandbox. Windows model lighting/visibility, walk/jump,
 save/load and live remote acceptance remain local verification boundaries.
+
+## Follow-up: player contact footprint
+
+The user reports that compiled collision is better but wants closer character
+contact (screenshots 183–186). The subsequent approved player-footprint milestone
+reduces extended player XY bounds without shrinking the crate geometry. See
+[tighter player collision](player-collision.md) for the complete combined update
+and test commands. That follow-up **also requires copying the rebuilt EXE**;
+this document's DLL-only engine-update steps apply only to the earlier crate
+milestone, not the newer shared-movement change.

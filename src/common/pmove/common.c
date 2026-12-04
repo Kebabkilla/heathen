@@ -47,6 +47,7 @@ void PmoveEnableQW(pmoveParams_t *pmp)
 
 void PmoveEnableExt(pmoveParams_t *pmp)
 {
+    pmp->extended = true;
     pmp->time_shift = 0;
     pmp->coord_bits = 23;
 }

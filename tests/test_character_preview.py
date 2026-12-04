@@ -183,7 +183,7 @@ static bool character_preview_playing;
 static double character_preview_phase;
 static int character_preview_start;
 static struct { int state; } cls;
-static struct { struct { bool valid; } frame;
+static struct { struct { bool extended; } pmp; struct { bool valid; } frame;
  struct { vec3_t viewangles; } refdef; vec3_t predicted_origin; int time; } cl;
 enum { ca_active=3 };
 static int argc=1, model_handle=5, traces, blocked, added, ground=1, frame_count=1;
@@ -198,6 +198,7 @@ int R_ModelFrameCount(qhandle_t model) { return model ? frame_count : 0; }
 void AngleVectors(const vec3_t a, vec3_t f, vec3_t r, vec3_t u) { VectorSet(f,1,0,0); }
 void CL_Trace(trace_t *tr,const vec3_t a,const vec3_t b,const vec3_t mins,const vec3_t maxs,int mask) {
  assert(mask==MASK_PLAYERSOLID && mins[2]==-24 && maxs[2]==32);
+ assert(mins[0]==-PM_PlayerHalfWidth(cl.pmp.extended) && maxs[1]==PM_PlayerHalfWidth(cl.pmp.extended));
  memset(tr,0,sizeof(*tr)); traces++;
  if (traces%2) { tr->fraction=blocked ? 0.5f : 1; VectorCopy(b,tr->endpos); }
  else { tr->fraction=ground ? 0.25f : 1; VectorSet(tr->plane.normal,0,0,1); VectorCopy(b,tr->endpos); tr->endpos[2]+=96; }
@@ -212,7 +213,7 @@ void V_AddEntity(const entity_t *e) { assert(e->model==model_handle); added++; }
  model_handle=0; V_CharacterPreview_f(); assert(!character_preview_active && traces==0);
  model_handle=5; blocked=1; V_CharacterPreview_f(); assert(!character_preview_active && traces==1);
  blocked=0; ground=0; traces=0; V_CharacterPreview_f(); assert(!character_preview_active);
- ground=1; traces=0; V_CharacterPreview_f(); assert(character_preview_active && traces==2);
+ cl.pmp.extended=true; ground=1; traces=0; V_CharacterPreview_f(); assert(character_preview_active && traces==2);
  assert(character_preview.origin[0]==96 && character_preview.origin[2]==-32);
  assert(character_preview.oldorigin[0]==96 && character_preview.angles[YAW]==180);
  V_AddCharacterPreview(); assert(added==1);
