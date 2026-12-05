@@ -38,7 +38,17 @@ begin supplies
     action "Inspect nearby loot" cmd supplies inspect
     action "Take nearby loot" cmd supplies take
     action "Use healing draught" cmd supplies use
+    action "Camp storage" pushmenu campstorage
     action "Resume" forcemenuoff
+end
+
+begin campstorage
+    title "Camp storage (shared)"
+    action "Inspect nearby chest" cmd storage inspect
+    action "Deposit 1 draught" cmd storage deposit
+    action "Take 1 draught" cmd storage take
+    blank
+    action "Back" popmenu
 end
 
 begin equipment

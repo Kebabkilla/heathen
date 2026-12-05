@@ -192,3 +192,10 @@
 
 // Melee swing swoosh is client-only; transient enemy hit flash follows server HP loss.
 // No new map key or damage authority is attached to either cosmetic effect.
+
+// Empty map-authored shared storage; fixed unit crate placeholder, not final chest art.
+// g_lootbags gates access, not persistence. Saved count holds existing draughts.
+// No initial contents, arbitrary model, scale, angle or spawnflag controls.
+@PointClass size(-16 -16 0, 16 16 32) color(96 208 208) = misc_heathen_storage : "Empty shared camp storage (crate placeholder)"
+[
+]

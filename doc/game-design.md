@@ -989,3 +989,46 @@ camera, collision or damage tuning changes. See [complete exploration update,
 verified install and route commands](exploration-slice.md). New sheltered-space
 camera/readability and local route feel remain a visual acceptance boundary;
 future final art and class-tree values remain user-authored decisions.
+
+### Exploration accepted; move from routes to a playable return loop
+
+The user reports the exploration result is fine (screenshot 190), asks what we
+are building, requests a plan and continued implementation, and authorizes the
+next PR merge if needed. PR #35 is merged following acceptance. Preserve the
+accepted camera/readability/route appearance and do not infer exhaustive live
+save/network/performance acceptance from this local report.
+
+The current sequence is **existing traversal/combat/loot → persistent camp
+storage → reusable world interactions/shared quest state → home/farm/return
+opening slice**. Final art remains user-authored; unresolved recipes, economy,
+class trees and passive values are not silently filled in. The test maps are
+isolated integration checkpoints, not separate finished campaign levels.
+
+The next bounded inventory foundation is an empty map-authored shared healing-
+draught chest, using the existing crate as a temporary unedited visual. One-item
+server transactions conserve existing supplies, respect carried capacity and
+nearby visibility, never heal/award/refill, and retain both carried/stored counts
+in the existing party/level save codec. Storage is local to a saved level, not
+a new cross-map hub database or final rare-item ownership policy. `tpp_camp.map`
+adds one empty chest to the accepted layout without changing an accepted source
+map or any route/combat/sky/ground tuning. See the full [plan, Windows update and
+storage checkpoint](camp-storage.md). Live menu/save/transfer behavior remains
+the local checkpoint for this newly added feature, without a guest launch demand.
+
+### Camp transfers work; live save/load failure blocks acceptance
+
+The user confirms deposit/retrieval worked but reports zero draughts after a
+post-deposit save/load, including after restarting (screenshots 191–193). Do not
+accept/merge PR #36 or advance to interactions/quests on that basis. Preserve the
+named save; do not overwrite it, fabricate replacement goods or alter accepted
+art/collision/UI placement to disguise a persistence issue.
+
+The complete native engine restores storage with default flags. A reproduced
+failure path is `sv_noreload 1`: explicit load silently bypassed ReadLevel and
+left fresh world contents alongside restored player state. The engine now
+requires world restoration for normal loads regardless of that revisit flag,
+and fails clearly if the archive is missing. Ordinary revisit/level-start policy
+is retained. This path matches the symptom but the user's Windows flag/file
+contents are not yet confirmed. A read-only named-save inspector and full
+engine save/load/process-restart regressions replace reliance on field-codec
+tests alone. See [preservation, exact update/recovery commands and limits](storage-save-recovery.md).

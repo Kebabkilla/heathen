@@ -483,3 +483,18 @@ The subsequent [sheltered exploration variant](doc/exploration-slice.md) adds an
 optional third approach and raised eastern viewpoint on a new map name. It is
 an independent local visual/route checkpoint, not a replacement for either
 accepted slice or a new quest/reward system.
+
+### Current playable-loop step: camp storage
+
+After the exploration checkpoint was accepted and PR #35 merged, development
+moves from route blockouts toward a return-to-camp loop. The
+[plan and shared camp-storage guide](doc/camp-storage.md) covers empty storage,
+server-owned one-draught transfers, existing party/level saves, and complete
+Windows update/menu/test commands. `tpp_camp` adds one chest without changing the
+accepted routes or art; this is not a cross-map hub database or final chest mesh.
+
+**Storage save/load checkpoint is unresolved:** transfers worked locally, but
+the user reports missing stored draughts after load. Keep PR #36 open. The
+[save preservation/inspection and engine restore guide](doc/storage-save-recovery.md)
+covers the reproduced explicit-load bypass, patch, and non-destructive check of
+the existing named save. Do not overwrite that slot or invent replacement items.
