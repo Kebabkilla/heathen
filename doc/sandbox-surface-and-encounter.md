@@ -1,0 +1,151 @@
+# Sandbox: separate surface anti-repetition and authored encounters
+
+## What this checkpoint does
+
+The shared engine/game code already contains sky, melee, inventory and storage;
+their visible behavior depends on the runtime, configuration, available art and
+map entities. The user's pasted `tpp_sandbox` contains `imported/dirt_2`, an
+`imported/masonry_dark_v1` floor, mossy/brick walls and crate entities. The
+pasted version had no authored sentinel or storage; later screenshots show the
+user adding a guard and trigger. Their current saved file has not been inspected.
+Its earlier worldspawn says `sky heathen_cloud_study`; local sky-slot names can
+be reversed, so the name alone does not identify the actual artwork. Do not
+silently replace the map's sky, lighting, geometry or materials. The pasted map
+is not added to this repository and no local Windows map has been edited.
+
+A separate, **default-off** renderer preview supports a whitespace-separated
+list of exact BSP material names on opaque static world surfaces of any
+orientation, including walls, floors and ceilings. No renderer/prediction or
+server/game authority changes are needed for placing an encounter. The existing
+accepted dirt path and its `.75` scale and `.12` macro remain unchanged: when a
+face qualifies for both, the existing ground path wins.
+
+The new preview uses four offset samples blended smoothly in the face's existing
+texture coordinates, preserving its editor scale/rotation and orientation (no
+random quarter-turns or mirroring). UV seams already present between differently
+aligned faces can remain. Four reads can blur cobble features or break up aligned
+brick joints, and may cost performance; it is a reversible experiment, not an art
+acceptance. An individual source must still tile. GLSL is required; meshes,
+moving brush entities, animated textures, sky, alpha/blended/scrolling/warped
+surfaces, glowmapped textures and lightmap-only debug rendering are excluded.
+This is not a universal automatic per-material database or physically based
+lighting. No PNG, source graph, ground config or accepted map is modified.
+
+After this branch's renderer change is integrated into the Windows checkout and
+a matching engine has been built and installed into the chosen runtime, a
+**temporary in-game console preview** is:
+
+```text
+gl_heathen_surfacetexture "imported/cobble1 imported/masonry_dark_v1"
+gl_heathen_surface 1
+```
+
+The pasted sandbox has `imported/masonry_dark_v1`, but does not yet contain
+`imported/cobble1`; import and apply the latter to a separate face first if
+wanted. Names must match exactly; missing names do not affect other materials.
+The effect applies to every eligible face using a listed name, not just one
+brush. You can choose a single name to isolate a comparison. No special material
+extension or file path belongs in the list. The cvars are not archived; this
+preview does not persist after restart. Compare close/far appearance and seams,
+while walking, then disable only this separate preview with:
+
+```text
+gl_heathen_surface 0
+```
+
+That does not disable the accepted dirt effect. Existing world-projected dirt
+can still be toggled separately with `gl_heathen_ground`; do not change its
+settings just to undo this preview.
+
+## Place a dormant guard and trigger in TrenchBroom
+
+These existing entities are already described in
+`C:\game projects\heathen\game.fgd`. No new renderer change is required to
+place them. Save your map; use File > Save As for a backup before experimenting.
+Keep `mygame` enabled and the existing external `game.fgd` selected in the
+Entity Inspector. Use File > Reload Assets if definitions have changed.
+
+1. In the 3D view, right-click a clear supported floor away from spawns and
+   walls; choose **Create Point Entity > monster_heathen_sentinel**. The
+   Entity Inspector shows its properties. Its box is 32x32, from 24 units below
+   to 32 above its origin. On a flat floor at Z 0, place its origin at Z 24;
+   leave the entire box clear of walls, other entities and players. Do not put
+   it in a ceiling or over a drop. Set **Activation name** (`targetname`) to
+   `sandbox_guard_1` and check **Start dormant (hidden; activate by target)**
+   (spawnflag 1). Set its facing angle as desired.
+2. Draw a **new** box-shaped brush across the route where a player should
+   activate the encounter. Give it enough width/height to intersect the player,
+   e.g. about 64 units deep and 96 high. Keep the guard's intended spawn clear
+   of the volume and of likely player positions. Do not convert an existing
+   floor/wall or start-area brush into a trigger.
+3. Select the entire new brush, right-click in a viewport, choose **Create Brush
+   Entity > trigger_multiple**. Set its `target` to exactly `sandbox_guard_1`
+   and `wait` to `1`. Leave angle/direction, delay, message and sounds unset.
+   Like the existing camp trigger, an ordinary `heathen/blockout` brush with
+   the Quake 2 **nodraw surface flag** can be used for its faces. It is an
+   invisible, nonblocking trigger entity in-game, not a solid barrier.
+4. Save and compile the map before testing. An eligible player crossing the
+   volume wakes the same authored guard. If its full hull is blocked or lacks
+   safe support, activation fails safely and retries about once per second while
+   the player remains in the trigger. Moving the blocker away may allow it to
+   activate. Repeated crossing does not create another guard or refill it.
+   `cmd sentinel stop` removes console-spawned test enemies, not this authored
+   guard. A fresh map starts a new encounter; a named save restores saved state.
+5. For another independent guard use a different `targetname` and matching
+   trigger `target`. Shared target names activate all matching entities; use
+   that only intentionally. Guards use the existing bounded chase, not general
+   pathfinding.
+
+The host must run the matched game module with `g_protocol_extensions 1`,
+`g_sentinels 1`, `g_swordequip 1`, and `g_meleetest 2`. Host inventory/loot
+features also need `g_lootbags 1`. The tracked isolated host config sets these,
+but a particular existing Windows runtime must be checked rather than assumed.
+
+## Place storage
+
+Right-click clear supported floor in the 3D view and choose **Create Point
+Entity > misc_heathen_storage**. Its origin is at the floor; the box extends
+16 units in each horizontal direction and 32 units up. Leave space to approach
+within interaction range, with a clear line of sight. It uses the existing
+crate visual and starts empty; there are no scale, angle or initial-item keys.
+Use **Escape > Inventory > Camp storage** to inspect, deposit or take existing
+draughts. Storage is shared and saved with this level, not a cross-map database.
+
+## Read-only local preflight and safe delivery boundary
+
+The user's Windows map, local textures, launcher, sky config and save files are
+not present in this checkout. Once this branch's diagnostic is available in the
+Windows checkout, save the map in TrenchBroom and run:
+
+```bat
+cd /d "C:\game projects\heathen"
+python -B "C:\game projects\heathen\tools\audit_sandbox.py" --runtime build-runtime-sky-fix-v2
+```
+
+The script reports map material names, sky key, guard/trigger/chest counts and
+simple name links, compiled-crate count, the last map build receipt's recorded
+lighting, and source/runtime file comparisons. It validates local registered
+imports and checks whether matching WAL/TGA files are present in that runtime.
+It does not read saves, execute configs, change files or prove live appearance.
+The `-B` option avoids Python bytecode output. Send the report; if it reports an
+error, stop and send that instead. A count/link alone does not prove safe guard
+placement. A changed source hash means the receipt is stale; even a matching
+source hash does not by itself validate the built BSP or establish live settings.
+
+Before giving a destructive update/compile recipe, confirm the actual runtime
+launcher/configs, available registered material files, intended sunny-sky
+selection and sandbox compiler lighting. In particular, do not blindly add
+`--daylight` to an existing map, copy a BSP from another map, or load an old
+save against a recompiled BSP. `map tpp_sandbox` starts a fresh world and
+discards unsaved progress; it does not load an existing save. Keep old saves and
+use a new slot for a new BSP revision.
+
+## Verification limits
+
+Focused tests compile the production face gate into a native harness, generate
+shader sources for desktop 130/140 and ES 300 including lighting/fog/bloom, and
+check exact matching, exclusions, dirt precedence and lattice continuity. GLSL
+compilation/linking is optional when a local validator is available; these tests
+do not establish GPU/Windows appearance or frame rate. Full engine build and
+real map compiler execution remain separate checkpoints. No binaries or user
+art are committed.

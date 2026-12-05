@@ -1,5 +1,11 @@
 # Camp storage: explicit load must restore the saved world
 
+**Current status:** PR #36 is merged. The original `camp_storage_v1` had zero
+stored draughts; a later `camp_storage_probe_01` had one, and the user confirmed
+its load/retrieval check worked. The exact original zero-count cause remains
+unknown. The open-PR and pending-verification text below is retained as a
+historical account, not current status; do not grant replacement items.
+
 ## Report and reproduced failure path
 
 The user reports that deposit/retrieval worked, but after saving and loading the

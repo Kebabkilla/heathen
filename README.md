@@ -493,8 +493,19 @@ server-owned one-draught transfers, existing party/level saves, and complete
 Windows update/menu/test commands. `tpp_camp` adds one chest without changing the
 accepted routes or art; this is not a cross-map hub database or final chest mesh.
 
-**Storage save/load checkpoint is unresolved:** transfers worked locally, but
-the user reports missing stored draughts after load. Keep PR #36 open. The
-[save preservation/inspection and engine restore guide](doc/storage-save-recovery.md)
-covers the reproduced explicit-load bypass, patch, and non-destructive check of
-the existing named save. Do not overwrite that slot or invent replacement items.
+PR #36 is merged and the user accepted the Windows load/retrieval check. The
+original `camp_storage_v1` saved zero draughts; the subsequent
+`camp_storage_probe_01` saved one and loaded/retrieved correctly. The exact cause
+of the original zero count remains unknown. The historical
+[save preservation and engine restore guide](doc/storage-save-recovery.md)
+describes the reproduced explicit-load bypass and safeguard, not proof of that
+original cause. Do not overwrite the old slot or invent replacement items.
+
+### User-authored cobble test
+
+The [cobble and masonry guide](doc/cobble-test.md) covers the user's native
+128x128 art and the existing local import workflow; no user artwork is committed.
+Windows appearance is pending, and the Material Maker graph has not been
+inspected. The opt-in [surface and sandbox encounter guide](doc/sandbox-surface-and-encounter.md)
+describes UV-based wall/floor anti-repetition, a read-only runtime preflight,
+and placing existing guard, trigger and storage entities in the user's sandbox.

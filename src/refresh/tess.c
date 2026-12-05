@@ -766,6 +766,39 @@ static bool GL_UseHeathenGround(const mface_t *surf)
            GL_HeathenGroundMaterial(surf->texinfo->name);
 }
 
+// Separate opt-in for UV-mapped static world surfaces of any orientation.
+// Keep the accepted world-projected dirt path independent and higher priority.
+static bool GL_HeathenSurfaceMaterial(const char *name)
+{
+    const char *list = gl_heathen_surfacetexture->string;
+    size_t len = strlen(name);
+
+    if (!len)
+        return false;
+    while (*list) {
+        const char *start;
+
+        while (Q_isspace(*list))
+            list++;
+        start = list;
+        while (*list && !Q_isspace(*list))
+            list++;
+        if ((size_t)(list - start) == len && !memcmp(start, name, len))
+            return true;
+    }
+    return false;
+}
+
+static bool GL_UseHeathenSurface(const mface_t *surf)
+{
+    return gl_backend == &backend_shader && gl_heathen_surface->integer &&
+           glr.ent == &gl_world && !gl_lightmap->integer &&
+           !surf->texinfo->next && !surf->texinfo->image->texnum2 &&
+           !(surf->statebits & (GLS_WARP_ENABLE | GLS_SCROLL_ENABLE |
+                               GLS_ALPHATEST_ENABLE | GLS_BLEND_MASK | GLS_SKY_MASK)) &&
+           GL_HeathenSurfaceMaterial(surf->texinfo->name);
+}
+
 static void GL_DrawFace(const mface_t *surf)
 {
     const image_t *image = GL_TextureAnimation(surf->texinfo);
@@ -778,6 +811,8 @@ static void GL_DrawFace(const mface_t *surf)
 
     if (GL_UseHeathenGround(surf))
         state |= GLS_HEATHEN_GROUND;
+    else if (GL_UseHeathenSurface(surf))
+        state |= GLS_HEATHEN_SURFACE;
 
     texnum[TMU_TEXTURE] = image->texnum;
     if (q_likely(surf->light_m)) {
