@@ -276,6 +276,8 @@ extern cvar_t *gl_heathen_groundscale;
 extern cvar_t *gl_heathen_groundmacro;
 extern cvar_t *gl_heathen_surface;
 extern cvar_t *gl_heathen_surfacetexture;
+extern cvar_t *gl_heathen_masonry;
+extern cvar_t *gl_heathen_masonrytexture;
 extern cvar_t *gl_showtris;
 #if USE_DEBUG
 extern cvar_t *gl_nobind;
@@ -572,6 +574,7 @@ void GL_LoadWorld(const char *name);
 
 #define GLS_HEATHEN_GROUND      BIT_ULL(34)
 #define GLS_HEATHEN_SURFACE     BIT_ULL(35)
+#define GLS_HEATHEN_MASONRY     BIT_ULL(36)
 
 #define GLS_BLEND_MASK          (GLS_BLEND_BLEND | GLS_BLEND_ADD | GLS_BLEND_MODULATE)
 #define GLS_COMMON_MASK         (GLS_DEPTHMASK_FALSE | GLS_DEPTHTEST_DISABLE | GLS_CULL_DISABLE | GLS_BLEND_MASK)
@@ -584,7 +587,7 @@ void GL_LoadWorld(const char *name);
 #define GLS_SHADER_MASK         (GLS_ALPHATEST_ENABLE | GLS_TEXTURE_REPLACE | GLS_SCROLL_ENABLE | \
                                  GLS_LIGHTMAP_ENABLE | GLS_WARP_ENABLE | GLS_INTENSITY_ENABLE | \
                                  GLS_GLOWMAP_ENABLE | GLS_SKY_MASK | GLS_DEFAULT_FLARE | GLS_MESH_MASK | \
-                                 GLS_FOG_MASK | GLS_BLOOM_MASK | GLS_BLUR_MASK | GLS_HEATHEN_GROUND | GLS_HEATHEN_SURFACE)
+                                 GLS_FOG_MASK | GLS_BLOOM_MASK | GLS_BLUR_MASK | GLS_HEATHEN_GROUND | GLS_HEATHEN_SURFACE | GLS_HEATHEN_MASONRY)
 #define GLS_UNIFORM_MASK        (GLS_WARP_ENABLE | GLS_LIGHTMAP_ENABLE | GLS_INTENSITY_ENABLE | \
                                  GLS_SKY_MASK | GLS_FOG_MASK | GLS_BLUR_MASK | GLS_HEATHEN_GROUND | GLS_HEATHEN_SURFACE)
 #define GLS_SCROLL_MASK         (GLS_SCROLL_ENABLE | GLS_SCROLL_X | GLS_SCROLL_Y | GLS_SCROLL_FLIP | GLS_SCROLL_SLOW)

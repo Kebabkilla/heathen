@@ -1,0 +1,102 @@
+# Heathen: maintained agent handoff
+
+This is the single living handoff for future agents. After each successful merge,
+update this file in place to reflect the new current state; replace stale status
+rather than adding another handoff or treating historical claims as current. Check
+Git/PR state and actual local files before acting: this file is context, not proof
+that a later checkout or the user's Windows runtime matches it. Do not invent
+confirmation, hide uncertainty, or overwrite local maps, assets, saves or configs.
+Follow the platform's current branch restrictions and higher-priority instructions.
+
+## User's working style and protections
+
+- English only. Before editing, inspect status/history and the relevant design,
+  build, art and storage docs; briefly summarize the current state and the proposed
+  milestone. Continue autonomously until genuinely necessary input is needed.
+- Work in small buildable milestones. Run `ninja -C build` before every commit,
+  use conventional commits, and exclude binaries, build directories and map
+  compiler scratch output. Never discard unexplained files to fix snapshot limits.
+- Give complete Windows commands and paths each time, not “use previous commands.”
+  No Git identity setup merely to pull/build; no additional Windows tool installs
+  without agreement. ericw QBSP uses `-q2bsp`, not `-q2`.
+- Game authority lives in `src/game/`, renderer/prediction in `src/client/` and
+  `src/refresh/`; preserve co-op prediction. Update `game.fgd` for entity changes.
+- Preserve accepted character appearance, camera, combat, collision, light, both
+  skies and ground unless explicitly requested. Camera height 16, side 20, range
+  80; stepped poses default on; player hull 24×24; baked crate collision XY inset
+  0.5. Do not cosmetically “correct” the character or reapply the crate's baked
+  Brightness/Contrast. Do not upload/modify unrelated NoAI character assets.
+
+## Current project and Windows sandbox
+
+- Goal: consolidate sky, accepted dirt, combat, inventory, shared storage, and
+  user-authored guards in the user's `tpp_sandbox`; add reversible anti-repetition
+  on suitable surfaces. The user places the geometry, guards and storage.
+- Windows repo: `C:\game projects\heathen`; runtime:
+  `C:\game projects\heathen\build-runtime-sky-fix-v2`; local art/backups:
+  `C:\game projects\heathen-art`. Sandbox source:
+  `C:\game projects\heathen\mygame\maps\tpp_sandbox.map`. These user files are
+  local to Windows and are not present in the agent checkout. Preserve them.
+- PR #36 (shared storage and explicit save restore) and PR #37 (opt-in surface
+  preview and read-only sandbox audit) were merged. The user fast-forwarded their
+  old Windows branch explicitly to PR #37 merge `f1af7668156deb5020cd5ad3dcf6eb488a8cb630`;
+  its upstream is still the old branch, so a plain pull does not guarantee main.
+- User's sandbox was successfully built with `--daylight` and launched. They
+  accepted the cobble anti-repetition and reported layered masonry joints.
+  Screen captures alone do not establish active cvars or before/after lighting.
+  Original runtime BSP lighting provenance was unknown; preserve backups and do
+  not assert equivalence. Their local sky name/art mapping may be reversed;
+  `heathen_cloud_study` in worldspawn does not prove which sky is live. Preserve
+  both skies, sunny first, and the accepted dynamic-cloud settings.
+- The user placed `misc_heathen_storage` in the sandbox and reports the game
+  recognizes it as storage. Sandbox deposit/take and persistence were not reported
+  tested. Do not claim those passed. Prior separate `tpp_camp` storage save/load
+  was accepted: `camp_storage_probe_01` contained and returned one draught;
+  `camp_storage_v1` had zero, cause unknown. Never grant replacement items.
+- An authored sentinel and linked trigger were placed; the trigger was edited
+  to `wait 1` in TrenchBroom. Actual activation/combat outcome has not been
+  confirmed. See `doc/sandbox-surface-and-encounter.md` and
+  `doc/authored-encounter.md` for setup, support/occupancy checks and host gates.
+- Storage is empty on a fresh world, shared and saved with its level, not a
+  cross-map hub database. Uses placeholder crate and stores existing healing
+  draughts. Menu: Escape → Inventory → Camp storage. Do not load old sandbox
+  saves against a recompiled BSP; `map tpp_sandbox` starts a fresh world and
+  discards unsaved progress. Use a new save slot and keep backups.
+
+## Rendering and material constraints
+
+- Accepted dirt is `imported/earth_base_v1` / `imported/dirt_2`, native 64
+  source for dirt, `gl_heathen_groundscale 0.75`, macro 0.12. Preserve it;
+  lighter earth was rejected. See `doc/ground-antitile.md`.
+- PR #37 adds default-off `gl_heathen_surface` and exact-name list
+  `gl_heathen_surfacetexture` for opaque static world faces, independent of
+  dirt. It blends UV-offset samples, retains orientation, but can double/blur
+  masonry joints. User likes it on `imported/cobble1`; exclude
+  `imported/masonry_dark_v1` from this list. Cvars are temporary, not archived.
+- A separate default-off, single-unshifted-sample masonry brightness preview is
+  under development in the current working milestone; see
+  `doc/sandbox-surface-and-encounter.md` for current implementation, precedence,
+  preview commands, limitations and verification. No visual acceptance is implied
+  by tests or screenshots taken before this preview was built on Windows.
+- User-made cobble/masonry PNGs and generated WAL/TGA are local, not committed.
+  `.ptex` upload is unsupported and not required for PNG import. Use screenshots
+  or a readable `.txt` copy to discuss graph settings without changing originals.
+  See `doc/cobble-test.md`, `doc/custom-textures.md`, `tools/import_texture.py`.
+
+## Safe diagnosis and deployment
+
+- Read `doc/sandbox-surface-and-encounter.md`, `doc/trenchbroom.md`,
+  `doc/sandbox-map.md`, `doc/map-compilation.md`, `BUILDING.md`, and relevant
+  system docs before modifying an accepted workflow. The read-only
+  `tools/audit_sandbox.py` reports local source/runtime differences but does not
+  prove the actual live sky, visual result, receipt BSP integrity, or gameplay.
+- The earlier audit found missing runtime WAL/TGA for cobble/masonry; later
+  screenshots show textures, but do not prove each installed file's provenance.
+  Do not re-import or overwrite local art without confirming what is needed.
+- `tools/build_test_map.py` compiles a separate work map and writes a receipt;
+  `tools/install_map.py --check` validates a targeted BSP install. Back up the
+  source and current runtime BSP first. Installer does not back up or copy
+  engine/DLL/textures/configs. Stop on errors, do not copy stale outputs.
+- Don't infer that a user ran a proposed command. Ask for the specific error or
+  local evidence when needed; don't ask them to repeat checks already accepted.
+  Sandbox-only Linux builds/tests cannot prove Windows GPU, gameplay or lighting.
