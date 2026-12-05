@@ -809,6 +809,11 @@ static bool GL_UseHeathenMasonry(const mface_t *surf)
            GL_HeathenSurfaceMaterial(surf->texinfo->name, gl_heathen_masonrytexture->string);
 }
 
+static glStateBits_t GL_HeathenMasonryState(void)
+{
+    return gl_heathen_masonry->integer == 2 ? GLS_HEATHEN_MASONRY_WARP : GLS_HEATHEN_MASONRY;
+}
+
 static void GL_DrawFace(const mface_t *surf)
 {
     const image_t *image = GL_TextureAnimation(surf->texinfo);
@@ -824,7 +829,7 @@ static void GL_DrawFace(const mface_t *surf)
     else if (GL_UseHeathenSurface(surf))
         state |= GLS_HEATHEN_SURFACE;
     else if (GL_UseHeathenMasonry(surf))
-        state |= GLS_HEATHEN_MASONRY;
+        state |= GL_HeathenMasonryState();
 
     texnum[TMU_TEXTURE] = image->texnum;
     if (q_likely(surf->light_m)) {

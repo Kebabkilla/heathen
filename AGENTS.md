@@ -73,11 +73,12 @@ Follow the platform's current branch restrictions and higher-priority instructio
   dirt. It blends UV-offset samples, retains orientation, but can double/blur
   masonry joints. User likes it on `imported/cobble1`; exclude
   `imported/masonry_dark_v1` from this list. Cvars are temporary, not archived.
-- A separate default-off, single-unshifted-sample masonry brightness preview is
-  under development in the current working milestone; see
-  `doc/sandbox-surface-and-encounter.md` for current implementation, precedence,
-  preview commands, limitations and verification. No visual acceptance is implied
-  by tests or screenshots taken before this preview was built on Windows.
+- Separate default-off masonry preview: the user reported mode 1 merely made
+  the texture slightly brighter/darker. Mode 2 is an experimental smooth,
+  single-sample UV displacement that bends joints without layered copies; it has
+  not been visually accepted. See `doc/sandbox-surface-and-encounter.md` for
+  current implementation, precedence, commands and limitations. These modes
+  are in open PR #38, not yet merged at the time of writing.
 - User-made cobble/masonry PNGs and generated WAL/TGA are local, not committed.
   `.ptex` upload is unsupported and not required for PNG import. Use screenshots
   or a readable `.txt` copy to discuss graph settings without changing originals.

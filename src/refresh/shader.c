@@ -63,7 +63,7 @@ static void write_header(sizebuf_t *buf, glStateBits_t bits)
     }
 
     if (gl_config.ver_es) {
-        if (bits & (GLS_DEFAULT_SKY | GLS_HEATHEN_GROUND | GLS_HEATHEN_SURFACE | GLS_HEATHEN_MASONRY)) {
+        if (bits & (GLS_DEFAULT_SKY | GLS_HEATHEN_GROUND | GLS_HEATHEN_SURFACE | GLS_HEATHEN_MASONRY | GLS_HEATHEN_MASONRY_WARP)) {
             GLSL(precision highp float;)
         } else {
             GLSL(precision mediump float;)
@@ -683,6 +683,32 @@ static void write_heathen_masonry(sizebuf_t *buf)
     )
 }
 
+
+// A slow continuous nonperiodic displacement, not a blend of several stones.
+// The bounded smooth field cannot fold at this amplitude and lattice scale.
+static void write_heathen_masonry_warp(sizebuf_t *buf)
+{
+    GLSL(
+        vec2 hmw_hash(vec2 cell) {
+            vec2 h = vec2(dot(cell, vec2(127.1, 311.7)),
+                          dot(cell, vec2(269.5, 183.3)));
+            return fract(sin(h) * 43758.5453);
+        }
+        vec2 hmw_field(vec2 p) {
+            vec2 cell = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hmw_hash(cell), hmw_hash(cell + vec2(1.0, 0.0)), f.x),
+                       mix(hmw_hash(cell + vec2(0.0, 1.0)),
+                           hmw_hash(cell + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        vec4 hf_masonry_warp() {
+            vec2 offset = (hmw_field(v_tc / 2.5) * 2.0 - 1.0) * 0.15;
+            return texture(u_texture, v_tc + offset);
+        }
+    )
+}
+
 static void write_fragment_shader(sizebuf_t *buf, glStateBits_t bits)
 {
     write_header(buf, bits);
@@ -740,6 +766,8 @@ static void write_fragment_shader(sizebuf_t *buf, glStateBits_t bits)
         write_heathen_surface(buf);
     if (bits & GLS_HEATHEN_MASONRY)
         write_heathen_masonry(buf);
+    if (bits & GLS_HEATHEN_MASONRY_WARP)
+        write_heathen_masonry_warp(buf);
 
     if (bits & GLS_BLUR_GAUSS)
         write_gaussian_blur(buf);
@@ -780,6 +808,8 @@ static void write_fragment_shader(sizebuf_t *buf, glStateBits_t bits)
             GLSL(vec4 diffuse = hf_surface();)
         else if (bits & GLS_HEATHEN_MASONRY)
             GLSL(vec4 diffuse = hf_masonry();)
+        else if (bits & GLS_HEATHEN_MASONRY_WARP)
+            GLSL(vec4 diffuse = hf_masonry_warp();)
         else
             GLSL(vec4 diffuse = texture(u_texture, tc);)
     }

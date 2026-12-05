@@ -57,15 +57,20 @@ That does not disable the accepted dirt effect. Existing world-projected dirt
 can still be toggled separately with `gl_heathen_ground`; do not change its
 settings just to undo this preview.
 
-## Separate masonry brightness preview
+## Separate masonry previews
 
 The user liked the offset blend on cobble but saw layered-over masonry joints.
-Do not put masonry in the offset-blend list for this comparison. This milestone
-adds a distinct default-off single-sample treatment: the original UV and mortar
-shape remain untouched, with smooth broad brightness variation of at most ±8%.
-It does not break up repeated brick shapes; the modulation can create a subtle
-mottled look, and different editor UV transforms can still cause face seams.
-It is an experiment, not accepted lighting or a replacement for authored art.
+Do not put masonry in the offset-blend list for this comparison. The first
+masonry mode uses one unshifted sample and broad brightness variation of at most
+±8%; the user found that it only made masonry slightly brighter or darker.
+
+A second experimental mode smoothly displaces UV coordinates and samples the
+texture **once**, instead of superimposing different stones. It changes the
+shapes and positions of joints rather than keeping their original layout exactly;
+it can bend straight courses or look distorted. It does not generate new stones
+and cannot eliminate all underlying repetition. The bounded smooth field avoids
+local folding mathematically; differently aligned editor UVs can still produce
+face seams. This is a visual experiment, not accepted lighting or replacement art.
 
 After the updated engine has been built and installed, try these temporary
 console commands (material names must match the BSP exactly):
@@ -74,16 +79,17 @@ console commands (material names must match the BSP exactly):
 gl_heathen_surfacetexture "imported/cobble1"
 gl_heathen_surface 1
 gl_heathen_masonrytexture "imported/masonry_dark_v1"
-gl_heathen_masonry 1
+gl_heathen_masonry 2
 ```
 
-Compare from the same position with `gl_heathen_masonry 0` and
-`gl_heathen_masonry 1`; disable it if it looks blotchy. Like the surface preview,
-this uses GLSL on eligible opaque static world faces, not models/moving brushes,
-and the cvars are not archived. If lists overlap, accepted ground wins first,
-then the cobble-style offset blend, then masonry; remove a name from the surface
-list to see the masonry treatment. No map compile is needed for this engine-only
-preview. These changes have not yet been visually tested on Windows/GPU.
+Compare from the same position: `gl_heathen_masonry 0` is untreated, `1` is the
+brightness-only experiment, and `2` is the single-sample displacement. Turn it
+off if the bending or seams look worse. Like the surface preview, this uses GLSL
+on eligible opaque static world faces, not models/moving brushes, and cvars are
+not archived. If lists overlap, accepted ground wins first, then the cobble-style
+offset blend, then masonry; remove a name from the surface list to see masonry.
+No map compile is needed for this engine-only preview. Mode 2 has not yet been
+visually tested on Windows/GPU.
 
 ## Place a dormant guard and trigger in TrenchBroom
 
