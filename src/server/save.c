@@ -551,16 +551,23 @@ void SV_CheckForSavegame(const mapcmd_t *cmd)
 {
     int frames;
 
-    if (no_save_games())
+    if (no_save_games()) {
+        if (cmd->loadgame == LOAD_NORMAL)
+            Com_Error(ERR_DROP, "Cannot restore saved level: savegames are disabled");
         return;
-    if (sv_noreload->integer)
+    }
+    // An explicit load must restore the saved world, even when ordinary map
+    // revisits are configured to start fresh. Never silently pair saved player
+    // inventories with freshly spawned storage, loot or encounter entities.
+    if (sv_noreload->integer && cmd->loadgame != LOAD_NORMAL)
         return;
 
     if (read_level_file()) {
-        // only warn when loading a regular savegame. autosave without level
-        // file is ok and simply starts the map from the beginning.
+        // A level-start autosave can legitimately have no archived world yet.
+        // A manual/normal load cannot: abort instead of presenting a fresh map
+        // as a successful restoration. The named save is left untouched.
         if (cmd->loadgame == LOAD_NORMAL)
-            Com_EPrintf("Couldn't read level file.\n");
+            Com_Error(ERR_DROP, "Couldn't restore saved level; original save is unchanged");
         return;
     }
 

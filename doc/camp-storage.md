@@ -1,5 +1,11 @@
 # Empty shared camp storage
 
+**Open save/load issue:** the user reports deposited supplies missing after
+load (screenshots 191–193). PR #36 is not accepted/merged. See the
+[non-destructive save inspection and engine restore fix](storage-save-recovery.md)
+before creating another save or starting a fresh map. Transfers were reported
+working; full Windows persistence is not yet accepted.
+
 ## Why this is the next step
 
 The user accepted the exploration route (“it's all fine,” screenshot 190), asked

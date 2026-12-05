@@ -1014,3 +1014,21 @@ adds one empty chest to the accepted layout without changing an accepted source
 map or any route/combat/sky/ground tuning. See the full [plan, Windows update and
 storage checkpoint](camp-storage.md). Live menu/save/transfer behavior remains
 the local checkpoint for this newly added feature, without a guest launch demand.
+
+### Camp transfers work; live save/load failure blocks acceptance
+
+The user confirms deposit/retrieval worked but reports zero draughts after a
+post-deposit save/load, including after restarting (screenshots 191–193). Do not
+accept/merge PR #36 or advance to interactions/quests on that basis. Preserve the
+named save; do not overwrite it, fabricate replacement goods or alter accepted
+art/collision/UI placement to disguise a persistence issue.
+
+The complete native engine restores storage with default flags. A reproduced
+failure path is `sv_noreload 1`: explicit load silently bypassed ReadLevel and
+left fresh world contents alongside restored player state. The engine now
+requires world restoration for normal loads regardless of that revisit flag,
+and fails clearly if the archive is missing. Ordinary revisit/level-start policy
+is retained. This path matches the symptom but the user's Windows flag/file
+contents are not yet confirmed. A read-only named-save inspector and full
+engine save/load/process-restart regressions replace reliance on field-codec
+tests alone. See [preservation, exact update/recovery commands and limits](storage-save-recovery.md).
