@@ -1,6 +1,12 @@
 # Empty shared camp storage
 
-**Open save/load issue:** the user reports deposited supplies missing after
+**Current status:** PR #36 is merged and the user accepted the Windows
+save/load/retrieval check. `camp_storage_v1` contained zero stored draughts;
+`camp_storage_probe_01` contained one and was successfully loaded/retrieved.
+The original zero-count cause remains unknown. The issue and verification
+statements below are retained as historical checkpoint notes.
+
+**Historical open save/load issue:** the user reports deposited supplies missing after
 load (screenshots 191–193). PR #36 is not accepted/merged. See the
 [non-destructive save inspection and engine restore fix](storage-save-recovery.md)
 before creating another save or starting a fresh map. Transfers were reported

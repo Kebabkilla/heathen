@@ -63,7 +63,7 @@ static void write_header(sizebuf_t *buf, glStateBits_t bits)
     }
 
     if (gl_config.ver_es) {
-        if (bits & (GLS_DEFAULT_SKY | GLS_HEATHEN_GROUND)) {
+        if (bits & (GLS_DEFAULT_SKY | GLS_HEATHEN_GROUND | GLS_HEATHEN_SURFACE)) {
             GLSL(precision highp float;)
         } else {
             GLSL(precision mediump float;)
@@ -628,6 +628,37 @@ static void write_heathen_ground(sizebuf_t *buf)
     )
 }
 
+// Four smoothly weighted offsets in the authored face UV space.  No random
+// rotations: directional brick courses keep their orientation.  Adjacent
+// faces only join when their original texture transforms already align.
+static void write_heathen_surface(sizebuf_t *buf)
+{
+    GLSL(
+        vec2 hs_hash(vec2 cell) {
+            vec2 h = vec2(dot(cell, vec2(127.1, 311.7)),
+                          dot(cell, vec2(269.5, 183.3)));
+            return fract(sin(h) * 43758.5453);
+        }
+        vec4 hs_sample(vec2 uv, vec2 dx, vec2 dy, vec2 cell) {
+            return textureGrad(u_texture, uv + hs_hash(cell), dx, dy);
+        }
+        vec4 hf_surface() {
+            vec2 uv = v_tc;
+            vec2 dx = dFdx(uv);
+            vec2 dy = dFdy(uv);
+            vec2 grid = uv * 0.5;
+            vec2 cell = floor(grid);
+            vec2 f = fract(grid);
+            f = f * f * (3.0 - 2.0 * f);
+            vec4 a = hs_sample(uv, dx, dy, cell);
+            vec4 b = hs_sample(uv, dx, dy, cell + vec2(1.0, 0.0));
+            vec4 c = hs_sample(uv, dx, dy, cell + vec2(0.0, 1.0));
+            vec4 d = hs_sample(uv, dx, dy, cell + vec2(1.0, 1.0));
+            return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+    )
+}
+
 static void write_fragment_shader(sizebuf_t *buf, glStateBits_t bits)
 {
     write_header(buf, bits);
@@ -681,6 +712,8 @@ static void write_fragment_shader(sizebuf_t *buf, glStateBits_t bits)
         write_heathen_clouds(buf);
     if (bits & GLS_HEATHEN_GROUND)
         write_heathen_ground(buf);
+    if (bits & GLS_HEATHEN_SURFACE)
+        write_heathen_surface(buf);
 
     if (bits & GLS_BLUR_GAUSS)
         write_gaussian_blur(buf);
@@ -717,6 +750,8 @@ static void write_fragment_shader(sizebuf_t *buf, glStateBits_t bits)
             GLSL(vec4 diffuse = blur(u_texture, tc, u_fog_color.xy);)
         else if (bits & GLS_HEATHEN_GROUND)
             GLSL(vec4 diffuse = hf_ground();)
+        else if (bits & GLS_HEATHEN_SURFACE)
+            GLSL(vec4 diffuse = hf_surface();)
         else
             GLSL(vec4 diffuse = texture(u_texture, tc);)
     }
