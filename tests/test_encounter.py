@@ -59,7 +59,8 @@ class EncounterTests(unittest.TestCase):
         entries = re.findall(r'^\{ (P_\w+), ([^}]+) \},$', table, re.M)
         digest = hashlib.sha256('\n'.join(f'{a}:{b}' for a,b in entries[:603]).encode()).hexdigest()
         self.assertEqual(digest,'12b6b457aa533ee3ca8442dca9c6aa417ec96894fd4543674d1ffad378833897')
-        self.assertEqual(entries[603:], [('P_use','G_ActivateSentinel')])
+        self.assertEqual(entries[603:], [('P_use','G_ActivateSentinel'),
+                                        ('P_use','G_SetWorldFlag'), ('P_use','G_CheckWorldFlag')])
 
     @unittest.skipUnless(shutil.which('cc'),'Requires C compiler')
     def test_actual_dormant_activation_fail_closed_retry_and_shared_one_shot_both_abis(self):

@@ -1212,5 +1212,7 @@ const save_ptr_t save_ptrs[] = {
 { P_monsterinfo_checkattack, mutant_checkattack },
 // Append-only Heathen callbacks: preserve all 603 existing saved ordinals.
 { P_use, G_ActivateSentinel },
+{ P_use, G_SetWorldFlag },
+{ P_use, G_CheckWorldFlag },
 };
 const int num_save_ptrs = sizeof(save_ptrs) / sizeof(save_ptrs[0]);
