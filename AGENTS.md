@@ -74,12 +74,16 @@ Follow the platform's current branch restrictions and higher-priority instructio
   masonry joints. User likes it on `imported/cobble1`; exclude
   `imported/masonry_dark_v1` from this list. Cvars are temporary, not archived.
 - Separate default-off masonry preview: the user reported mode 1 merely made
-  the texture slightly brighter/darker. Mode 2 is an experimental smooth,
-  single-sample UV displacement that bends joints without layered copies; it has
-  not been visually accepted. See `doc/sandbox-surface-and-encounter.md` for
-  current implementation, precedence, commands and limitations. These modes
-  are in open PR #38, not yet merged at the time of writing.
+  the texture slightly brighter/darker and mode 2 looked slightly bent but still
+  similar to the original. They chose `gl_heathen_masonry 0`; leave masonry
+  untreated unless requested otherwise. These experimental modes are in open
+  PR #38, not yet merged at the time of writing; see
+  `doc/sandbox-surface-and-encounter.md` for precedence and limitations.
 - User-made cobble/masonry PNGs and generated WAL/TGA are local, not committed.
+  The user also supplied a timber-plaster image; an isolated import of the attached
+  128×128 PNG preserved all RGB pixels, but Windows import/editor acceptance is
+  not yet confirmed. Their source is at
+  `C:\game projects\heathen-art\textures\cobble\timber_plaster_v1.png`.
   `.ptex` upload is unsupported and not required for PNG import. Use screenshots
   or a readable `.txt` copy to discuss graph settings without changing originals.
   See `doc/cobble-test.md`, `doc/custom-textures.md`, `tools/import_texture.py`.

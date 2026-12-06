@@ -65,12 +65,13 @@ masonry mode uses one unshifted sample and broad brightness variation of at most
 ±8%; the user found that it only made masonry slightly brighter or darker.
 
 A second experimental mode smoothly displaces UV coordinates and samples the
-texture **once**, instead of superimposing different stones. It changes the
-shapes and positions of joints rather than keeping their original layout exactly;
-it can bend straight courses or look distorted. It does not generate new stones
-and cannot eliminate all underlying repetition. The bounded smooth field avoids
-local folding mathematically; differently aligned editor UVs can still produce
-face seams. This is a visual experiment, not accepted lighting or replacement art.
+texture **once**, instead of superimposing different stones. The user reported
+it looked slightly bent but still similar to the original, and chose
+`gl_heathen_masonry 0`: leave their masonry untreated. The mode changes joint
+shapes and positions; it can bend straight courses or look distorted. It does
+not generate new stones or eliminate all underlying repetition. The bounded
+smooth field avoids local folding mathematically; differently aligned editor UVs
+can still produce face seams. It is not accepted lighting or replacement art.
 
 After the updated engine has been built and installed, try these temporary
 console commands (material names must match the BSP exactly):
