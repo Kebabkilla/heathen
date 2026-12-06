@@ -13,6 +13,7 @@ begin main
     action "Character" pushmenu character
     action "Equipment" pushmenu equipment
     action "Inventory" pushmenu supplies
+    action "Read nearby note" cmd interact read
     action "Options" pushmenu options
     action "Close" forcemenuoff
 end
@@ -22,6 +23,7 @@ begin game
     action "Character" pushmenu character
     action "Equipment" pushmenu equipment
     action "Inventory" pushmenu supplies
+    action "Read nearby note" cmd interact read
     action "Options" pushmenu options
     action "Resume" forcemenuoff
 end

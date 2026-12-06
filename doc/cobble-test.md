@@ -32,7 +32,7 @@ do not add `--replace` unless deliberately updating a verified prior import.
 The original PNG stays unchanged. The exporter creates a grayscale WAL for the
 editor, color TGA for the game and a receipt in
 `C:\game projects\heathen\mygame\textures\imported`. Keep `mygame` enabled
-and use **File > Reload Assets**, then choose `imported/cobble1` on a separate
+and use **File > Reload Material Collections** (F5), then choose `imported/cobble1` on a separate
 face of `tpp_sandbox`. Grayscale editor preview is normal. Save the map.
 
 The reported masonry update used the existing importer with `--replace` for

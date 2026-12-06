@@ -1323,6 +1323,8 @@ void ClientCommand(edict_t *ent)
         G_SuppliesCommand(ent);
     else if (Q_stricmp(cmd, "storage") == 0)
         G_StorageCommand(ent);
+    else if (Q_stricmp(cmd, "interact") == 0)
+        G_ReadNoteCommand(ent);
     else if (Q_stricmp(cmd, "character") == 0)
         G_CharacterCommand(ent);
     else if (Q_stricmp(cmd, "sentinel") == 0)
