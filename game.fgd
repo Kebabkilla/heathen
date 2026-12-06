@@ -205,3 +205,9 @@
 [
     message(string) : "Text (1-160 printable ASCII characters)"
 ]
+
+// One-shot, level-shared target activation; pair with separately authored art.
+@PointClass size(-8 -8 -8, 8 8 8) color(230 180 80) = misc_heathen_action : "One-shot interaction (invisible marker)"
+[
+    target(string) : "Target name to activate"
+]

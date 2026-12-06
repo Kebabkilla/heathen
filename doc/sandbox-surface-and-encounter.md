@@ -143,7 +143,7 @@ crate visual and starts empty; there are no scale, angle or initial-item keys.
 Use **Escape > Inventory > Camp storage** to inspect, deposit or take existing
 draughts. Storage is shared and saved with this level, not a cross-map database.
 
-## Readable note marker (next gameplay milestone)
+## Readable note marker
 
 `misc_heathen_note` is an optional invisible point entity for a user-authored
 sign, note or other readable object. It adds no quest flag, reward, model,
@@ -169,6 +169,37 @@ world state changes. Text and position use existing entity save fields; no new
 saved callback or save schema is introduced. A save from the same BSP can
 restore a placed marker, while old saves don't gain newly placed entities.
 Do not load old saves against a newly compiled BSP.
+
+## Optional one-shot interaction marker
+
+`misc_heathen_action` is an invisible, nonblocking point marker for a separately
+placed visible object. Set its `target` to the `targetname` of an existing map
+entity that supports native target activation. Place it in open air within reach,
+like the note. It adds no model, quest, reward, story, or map geometry. Use
+**Escape → Activate nearby interaction**. The server picks the nearest available
+marker within 80 units of the player origin with an unobstructed eye-to-marker
+trace; no facing is required. It sends the existing native target dispatch with
+the requesting player as activator. Map authors are responsible for what those
+targets do; they can have their own gameplay effects. Different target entities
+with the same targetname all receive the native dispatch.
+
+The marker is consumed for everyone **before** dispatch and does not retry,
+including when a target is missing, disabled, or cannot act. Consequently it
+is not suitable for the dormant sentinel activation, which may need a retry when
+its spawn area is occupied. The marker's consumed state is saved with its level;
+a fresh level starts again, and this is not cross-map quest or campaign state.
+Existing saves do not acquire markers added to a newer BSP. No new save callback
+or save schema is introduced. Save/load must use the same BSP revision.
+
+`target` is required; `message`, `delay`, `killtarget` and nonzero initial
+`count` are unsupported and cause the marker to be removed at spawn. To use it,
+update the game DLL, menu and FGD, reload entity definitions in TrenchBroom
+(**File → Reload Entity Definitions**, F6), add and link the marker, save the
+map and recompile. Merely updating the game does not change existing maps.
+This is an optional foundation, not a tested Windows/co-op checkpoint yet.
+The read-only sandbox audit reports marker counts and possible source-map text or
+link problems; it does not validate compiled BSP behavior, line of sight, actual
+target callbacks, or prove an interaction succeeded. It never prints note text.
 
 ## Update the existing sandbox runtime in place
 

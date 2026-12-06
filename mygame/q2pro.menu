@@ -14,6 +14,7 @@ begin main
     action "Equipment" pushmenu equipment
     action "Inventory" pushmenu supplies
     action "Read nearby note" cmd interact read
+    action "Activate nearby interaction" cmd interact activate
     action "Options" pushmenu options
     action "Close" forcemenuoff
 end
@@ -24,6 +25,7 @@ begin game
     action "Equipment" pushmenu equipment
     action "Inventory" pushmenu supplies
     action "Read nearby note" cmd interact read
+    action "Activate nearby interaction" cmd interact activate
     action "Options" pushmenu options
     action "Resume" forcemenuoff
 end

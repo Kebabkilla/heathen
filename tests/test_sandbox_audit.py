@@ -95,6 +95,50 @@ class SandboxAuditTests(unittest.TestCase):
                                           b'"spawnflags" "0"\n"origin" "0 896 152"'))
         self.assertEqual(self.run_audit()['named_dormant_sentinels'], 0)
 
+    def test_note_and_action_inventory_and_warnings_remain_read_only(self):
+        self.map.write_bytes(self.map.read_bytes() + b'''
+{
+"classname" "misc_heathen_note"
+"message" "PRIVATE TEXT"
+"origin" "10 20 30"
+}
+{
+"classname" "misc_heathen_note"
+"message" "bad\\nline"
+}
+{
+"classname" "misc_heathen_action"
+"target" "missing_target"
+}
+{
+"classname" "misc_heathen_action"
+"target" "upper_clearing_guard"
+"message" "unsupported"
+"count" "1"
+}
+{
+"classname" "misc_heathen_action"
+}
+''')
+        before = self.snapshot()
+        report = self.run_audit()
+        self.assertEqual(before, self.snapshot())
+        self.assertEqual(report['readable_notes'], 2)
+        self.assertEqual(report['one_shot_interactions'], 3)
+        for part in ('invalid message text', 'no matching targetname', 'unsupported message',
+                     'one-shot dispatch cannot retry', 'no target', 'nonzero or invalid delay/count'):
+            self.assertTrue(any(part in warning for warning in report['warnings']), part)
+        self.assertNotIn('PRIVATE TEXT', json.dumps(report))
+
+    def test_interaction_target_matching_is_case_insensitive_but_not_proof_of_use(self):
+        self.map.write_bytes(self.map.read_bytes() + b'''
+{ "classname" "misc_heathen_action" "target" "TEST_TARGET" }
+{ "classname" "not_a_usable_entity" "targetname" "test_target" }
+''')
+        report = self.run_audit()
+        self.assertFalse(any('no matching targetname' in w for w in report['warnings']))
+        self.assertIn('do not prove target behavior', report['note'])
+
     def test_invalid_runtime_and_malformed_map_refused(self):
         for name in ('../escape', '/tmp/build-runtime', 'other', ''):
             with self.assertRaisesRegex(RuntimeError, 'Invalid runtime'):
