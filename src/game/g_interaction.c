@@ -1,4 +1,4 @@
-/* Map-authored readable notes: server-owned, optional, no quest/reward state.
+/* Map-authored interactions: server-owned, optional, no quest/reward state.
  * No saved callback pointers or new save fields. GPL-2.0-or-later.
  */
 #include "g_local.h"
@@ -75,8 +75,16 @@ void G_ReadNoteCommand(edict_t *player)
     float distance = NOTE_RANGE * NOTE_RANGE;
     vec3_t eye;
 
-    if (gi.argc() != 2 || Q_stricmp(gi.argv(1), "read")) {
-        gi.cprintf(player, PRINT_HIGH, "Usage: cmd interact read\n");
+    if (gi.argc() != 2) {
+        gi.cprintf(player, PRINT_HIGH, "Usage: cmd interact read|activate\n");
+        return;
+    }
+    if (!Q_stricmp(gi.argv(1), "activate")) {
+        G_ActivateActionCommand(player);
+        return;
+    }
+    if (Q_stricmp(gi.argv(1), "read")) {
+        gi.cprintf(player, PRINT_HIGH, "Usage: cmd interact read|activate\n");
         return;
     }
     if (!Note_PlayerValid(player))
@@ -107,4 +115,77 @@ void G_ReadNoteCommand(edict_t *player)
         return;
     }
     gi.centerprintf(player, "%s", nearest->message);
+}
+
+
+#define ACTION_CLASS "misc_heathen_action"
+
+static bool Action_Valid(const edict_t *action)
+{
+    if (!action->inuse || action->client || !action->classname ||
+        strcmp(action->classname, ACTION_CLASS) || !(action->svflags & SVF_NOCLIENT) ||
+        action->solid != SOLID_NOT || action->movetype != MOVETYPE_NONE ||
+        action->count != 0 || !action->target || !*action->target ||
+        action->delay != 0 || action->killtarget || action->message)
+        return false;
+    for (int i = 0; i < 3; i++)
+        if (!isfinite(action->s.origin[i]))
+            return false;
+    return true;
+}
+
+/*QUAKED misc_heathen_action (0.9 0.7 0.3) (-8 -8 -8) (8 8 8)
+Invisible one-shot interaction marker. Target a named map entity.
+*/
+void SP_misc_heathen_action(edict_t *ent)
+{
+    ent->classname = ACTION_CLASS;
+    ent->svflags |= SVF_NOCLIENT;
+    ent->solid = SOLID_NOT;
+    ent->movetype = MOVETYPE_NONE;
+    if (!Action_Valid(ent)) {
+        gi.dprintf("Invalid one-shot interaction marker; removed.\n");
+        G_FreeEdict(ent);
+        return;
+    }
+    gi.linkentity(ent);
+}
+
+void G_ActivateActionCommand(edict_t *player)
+{
+    edict_t *nearest = NULL;
+    float distance = NOTE_RANGE * NOTE_RANGE;
+    vec3_t eye;
+
+    if (!Note_PlayerValid(player))
+        return;
+    VectorCopy(player->s.origin, eye);
+    eye[2] += player->viewheight;
+    for (int i = game.maxclients + 1; i < globals.num_edicts; i++) {
+        edict_t *action = &g_edicts[i];
+        trace_t sight;
+        float d;
+
+        if (!Action_Valid(action))
+            continue;
+        d = DistanceSquared(player->s.origin, action->s.origin);
+        if (!isfinite(d) || d > distance)
+            continue;
+        sight = gi.trace(eye, NULL, NULL, action->s.origin, player, MASK_SHOT);
+        if (sight.startsolid || sight.allsolid || sight.fraction < 1)
+            continue;
+        if (!nearest || d < distance) {
+            nearest = action;
+            distance = d;
+        }
+    }
+    if (!nearest) {
+        gi.centerprintf(player, "No available interaction nearby.\n");
+        return;
+    }
+    /* Commit before dispatch: target callbacks can recursively issue commands,
+     * remove this marker, or end the level. Never touch it after dispatch. */
+    nearest->count = 1;
+    gi.centerprintf(player, "Interaction activated.\n");
+    G_UseTargets(nearest, player);
 }

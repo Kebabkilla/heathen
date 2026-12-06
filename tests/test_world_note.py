@@ -14,17 +14,25 @@ def note_harness():
     source += '\nint Q_strcasecmp(const char *a,const char *b) { return strcmp(a,b); }\n'
     source += (ROOT/'src/game/g_interaction.c').read_text().replace('#include "g_local.h"', '')
     source += r'''
+static int activations; static edict_t *last_activator; static bool reenter, remove_action;
+void G_UseTargets(edict_t *e, edict_t *activator) {
+ assert(e->count==1 && !strcmp(e->target, "door")); activations++; last_activator=activator;
+ if(reenter) G_ActivateActionCommand(activator);
+ if(remove_action) G_FreeEdict(e);
+}
+'''
+    source += r'''
 static bool blocked[80], startsolid, allsolid;
 static trace_t q_gameabi note_trace(const vec3_t a,const vec3_t lo,const vec3_t hi,
                                     const vec3_t b,edict_t *ignore,int mask) {
  trace_t t={0};assert(mask==MASK_SHOT && !lo && !hi && ignore->client);
  t.fraction=1;t.startsolid=startsolid;t.allsolid=allsolid;
- for(int i=11;i<80;i++) if(Note_Valid(&edicts[i]) && VectorCompare(edicts[i].s.origin,b) && blocked[i]) t.fraction=.5f;
+ for(int i=11;i<80;i++) if(edicts[i].inuse && VectorCompare(edicts[i].s.origin,b) && blocked[i]) t.fraction=.5f;
  return t;
 }
 static void note_debug(const char *format, ...) {}
 static void setup_note(void) {
- prepare();gi.trace=note_trace;gi.dprintf=note_debug;memset(blocked,0,sizeof(blocked));startsolid=allsolid=false;
+ prepare();gi.trace=note_trace;gi.dprintf=note_debug;memset(blocked,0,sizeof(blocked));startsolid=allsolid=false;activations=0;last_activator=NULL;reenter=remove_action=false;
 }
 static edict_t *note(float x, const char *message) {
  edict_t *e=G_Spawn();e->s.origin[0]=x;e->message=(char *)message;SP_misc_heathen_note(e);return e;

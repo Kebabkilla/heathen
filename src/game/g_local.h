@@ -604,6 +604,8 @@ void G_UpdateSupplies(void);
 void G_SuppliesCommand(edict_t *ent);
 void G_StorageCommand(edict_t *ent);
 void G_ReadNoteCommand(edict_t *ent);
+void G_ActivateActionCommand(edict_t *ent);
+void SP_misc_heathen_action(edict_t *ent);
 void SP_misc_heathen_storage(edict_t *ent);
 void SP_misc_heathen_note(edict_t *ent);
 void G_UpdateSentinels(void);

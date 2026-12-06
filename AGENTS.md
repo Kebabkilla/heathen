@@ -47,9 +47,9 @@ and higher-priority instructions.
   `C:\game projects\heathen\mygame\maps\tpp_sandbox.map`. These user files are
   local to Windows and are not present in the agent checkout. Preserve them.
 - PR #36 (shared storage and explicit save restore), PR #37 (opt-in surface
-  preview and read-only sandbox audit), and PR #38 (in-place sandbox updater and
-  optional masonry previews) were merged. PR #38 merged as
-  `003a5d6ed0a66325e48c9122ac26f5f5932e2a4b`. The user's Windows checkout was
+  preview and read-only sandbox audit), PR #38 (in-place sandbox updater and
+  optional masonry previews), and PR #39 (readable notes) were merged. PR #39
+  merged as `618e458011ff40cd9344b62246f8e67664cf06ba`. The user's Windows checkout was
   previously on an older branch whose upstream did not track main; a plain pull
   does not guarantee updates. Verify its current state before proposing Git steps.
 - User's sandbox was successfully built with `--daylight` and launched. They
@@ -73,14 +73,15 @@ and higher-priority instructions.
   draughts. Menu: Escape → Inventory → Camp storage. Do not load old sandbox
   saves against a recompiled BSP; starting `tpp_sandbox` fresh discards unsaved
   progress. Preserve existing saves and use a new slot for the new BSP revision.
-- The current post-#38 milestone adds an optional invisible `misc_heathen_note`
-  point entity and menu action to read nearby authored text. It is a read-only
-  interaction foundation, not quest state, a reward system or placed map art;
-  The user saw `No visible note nearby` and suspects the editor map was not
-  saved; the exact cause is unconfirmed. They also saw `property 1 is not a
-  field` at startup; the affected entity is unknown. Windows live reading and
-  co-op acceptance are pending. See `doc/sandbox-surface-and-encounter.md` for
-  placement and limitations.
+- PR #39 adds an optional invisible `misc_heathen_note` point entity and menu
+  action to read nearby authored text. The user confirms the note works in their
+  Windows sandbox. Live co-op remains unconfirmed. An earlier startup warning
+  `property 1 is not a field` affected an unknown entity; do not infer its cause.
+- The subsequent optional `misc_heathen_action` marker fires authored native
+  targets once per saved level, shared between players. It is not cross-map quest
+  state, rewards or placed art. It is consumed on dispatch even if its target
+  cannot act, so it must not be used where retry is required. See
+  `doc/sandbox-surface-and-encounter.md`; local Windows/co-op acceptance is pending.
 
 ## Rendering and material constraints
 
