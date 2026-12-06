@@ -82,6 +82,8 @@ and higher-priority instructions.
   state, rewards or placed art. It is consumed on dispatch even if its target
   cannot act, so it must not be used where retry is required. See
   `doc/sandbox-surface-and-encounter.md`; local Windows/co-op acceptance is pending.
+  The read-only sandbox audit counts markers and flags possible source links and
+  invalid properties without printing note text; it cannot verify live behavior.
 
 ## Rendering and material constraints
 
@@ -108,6 +110,10 @@ and higher-priority instructions.
   `C:\game projects\heathen-art\textures\cobble\timber_plaster_v1.png`.
   In their TrenchBroom version, File → Reload Material Collections (F5) refreshes
   textures; File → Reload Entity Definitions (F6) refreshes the FGD.
+  User also supplied `wood_planks_v1` at
+  `C:\game projects\heathen-art\textures\cobble\wood_planks_v1.png` and asked
+  to use it in TrenchBroom. The attached PNG imported successfully in an isolated
+  agent test at 128x128; the Windows import and live appearance are unconfirmed.
   `.ptex` upload is unsupported and not required for PNG import. Use screenshots
   or a readable `.txt` copy to discuss graph settings without changing originals.
   See `doc/cobble-test.md`, `doc/custom-textures.md`, `tools/import_texture.py`.

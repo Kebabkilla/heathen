@@ -9,6 +9,7 @@ sys.dont_write_bytecode = True
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 
@@ -77,6 +78,35 @@ def parse_map(path):
             warnings.append('A trigger target has no matching sentinel (it may intentionally target something else)')
         if target in targetnames and not trigger.get(b'wait'):
             warnings.append('A sentinel trigger has no explicit wait; runtime default is 0.2 seconds')
+    notes = [p for p in parsed if p.get(b'classname') == b'misc_heathen_note']
+    actions = [p for p in parsed if p.get(b'classname') == b'misc_heathen_action']
+    # This is a source-only approximation; compile/spawn processing and live
+    # visibility, target use callbacks and conditions are not established here.
+    all_names = {p.get(b'targetname', b'').lower() for p in parsed if p.get(b'targetname')}
+    for note in notes:
+        text = note.get(b'message', b'')
+        if not text or len(text) > 160 or any(c < 32 or c > 126 for c in text) or b'\\n' in text:
+            warnings.append('A note may have invalid message text (requires 1-160 printable ASCII characters)')
+    for action in actions:
+        target = action.get(b'target', b'')
+        if not target:
+            warnings.append('An interaction marker has no target and will be removed at spawn')
+        elif target.lower() not in all_names:
+            warnings.append('An interaction target has no matching targetname in the source map; it is consumed on dispatch')
+        if b'message' in action or b'killtarget' in action:
+            warnings.append('An interaction marker has an unsupported message or killtarget property')
+        for key in (b'delay', b'count'):
+            if key not in action:
+                continue
+            try:
+                value = float(action[key]) if key == b'delay' else int(action[key])
+                valid = math.isfinite(value) and value == 0
+            except (ValueError, OverflowError):
+                valid = False
+            if not valid:
+                warnings.append('An interaction has a nonzero or invalid delay/count; check its spawn properties')
+        if target and target.lower() in {name.lower() for name in targetnames}:
+            warnings.append('An interaction targets a sentinel; one-shot dispatch cannot retry a failed activation')
     _, hull_count = bake(data)
     sky = parsed[0].get(b'sky', b'').decode('utf-8', 'replace')
     return {'source_sha256': hashlib.sha256(data).hexdigest(), 'worldspawn_sky': sky,
@@ -84,6 +114,7 @@ def parse_map(path):
             'trigger_multiple': len(triggers),
             'linked_sentinel_targets': sum(bool(t.get(b'target') in targetnames) for t in triggers),
             'storage': sum(p.get(b'classname') == b'misc_heathen_storage' for p in parsed),
+            'readable_notes': len(notes), 'one_shot_interactions': len(actions),
             'compiled_crate_hulls': hull_count, 'warnings': warnings}
 
 
@@ -140,7 +171,7 @@ def audit(root, runtime_name):
             result['material_status'][material] = {'source': 'not verified: '+str(error)}
     result['launcher'] = 'present' if (runtime/'launch-advanced-sky.cmd').is_file() else 'missing'
     result['note'] = ('File inspection only; does not execute configs, prove active sky or live behavior, '
-                      'validate BSP receipt hashes, inspect saves, or change files.')
+                      'validate BSP receipt hashes, inspect saves, or change files. Interaction links do not prove target behavior.')
     return result
 
 

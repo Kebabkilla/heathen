@@ -197,6 +197,9 @@ update the game DLL, menu and FGD, reload entity definitions in TrenchBroom
 (**File → Reload Entity Definitions**, F6), add and link the marker, save the
 map and recompile. Merely updating the game does not change existing maps.
 This is an optional foundation, not a tested Windows/co-op checkpoint yet.
+The read-only sandbox audit reports marker counts and possible source-map text or
+link problems; it does not validate compiled BSP behavior, line of sight, actual
+target callbacks, or prove an interaction succeeded. It never prints note text.
 
 ## Update the existing sandbox runtime in place
 
