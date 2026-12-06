@@ -69,8 +69,8 @@ and higher-priority instructions.
 - Storage is empty on a fresh world, shared and saved with its level, not a
   cross-map hub database. Uses placeholder crate and stores existing healing
   draughts. Menu: Escape → Inventory → Camp storage. Do not load old sandbox
-  saves against a recompiled BSP; `map tpp_sandbox` starts a fresh world and
-  discards unsaved progress. Use a new save slot and keep backups.
+  saves against a recompiled BSP; starting `tpp_sandbox` fresh discards unsaved
+  progress. Preserve existing saves and use a new slot for the new BSP revision.
 
 ## Rendering and material constraints
 
@@ -90,8 +90,8 @@ and higher-priority instructions.
   `doc/sandbox-surface-and-encounter.md` for precedence and limitations.
 - User-made cobble/masonry PNGs and generated WAL/TGA are local, not committed.
   The user also supplied a timber-plaster image; an isolated import of the attached
-  128×128 PNG preserved all RGB pixels, but Windows import/editor acceptance is
-  not yet confirmed. Their source is at
+  128×128 PNG preserved all RGB pixels. They reported applying it to one wall in
+  the editor; in-game appearance is not confirmed. Their source is at
   `C:\game projects\heathen-art\textures\cobble\timber_plaster_v1.png`.
   `.ptex` upload is unsupported and not required for PNG import. Use screenshots
   or a readable `.txt` copy to discuss graph settings without changing originals.
@@ -107,10 +107,14 @@ and higher-priority instructions.
 - The earlier audit found missing runtime WAL/TGA for cobble/masonry; later
   screenshots show textures, but do not prove each installed file's provenance.
   Do not re-import or overwrite local art without confirming what is needed.
-- `tools/build_test_map.py` compiles a separate work map and writes a receipt;
-  `tools/install_map.py --check` validates a targeted BSP install. Back up the
-  source and current runtime BSP first. Installer does not back up or copy
-  engine/DLL/textures/configs. Stop on errors, do not copy stale outputs.
+- `tools/update_sandbox.py` (pending PR #38) compiles the saved sandbox, verifies
+  BSP-referenced registered imported textures, and updates the existing runtime
+  in place; see `doc/sandbox-surface-and-encounter.md`. It requires an explicit
+  lighting choice and refuses different runtime texture copies without opt-in.
+  Existing `tools/build_test_map.py` uses a separate work map and receipt;
+  `tools/install_map.py --check` validates a targeted BSP install. No automatic
+  backups or runtime variants; respect the user's workflow preference. Neither
+  tool updates engine/DLL/configs. Stop on errors; do not copy stale outputs.
 - Don't infer that a user ran a proposed command. Ask for the specific error or
   local evidence when needed; don't ask them to repeat checks already accepted.
   Sandbox-only Linux builds/tests cannot prove Windows GPU, gameplay or lighting.

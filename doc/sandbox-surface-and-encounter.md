@@ -146,6 +146,45 @@ crate visual and starts empty; there are no scale, angle or initial-item keys.
 Use **Escape > Inventory > Camp storage** to inspect, deposit or take existing
 draughts. Storage is shared and saved with this level, not a cross-map database.
 
+## Update the existing sandbox runtime in place
+
+The user wants one working sandbox/runtime rather than accumulating new copies.
+After this tool is available on their Windows checkout, save the sandbox in the
+editor and quit the game. For the previously used daylight preset:
+
+```bat
+cd /d "C:\game projects\heathen"
+python -B "C:\game projects\heathen\tools\update_sandbox.py" --tools "C:\game projects\ericw-tools" --daylight
+start "" "C:\game projects\heathen\build-runtime-sky-fix-v2\launch-advanced-sky.cmd"
+```
+
+Only launch after `DONE`. The existing launcher already starts the sandbox;
+there is no need to enter a map command. `--daylight` overrides worldspawn sun
+keys during compile. If the user wants to test their own worldspawn lighting,
+choose `--map-lighting` **instead of** `--daylight`. Never infer which the user
+wants after they change lighting.
+
+The tool calls the existing map builder and receipt-verified installer, reads
+referenced imported materials from the compiled BSP texinfo, validates each
+source WAL/TGA/receipt, and copies only missing runtime pairs. Matching files
+remain unchanged. It refuses a differing runtime copy by default; investigate
+before explicitly adding `--update-materials`, which authorizes replacing only
+referenced verified runtime WAL/TGA files. It protects locally modified built-in
+compiler assets from the builder's regeneration. The existing builder may
+create missing generated default assets and overwrites its own `build-maps`
+compiler scratch/receipt; it does not change the editor map or original PNGs.
+
+No new backups or runtimes are created; EXE, DLL, launchers, configs, sky files,
+saves, unrelated materials and other maps are not updated. This is not an engine
+update; install a matched engine/game build separately when needed. A failed
+compile or preflight does not install the BSP or copy textures. File publication
+is atomic **per file**, not as a whole: a later write failure can leave earlier
+texture copies updated, although the BSP is installed last. Retry after fixing
+the error. It does not execute the launcher or prove Windows appearance, live
+sky, gameplay or save safety. Existing saves must not be loaded against a changed
+BSP; starting the sandbox fresh discards unsaved progress. No old backups are
+deleted. The optional Windows/GPU test remains outstanding.
+
 ## Read-only local preflight and safe delivery boundary
 
 The user's Windows map, local textures, launcher, sky config and save files are
