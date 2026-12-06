@@ -57,6 +57,41 @@ That does not disable the accepted dirt effect. Existing world-projected dirt
 can still be toggled separately with `gl_heathen_ground`; do not change its
 settings just to undo this preview.
 
+## Separate masonry previews
+
+The user liked the offset blend on cobble but saw layered-over masonry joints.
+Do not put masonry in the offset-blend list for this comparison. The first
+masonry mode uses one unshifted sample and broad brightness variation of at most
+±8%; the user found that it only made masonry slightly brighter or darker.
+
+A second experimental mode smoothly displaces UV coordinates and samples the
+texture **once**, instead of superimposing different stones. The user reported
+it looked slightly bent but still similar to the original, and chose
+`gl_heathen_masonry 0`: leave their masonry untreated. The mode changes joint
+shapes and positions; it can bend straight courses or look distorted. It does
+not generate new stones or eliminate all underlying repetition. The bounded
+smooth field avoids local folding mathematically; differently aligned editor UVs
+can still produce face seams. It is not accepted lighting or replacement art.
+
+After the updated engine has been built and installed, try these temporary
+console commands (material names must match the BSP exactly):
+
+```text
+gl_heathen_surfacetexture "imported/cobble1"
+gl_heathen_surface 1
+gl_heathen_masonrytexture "imported/masonry_dark_v1"
+gl_heathen_masonry 2
+```
+
+Compare from the same position: `gl_heathen_masonry 0` is untreated, `1` is the
+brightness-only experiment, and `2` is the single-sample displacement. Turn it
+off if the bending or seams look worse. Like the surface preview, this uses GLSL
+on eligible opaque static world faces, not models/moving brushes, and cvars are
+not archived. If lists overlap, accepted ground wins first, then the cobble-style
+offset blend, then masonry; remove a name from the surface list to see masonry.
+No map compile is needed for this engine-only preview. Mode 2 has not yet been
+visually tested on Windows/GPU.
+
 ## Place a dormant guard and trigger in TrenchBroom
 
 These existing entities are already described in
@@ -110,6 +145,45 @@ within interaction range, with a clear line of sight. It uses the existing
 crate visual and starts empty; there are no scale, angle or initial-item keys.
 Use **Escape > Inventory > Camp storage** to inspect, deposit or take existing
 draughts. Storage is shared and saved with this level, not a cross-map database.
+
+## Update the existing sandbox runtime in place
+
+The user wants one working sandbox/runtime rather than accumulating new copies.
+After this tool is available on their Windows checkout, save the sandbox in the
+editor and quit the game. For the previously used daylight preset:
+
+```bat
+cd /d "C:\game projects\heathen"
+python -B "C:\game projects\heathen\tools\update_sandbox.py" --tools "C:\game projects\ericw-tools" --daylight
+start "" "C:\game projects\heathen\build-runtime-sky-fix-v2\launch-advanced-sky.cmd"
+```
+
+Only launch after `DONE`. The existing launcher already starts the sandbox;
+there is no need to enter a map command. `--daylight` overrides worldspawn sun
+keys during compile. If the user wants to test their own worldspawn lighting,
+choose `--map-lighting` **instead of** `--daylight`. Never infer which the user
+wants after they change lighting.
+
+The tool calls the existing map builder and receipt-verified installer, reads
+referenced imported materials from the compiled BSP texinfo, validates each
+source WAL/TGA/receipt, and copies only missing runtime pairs. Matching files
+remain unchanged. It refuses a differing runtime copy by default; investigate
+before explicitly adding `--update-materials`, which authorizes replacing only
+referenced verified runtime WAL/TGA files. It protects locally modified built-in
+compiler assets from the builder's regeneration. The existing builder may
+create missing generated default assets and overwrites its own `build-maps`
+compiler scratch/receipt; it does not change the editor map or original PNGs.
+
+No new backups or runtimes are created; EXE, DLL, launchers, configs, sky files,
+saves, unrelated materials and other maps are not updated. This is not an engine
+update; install a matched engine/game build separately when needed. A failed
+compile or preflight does not install the BSP or copy textures. File publication
+is atomic **per file**, not as a whole: a later write failure can leave earlier
+texture copies updated, although the BSP is installed last. Retry after fixing
+the error. It does not execute the launcher or prove Windows appearance, live
+sky, gameplay or save safety. Existing saves must not be loaded against a changed
+BSP; starting the sandbox fresh discards unsaved progress. No old backups are
+deleted. The optional Windows/GPU test remains outstanding.
 
 ## Read-only local preflight and safe delivery boundary
 

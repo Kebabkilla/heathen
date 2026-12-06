@@ -768,9 +768,8 @@ static bool GL_UseHeathenGround(const mface_t *surf)
 
 // Separate opt-in for UV-mapped static world surfaces of any orientation.
 // Keep the accepted world-projected dirt path independent and higher priority.
-static bool GL_HeathenSurfaceMaterial(const char *name)
+static bool GL_HeathenSurfaceMaterial(const char *name, const char *list)
 {
-    const char *list = gl_heathen_surfacetexture->string;
     size_t len = strlen(name);
 
     if (!len)
@@ -796,7 +795,23 @@ static bool GL_UseHeathenSurface(const mface_t *surf)
            !surf->texinfo->next && !surf->texinfo->image->texnum2 &&
            !(surf->statebits & (GLS_WARP_ENABLE | GLS_SCROLL_ENABLE |
                                GLS_ALPHATEST_ENABLE | GLS_BLEND_MASK | GLS_SKY_MASK)) &&
-           GL_HeathenSurfaceMaterial(surf->texinfo->name);
+           GL_HeathenSurfaceMaterial(surf->texinfo->name, gl_heathen_surfacetexture->string);
+}
+
+// Single-sample broad variation, for directional masonry without shifted joints.
+static bool GL_UseHeathenMasonry(const mface_t *surf)
+{
+    return gl_backend == &backend_shader && gl_heathen_masonry->integer &&
+           glr.ent == &gl_world && !gl_lightmap->integer &&
+           !surf->texinfo->next && !surf->texinfo->image->texnum2 &&
+           !(surf->statebits & (GLS_WARP_ENABLE | GLS_SCROLL_ENABLE |
+                               GLS_ALPHATEST_ENABLE | GLS_BLEND_MASK | GLS_SKY_MASK)) &&
+           GL_HeathenSurfaceMaterial(surf->texinfo->name, gl_heathen_masonrytexture->string);
+}
+
+static glStateBits_t GL_HeathenMasonryState(void)
+{
+    return gl_heathen_masonry->integer == 2 ? GLS_HEATHEN_MASONRY_WARP : GLS_HEATHEN_MASONRY;
 }
 
 static void GL_DrawFace(const mface_t *surf)
@@ -813,6 +828,8 @@ static void GL_DrawFace(const mface_t *surf)
         state |= GLS_HEATHEN_GROUND;
     else if (GL_UseHeathenSurface(surf))
         state |= GLS_HEATHEN_SURFACE;
+    else if (GL_UseHeathenMasonry(surf))
+        state |= GL_HeathenMasonryState();
 
     texnum[TMU_TEXTURE] = image->texnum;
     if (q_likely(surf->light_m)) {

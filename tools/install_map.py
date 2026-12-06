@@ -26,7 +26,7 @@ def plain_path(root, path):
 
 
 def install_map(root=ROOT, runtime_name='build-runtime-sky-fix-v2', map_name='tpp_test',
-                daylight=False, check=False):
+                daylight=False, check=False, show_map_command=True):
     root = Path(root).resolve()
     map_name = validate_map_name(map_name)
     if not isinstance(runtime_name, str) or not re.fullmatch(r'build-runtime(?:-[A-Za-z0-9_-]+)?', runtime_name):
@@ -70,7 +70,8 @@ def install_map(root=ROOT, runtime_name='build-runtime-sky-fix-v2', map_name='tp
         if temporary is not None:
             temporary.unlink(missing_ok=True)
     print('INSTALLED (verified map only):', destination)
-    print('In the game console: map', map_name)
+    if show_map_command:
+        print('In the game console: map', map_name)
     return destination
 
 
