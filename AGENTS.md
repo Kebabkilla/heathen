@@ -46,10 +46,12 @@ and higher-priority instructions.
   `C:\game projects\heathen-art`. Sandbox source:
   `C:\game projects\heathen\mygame\maps\tpp_sandbox.map`. These user files are
   local to Windows and are not present in the agent checkout. Preserve them.
-- PR #36 (shared storage and explicit save restore) and PR #37 (opt-in surface
-  preview and read-only sandbox audit) were merged. The user fast-forwarded their
-  old Windows branch explicitly to PR #37 merge `f1af7668156deb5020cd5ad3dcf6eb488a8cb630`;
-  its upstream is still the old branch, so a plain pull does not guarantee main.
+- PR #36 (shared storage and explicit save restore), PR #37 (opt-in surface
+  preview and read-only sandbox audit), and PR #38 (in-place sandbox updater and
+  optional masonry previews) were merged. PR #38 merged as
+  `003a5d6ed0a66325e48c9122ac26f5f5932e2a4b`. The user's Windows checkout was
+  previously on an older branch whose upstream did not track main; a plain pull
+  does not guarantee updates. Verify its current state before proposing Git steps.
 - User's sandbox was successfully built with `--daylight` and launched. They
   accepted the cobble anti-repetition and reported layered masonry joints.
   Screen captures alone do not establish active cvars or before/after lighting.
@@ -71,6 +73,11 @@ and higher-priority instructions.
   draughts. Menu: Escape → Inventory → Camp storage. Do not load old sandbox
   saves against a recompiled BSP; starting `tpp_sandbox` fresh discards unsaved
   progress. Preserve existing saves and use a new slot for the new BSP revision.
+- The current post-#38 milestone adds an optional invisible `misc_heathen_note`
+  point entity and menu action to read nearby authored text. It is a read-only
+  interaction foundation, not quest state, a reward system or placed map art;
+  local Windows/GPU and co-op live acceptance are pending. See
+  `doc/sandbox-surface-and-encounter.md` for placement and limitations.
 
 ## Rendering and material constraints
 
@@ -81,13 +88,15 @@ and higher-priority instructions.
   `gl_heathen_surfacetexture` for opaque static world faces, independent of
   dirt. It blends UV-offset samples, retains orientation, but can double/blur
   masonry joints. User likes it on `imported/cobble1`; exclude
-  `imported/masonry_dark_v1` from this list. Cvars are temporary, not archived.
+  `imported/masonry_dark_v1` from this list. These cvars are not archived by
+  default. The user was advised to use `seta` for the cobble selector and toggle;
+  they responded positively, but persistence across a restart is not yet proven.
 - Separate default-off masonry preview: the user reported mode 1 merely made
   the texture slightly brighter/darker and mode 2 looked slightly bent but still
   similar to the original. They chose `gl_heathen_masonry 0`; leave masonry
-  untreated unless requested otherwise. These experimental modes are in open
-  PR #38, not yet merged at the time of writing; see
-  `doc/sandbox-surface-and-encounter.md` for precedence and limitations.
+  untreated unless requested otherwise. The optional experimental modes were
+  merged in PR #38; see `doc/sandbox-surface-and-encounter.md` for precedence
+  and limitations.
 - User-made cobble/masonry PNGs and generated WAL/TGA are local, not committed.
   The user also supplied a timber-plaster image; an isolated import of the attached
   128×128 PNG preserved all RGB pixels. They reported applying it to one wall in
@@ -107,7 +116,7 @@ and higher-priority instructions.
 - The earlier audit found missing runtime WAL/TGA for cobble/masonry; later
   screenshots show textures, but do not prove each installed file's provenance.
   Do not re-import or overwrite local art without confirming what is needed.
-- `tools/update_sandbox.py` (pending PR #38) compiles the saved sandbox, verifies
+- `tools/update_sandbox.py` (merged in PR #38) compiles the saved sandbox, verifies
   BSP-referenced registered imported textures, and updates the existing runtime
   in place; see `doc/sandbox-surface-and-encounter.md`. It requires an explicit
   lighting choice and refuses different runtime texture copies without opt-in.

@@ -199,3 +199,9 @@
 @PointClass size(-16 -16 0, 16 16 32) color(96 208 208) = misc_heathen_storage : "Empty shared camp storage (crate placeholder)"
 [
 ]
+
+// Invisible nonblocking reading point; author a separate visible sign if desired.
+@PointClass size(-8 -8 -8, 8 8 8) color(96 200 255) = misc_heathen_note : "Readable note (invisible marker)"
+[
+    message(string) : "Text (1-160 printable ASCII characters)"
+]

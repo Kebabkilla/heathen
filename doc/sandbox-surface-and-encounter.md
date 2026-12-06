@@ -31,23 +31,21 @@ surfaces, glowmapped textures and lightmap-only debug rendering are excluded.
 This is not a universal automatic per-material database or physically based
 lighting. No PNG, source graph, ground config or accepted map is modified.
 
-After this branch's renderer change is integrated into the Windows checkout and
-a matching engine has been built and installed into the chosen runtime, a
-**temporary in-game console preview** is:
+The user accepted the preview on `imported/cobble1` but prefers untreated
+masonry. After the effect disappeared on a later launch they were advised to use
+these console commands to enable and archive the cobble-only selection:
 
 ```text
-gl_heathen_surfacetexture "imported/cobble1 imported/masonry_dark_v1"
-gl_heathen_surface 1
+seta gl_heathen_surfacetexture "imported/cobble1"
+seta gl_heathen_surface 1
 ```
 
-The pasted sandbox has `imported/masonry_dark_v1`, but does not yet contain
-`imported/cobble1`; import and apply the latter to a separate face first if
-wanted. Names must match exactly; missing names do not affect other materials.
-The effect applies to every eligible face using a listed name, not just one
-brush. You can choose a single name to isolate a comparison. No special material
-extension or file path belongs in the list. The cvars are not archived; this
-preview does not persist after restart. Compare close/far appearance and seams,
-while walking, then disable only this separate preview with:
+The user responded positively; persistence across a subsequent restart has not
+been confirmed. The renderer defaults remain off and unarchived; `seta` opts
+those settings into the user's saved configuration. Names must match the BSP
+exactly, and the effect applies to every eligible face using a listed name, not
+just one brush. No special material extension or file path belongs in the list.
+Disable only this separate preview with:
 
 ```text
 gl_heathen_surface 0
@@ -89,8 +87,7 @@ off if the bending or seams look worse. Like the surface preview, this uses GLSL
 on eligible opaque static world faces, not models/moving brushes, and cvars are
 not archived. If lists overlap, accepted ground wins first, then the cobble-style
 offset blend, then masonry; remove a name from the surface list to see masonry.
-No map compile is needed for this engine-only preview. Mode 2 has not yet been
-visually tested on Windows/GPU.
+No map compile is needed for this engine-only preview. The user prefers mode 0.
 
 ## Place a dormant guard and trigger in TrenchBroom
 
@@ -145,6 +142,33 @@ within interaction range, with a clear line of sight. It uses the existing
 crate visual and starts empty; there are no scale, angle or initial-item keys.
 Use **Escape > Inventory > Camp storage** to inspect, deposit or take existing
 draughts. Storage is shared and saved with this level, not a cross-map database.
+
+## Readable note marker (next gameplay milestone)
+
+`misc_heathen_note` is an optional invisible point entity for a user-authored
+sign, note or other readable object. It adds no quest flag, reward, model,
+collision, animation, trigger, use-key binding or story text. Existing maps are
+unchanged. Put a separate visible brush/object in the editor if desired; the
+marker itself does not render in game.
+
+In TrenchBroom, right-click open air near the sign and choose **Create Point
+Entity → misc_heathen_note**. Place its origin roughly at player eye height,
+with a few units of clear air between it and the wall/object. Set `message` to
+1–160 printable ASCII characters, for example `Welcome to the sandbox.`
+Empty, overlong or control/non-ASCII text is rejected at spawn; the original
+map text is never edited. Save the sandbox, compile and update the runtime.
+The game module and `mygame/q2pro.menu` must contain this milestone; reload
+TrenchBroom assets after updating `game.fgd`.
+
+In game use **Escape → Read nearby note**. The server chooses the nearest
+valid visible marker within 80 units of the player origin and traces from the
+player's eye to the marker; walls, props or players may block the trace. No
+facing is required. The output is sent only to the requesting live player.
+Everyone in co-op can read it repeatedly; no player, item, XP, HP, trigger or
+world state changes. Text and position use existing entity save fields; no new
+saved callback or save schema is introduced. A save from the same BSP can
+restore a placed marker, while old saves don't gain newly placed entities.
+Do not load old saves against a newly compiled BSP.
 
 ## Update the existing sandbox runtime in place
 
