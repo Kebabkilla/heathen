@@ -5,8 +5,10 @@ update this file in place to reflect the new current state; replace stale status
 rather than adding another handoff or treating historical claims as current. Check
 Git/PR state and actual local files before acting: this file is context, not proof
 that a later checkout or the user's Windows runtime matches it. Do not invent
-confirmation, hide uncertainty, or overwrite local maps, assets, saves or configs.
-Follow the platform's current branch restrictions and higher-priority instructions.
+confirmation, hide uncertainty, or overwrite editable map source, original art,
+saves or configs. Targeted updates to generated runtime files are appropriate
+when the user requests them. Follow the platform's current branch restrictions
+and higher-priority instructions.
 
 ## User's working style and protections
 
@@ -19,6 +21,13 @@ Follow the platform's current branch restrictions and higher-priority instructio
 - Give complete Windows commands and paths each time, not “use previous commands.”
   No Git identity setup merely to pull/build; no additional Windows tool installs
   without agreement. ericw QBSP uses `-q2bsp`, not `-q2`.
+- User wants one working sandbox/runtime with fixes applied, not a growing set of
+  backup copies and versioned runtimes. For ordinary updates use the existing
+  source and runtime in place; do not generate dated backups or new runtime
+  variants by default. Never delete existing backups, maps, saves or art without
+  permission. Explain any exceptional destructive risk and ask before acting.
+  The user says their existing launcher starts the sandbox by default; do not
+  unnecessarily instruct them to start it again with a console `map` command.
 - Game authority lives in `src/game/`, renderer/prediction in `src/client/` and
   `src/refresh/`; preserve co-op prediction. Update `game.fgd` for entity changes.
 - Preserve accepted character appearance, camera, combat, collision, light, both
