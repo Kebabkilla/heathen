@@ -76,8 +76,11 @@ and higher-priority instructions.
 - The current post-#38 milestone adds an optional invisible `misc_heathen_note`
   point entity and menu action to read nearby authored text. It is a read-only
   interaction foundation, not quest state, a reward system or placed map art;
-  local Windows/GPU and co-op live acceptance are pending. See
-  `doc/sandbox-surface-and-encounter.md` for placement and limitations.
+  The user saw `No visible note nearby` and suspects the editor map was not
+  saved; the exact cause is unconfirmed. They also saw `property 1 is not a
+  field` at startup; the affected entity is unknown. Windows live reading and
+  co-op acceptance are pending. See `doc/sandbox-surface-and-encounter.md` for
+  placement and limitations.
 
 ## Rendering and material constraints
 
@@ -98,10 +101,12 @@ and higher-priority instructions.
   merged in PR #38; see `doc/sandbox-surface-and-encounter.md` for precedence
   and limitations.
 - User-made cobble/masonry PNGs and generated WAL/TGA are local, not committed.
-  The user also supplied a timber-plaster image; an isolated import of the attached
-  128×128 PNG preserved all RGB pixels. They reported applying it to one wall in
-  the editor; in-game appearance is not confirmed. Their source is at
+  The user supplied timber-plaster art, applied it to a wall and showed it in
+  game, then reported editing the PNG again. The updated import and live result
+  are not yet confirmed. Their source is at
   `C:\game projects\heathen-art\textures\cobble\timber_plaster_v1.png`.
+  In their TrenchBroom version, File → Reload Material Collections (F5) refreshes
+  textures; File → Reload Entity Definitions (F6) refreshes the FGD.
   `.ptex` upload is unsupported and not required for PNG import. Use screenshots
   or a readable `.txt` copy to discuss graph settings without changing originals.
   See `doc/cobble-test.md`, `doc/custom-textures.md`, `tools/import_texture.py`.

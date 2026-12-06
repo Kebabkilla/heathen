@@ -95,7 +95,7 @@ These existing entities are already described in
 `C:\game projects\heathen\game.fgd`. No new renderer change is required to
 place them. Save your map; use File > Save As for a backup before experimenting.
 Keep `mygame` enabled and the existing external `game.fgd` selected in the
-Entity Inspector. Use File > Reload Assets if definitions have changed.
+Entity Inspector. Use File > Reload Entity Definitions (F6) if definitions have changed.
 
 1. In the 3D view, right-click a clear supported floor away from spawns and
    walls; choose **Create Point Entity > monster_heathen_sentinel**. The
@@ -157,8 +157,8 @@ with a few units of clear air between it and the wall/object. Set `message` to
 1–160 printable ASCII characters, for example `Welcome to the sandbox.`
 Empty, overlong or control/non-ASCII text is rejected at spawn; the original
 map text is never edited. Save the sandbox, compile and update the runtime.
-The game module and `mygame/q2pro.menu` must contain this milestone; reload
-TrenchBroom assets after updating `game.fgd`.
+The game module and `mygame/q2pro.menu` must contain this milestone; use
+File > Reload Entity Definitions (F6) after updating `game.fgd`.
 
 In game use **Escape → Read nearby note**. The server chooses the nearest
 valid visible marker within 80 units of the player origin and traces from the
