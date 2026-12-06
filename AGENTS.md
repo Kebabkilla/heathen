@@ -48,8 +48,9 @@ and higher-priority instructions.
   local to Windows and are not present in the agent checkout. Preserve them.
 - PR #36 (shared storage and explicit save restore), PR #37 (opt-in surface
   preview and read-only sandbox audit), PR #38 (in-place sandbox updater and
-  optional masonry previews), and PR #39 (readable notes) were merged. PR #39
-  merged as `618e458011ff40cd9344b62246f8e67664cf06ba`. The user's Windows checkout was
+  optional masonry previews), PR #39 (readable notes), and PR #40 (one-shot
+  interactions) were merged. PR #40 merged as
+  `ffea322176a437852cb4da68f2d298598b1512bd`. The user's Windows checkout was
   previously on an older branch whose upstream did not track main; a plain pull
   does not guarantee updates. Verify its current state before proposing Git steps.
 - User's sandbox was successfully built with `--daylight` and launched. They
@@ -77,13 +78,18 @@ and higher-priority instructions.
   action to read nearby authored text. The user confirms the note works in their
   Windows sandbox. Live co-op remains unconfirmed. An earlier startup warning
   `property 1 is not a field` affected an unknown entity; do not infer its cause.
-- The subsequent optional `misc_heathen_action` marker fires authored native
+- PR #40's optional `misc_heathen_action` marker fires authored native
   targets once per saved level, shared between players. It is not cross-map quest
   state, rewards or placed art. It is consumed on dispatch even if its target
   cannot act, so it must not be used where retry is required. See
   `doc/sandbox-surface-and-encounter.md`; local Windows/co-op acceptance is pending.
   The read-only sandbox audit counts markers and flags possible source links and
   invalid properties without printing note text; it cannot verify live behavior.
+- The follow-up adds optional `target_heathen_flag` and `target_heathen_gate`
+  for shared level-local, saved boolean state and conditional native dispatch.
+  No story, rewards or cross-map persistence are implied; live Windows/co-op
+  and engine save/load acceptance are pending. Gate targets remain repeatable,
+  and duplicate flag names fail closed. See `doc/shared-world-state.md`.
 
 ## Rendering and material constraints
 
@@ -112,8 +118,11 @@ and higher-priority instructions.
   textures; File → Reload Entity Definitions (F6) refreshes the FGD.
   User also supplied `wood_planks_v1` at
   `C:\game projects\heathen-art\textures\cobble\wood_planks_v1.png` and asked
-  to use it in TrenchBroom. The attached PNG imported successfully in an isolated
-  agent test at 128x128; the Windows import and live appearance are unconfirmed.
+  to use it in TrenchBroom. A Windows screenshot confirmed the 128x128 import,
+  saved sandbox compilation and installation of its WAL/TGA in the existing
+  runtime. Live visual acceptance was not reported. The user later modified the
+  PNG again and requested updating the same registered material; the new import
+  and runtime copies were instructed but their execution is unconfirmed.
   `.ptex` upload is unsupported and not required for PNG import. Use screenshots
   or a readable `.txt` copy to discuss graph settings without changing originals.
   See `doc/cobble-test.md`, `doc/custom-textures.md`, `tools/import_texture.py`.

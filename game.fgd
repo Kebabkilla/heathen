@@ -211,3 +211,16 @@
 [
     target(string) : "Target name to activate"
 ]
+
+// Shared named boolean and repeatable conditional target dispatch, per level.
+@PointClass size(-8 -8 -8, 8 8 8) color(128 205 128) = target_heathen_flag : "Shared level flag (initially unset)"
+[
+    targetname(string) : "Unique flag name"
+]
+
+@PointClass size(-8 -8 -8, 8 8 8) color(180 205 100) = target_heathen_gate : "Conditional target (requires set flag)"
+[
+    targetname(string) : "Activation name"
+    pathtarget(string) : "Required flag name"
+    target(string) : "Target to activate when flag is set"
+]
